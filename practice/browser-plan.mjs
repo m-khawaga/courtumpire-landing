@@ -3,7 +3,7 @@ import { getClubLogo } from '../tools/club-logo.mjs';
 import { brand } from '../tools/brand.mjs';
 import { byId } from './catalogue.mjs';
 import { activityLabel, total } from './core.mjs';
-import { court, escape as e } from './render.mjs';
+import { court, escape as e } from './render.mjs?v=preview1';
 
 // The first approved coaching panel of each handout. Never load the animation player to print.
 const images = new Map();

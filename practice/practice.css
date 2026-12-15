@@ -328,16 +328,69 @@ html[data-cu-app] :is(.ready-plans,.preset-card,#session-area,#planner-form,#bui
   .plan-formats span {font-size:.75rem}
 }
 
-/* Exactly one court per card. The untouched schematic remains printable. */
-cu-rally {display:block;position:relative;width:100%;aspect-ratio:440/518}
-.thumbnail cu-rally {height:100%;aspect-ratio:auto}
-cu-rally .drill-still {height:100%;object-fit:contain}
+/* Clip at the artwork's own aspect ratio, inside the wider thumbnail. */
+cu-rally {
+  display:block; position:relative; width:100%; aspect-ratio:440/518;
+  overflow:hidden; border-radius:13px; background:#10254a;
+}
+.thumbnail cu-rally { height:100%; width:auto; max-width:100%; margin-inline:auto; }
+cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; }
+.preset-card li .preview-panel { max-width:210px; margin:0 auto 12px; }
+.preset-card li cu-rally img { float:none; width:100%; margin:0; }
 @media screen {
   cu-rally:not(.unavailable) ~ :is(svg,figcaption), cu-rally.unavailable {display:none}
+  /* Quick Practice already provides the named drill link below each illustration. */
+  .preset-card .preview-panel:has(cu-rally.unavailable) { display:none; }
+  .drill-link { display:block; cursor:pointer; text-decoration:none; border-radius:13px; }
+  .drill-link:focus-visible, .preview-toggle:focus-visible { outline:3px solid #ffad57; outline-offset:2px; }
+  .activity-card > .drill-link:focus-visible { outline-offset:-4px; }
+  .drill-link:hover :is(cu-rally, .court-figure > svg) { filter:brightness(1.09); }
+  .drill-links { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; min-height:32px; }
+  .inline-steps summary { font-size:.875rem; }
+  .preview-panel { text-align:center; }
+  .block-overview .preview-panel { width:100%; max-width:300px; margin-inline:auto; }
+  html body .practice-page button.preview-toggle:not([hidden]) {
+    background:transparent; color:var(--grey); border:0; border-radius:6px; cursor:pointer;
+    padding:4px 2px; min-height:32px; font:inherit; font-size:.8rem; text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  html body .practice-page button.preview-toggle:hover { color:var(--white); }
+  .preview-panel .preview-toggle { margin-top:4px; }
+
+  .session-block { container-type:inline-size; }
+  .session-block .block-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .block-heading > div { display:contents; }
+  .block-heading h3 { grid-column:1/-1; grid-row:2; }
+  .block-heading .block-number { align-self:center; margin:0; }
+  .block-heading .block-time {
+    grid-column:2; grid-row:1; padding:4px 12px; font-size:.9rem; font-weight:700;
+    border-radius:20px; color:var(--green); background:color-mix(in srgb,var(--green) 10%,var(--navy));
+  }
+  html[data-cu-theme="light"] .block-time { color:#375e0a; }
+  .session-block .block-controls {
+    display:grid; grid-template-columns:94px auto auto auto; justify-content:start;
+    gap:10px; padding-top:16px; border-top:1px solid var(--line); margin-top:4px;
+  }
+  .block-order { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  html body .session-block .block-controls :is(input, button) {
+    box-sizing:border-box; height:46px; min-height:46px; padding:0 12px; margin:0;
+    border-radius:10px; font:inherit; font-size:.9rem; line-height:1.2; min-width:0;
+  }
+  .block-controls label { display:grid; gap:6px; min-width:0; }
+  .block-controls input { width:100%; }
+  .session-block .block-controls button:disabled { opacity:.62; }
+  html body .session-block button[data-remove] { color:#ffada9; border-color:#985e65; }
+  html[data-cu-theme="light"] .session-block button[data-remove] { color:#a12533; border-color:#c9808a; }
+  html body .session-block button[data-remove]:hover { background:rgba(210,65,78,.12); }
+  @container (max-width: 520px) {
+    .session-block .block-controls { grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+    .block-controls label { grid-column:span 2; max-width:none; }
+    .block-order { grid-column:span 4; }
+    .block-controls > button { grid-column:span 3; }
+    html body .session-block .block-controls :is(input, button) { padding-inline:5px; }
+  }
 }
-@media print {cu-rally {display:none!important}}
-.preset-card li cu-rally {max-width:210px;margin:0 auto 12px}
-.preset-card li cu-rally img {float:none;width:100%;margin:0}
+@media print { cu-rally, .preview-toggle {display:none!important} }
 .inline-steps summary {font-weight:bold;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 .inline-steps .written-instructions {padding-block:12px;font-size:.94rem}
 .inline-steps .variations {grid-template-columns:1fr}

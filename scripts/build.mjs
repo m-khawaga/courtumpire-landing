@@ -138,10 +138,14 @@ function page(route, title, description, body, kind) {
 <body data-page="${kind}" data-section="${definition.section}"><a class="skip-link" href="#main-content">Skip to content</a>${header.replace(/<nav aria-label="Main navigation">[\s\S]*?<\/nav>/,navFor(definition.section,route)).replaceAll('href="index.html"','href="/index.html"').replaceAll('src="assets/','src="/assets/')}
 <main id="main-content" class="container ${kind==='weekly'?'weekly-page':'practice-page'}" tabindex="-1"><div class="breadcrumbs" aria-label="Breadcrumb">${breadcrumbs}</div>${body}<noscript><p class="notice">Instructions and navigation remain available without JavaScript. Enable JavaScript to use interactive tools and save changes in this browser.</p></noscript></main>${footer}</body></html>`;
   // Keep the new poster, layout and player together for returning visitors.
-  const hasRally = body.includes('class="drill-still"');
-  const output = hasRally ? html.replace('/practice/practice.css"', '/practice/practice.css?v=inline1"')
-    .replace('/practice/site.mjs"', '/practice/site.mjs?v=inline2"')
-    .replace('</head>', '<script type="module" src="/practice/inline-drills.mjs"></script></head>') : html;
+  // Update the complete preview import chain together, including pages with only schematic cards.
+  const hasPreviews = body.includes('<cu-rally');
+  let output = html;
+  if (hasPreviews || body.includes('class="activity-card"') || body.includes('class="drill-still"')) {
+    output = output.replace('/practice/practice.css"', '/practice/practice.css?v=preview1"')
+      .replace('/practice/site.mjs"', '/practice/site.mjs?v=preview1"');
+  }
+  if (hasPreviews) output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=preview1"></script></head>');
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=inline1">':'')+'</head>'));
 }
 const intro = (eyebrow,title,description) => `<div class="practice-intro"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="lead">${description}</p></div>`;

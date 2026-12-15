@@ -151,9 +151,13 @@ const server = require('../scripts/preview.cjs');
     const plain = await browser.newPage({ javaScriptEnabled: false });
     await plain.goto(url);
     assert.equal(await plain.locator('.ready-plans article').count(), 4);
-    assert.equal(await plain.locator('.ready-plans li a').count(), 20);
+    assert.equal(await plain.locator('.ready-plans li a.text-link').count(), 20);
+    assert(await plain.locator('.ready-plans li').evaluateAll(items => items.every(item => {
+      const preview = item.querySelector('.drill-link');
+      return !item.querySelector('cu-rally') || preview?.href === item.querySelector('.text-link').href;
+    })));
     await plain.locator('.ready-plans summary').first().click();
-    assert(await plain.locator('.ready-plans li a').first().isVisible());
+    assert(await plain.locator('.ready-plans li a.text-link').first().isVisible());
   } finally {
     await browser.close();
     server.close();

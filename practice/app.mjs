@@ -2,9 +2,9 @@ import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs';
 import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs';
-import { card, court, instructions, escape } from './render.mjs?v=inline2';
+import { card, linkedPreview, instructions, escape } from './render.mjs?v=preview1';
 import { hydrateVideos } from './video.mjs';
-import { printReport } from './print-plan.mjs';
+import { printReport } from './print-plan.mjs?v=preview1';
 import { adMode } from './ads-config.mjs';
 // No advertising renderer/provider script is fetched in off mode.
 const mountAds = adMode(location) === 'preview' ? (await import('./ads.mjs')).mountAds : () => {};
@@ -81,6 +81,37 @@ function added(a,stored) {
   const n = $('#library-notice');
   if (n) { const link = document.createElement('a'); link.href = '/practice-planner/'; link.className = 'text-link'; link.textContent = 'Open my session →'; n.append(link); }
   if (page === 'planner') renderPlan();
+}
+// Some WebViews rebuild the document on Back. Keep UI state on this history
+// entry only. Never load a preset or modify the saved practice on navigation.
+document.addEventListener('click', event => {
+  const link = event.target.closest('.drill-link');
+  if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const form = document.querySelector('#library-filters');
+  const drillReturn = {
+    filters: form && Object.fromEntries(new FormData(form)),
+    expanded: [...document.querySelectorAll('.preset-card details[open]')].map(details => details.closest('.preset-card').id),
+    index: [...document.querySelectorAll('.drill-link')].indexOf(link),
+    path: link.pathname, top: link.getBoundingClientRect().top
+  };
+  history.replaceState({...history.state, drillReturn}, '');
+});
+function restorePreviewPosition() {
+  const state = history.state?.drillReturn;
+  if (!state || performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return;
+  const form = document.querySelector('#library-filters');
+  if (form && state.filters) {
+    for (const [key,value] of Object.entries(state.filters)) form.elements.namedItem(key).value = value;
+    form.dispatchEvent(new Event('input'));
+  }
+  for (const id of state.expanded) {
+    const details = document.getElementById(id)?.querySelector('details');
+    if (details) details.open = true;
+  }
+  requestAnimationFrame(() => {
+    const link = document.querySelectorAll('.drill-link')[state.index];
+    if (link?.pathname === state.path) window.scrollBy({top:link.getBoundingClientRect().top-state.top,behavior:'instant'});
+  });
 }
 if (page === 'library') {
   const form = $('#library-filters');
@@ -165,7 +196,7 @@ if (page === 'planner') {
 function renderBlock(block,index,active=false) {
   const a = byId.get(block.id);
   const swaps = swapOptions(session,index);
-  return `<article class="session-block" data-block="${index}"><div class="block-heading"><div><p class="block-number">${index===0?'INTRODUCTION':index===session.blocks.length-1?'FINISH':'MAIN PRACTICE'} · ${String(index+1).padStart(2,'0')}</p><h3>${escape(a.title)}</h3></div><span class="block-time">${block.minutes} min</span></div><div class="block-overview">${court(a,false,true)}<div><p>${escape(a.objective)}</p><p><strong>Rotation:</strong> ${escape(a.rotation)}</p>${session.settings.level==='Advanced'?`<p><strong>Advanced:</strong> ${escape(a.harder)}</p>`:session.settings.level==='Mixed'?`<p><strong>Mixed levels:</strong> ${escape(a.mixed)}</p>`:''}</div></div><details ${active?'open':''}><summary>Instructions, scoring & variations</summary>${instructions(a)}</details>${active?'':`<div class="block-controls"><label>Minutes<input type="number" min="${a.minimum}" max="180" step="1" value="${block.minutes}" data-minutes="${index}" aria-label="Minutes for ${escape(a.title)}"></label><button class="secondary" type="button" data-up="${index}" ${index===0?'disabled':''} aria-label="Move ${escape(a.title)} up">↑ Up</button><button class="secondary" type="button" data-down="${index}" ${index===session.blocks.length-1?'disabled':''} aria-label="Move ${escape(a.title)} down">↓ Down</button><button class="secondary" type="button" data-swap="${index}" ${swaps.length?'':'disabled'} title="${swaps.length?'Swap for '+escape(swaps[0].title):'No unused compatible activity fits this duration; add from the library or increase this block’s minutes.'}">Swap activity</button><button class="secondary" type="button" data-remove="${index}" aria-label="Remove ${escape(a.title)}">Remove</button></div>${!swaps.length?'<p class="video-note">No unused compatible swap fits this block. Increase its time or explore the library.</p>':''}`}</article>`;
+  return `<article class="session-block" data-block="${index}"><div class="block-heading"><div><p class="block-number">${index===0?'INTRODUCTION':index===session.blocks.length-1?'FINISH':'MAIN PRACTICE'} · ${String(index+1).padStart(2,'0')}</p><h3>${escape(a.title)}</h3></div><span class="block-time">${block.minutes} min</span></div><div class="block-overview">${linkedPreview(a)}<div><p>${escape(a.objective)}</p><p><strong>Rotation:</strong> ${escape(a.rotation)}</p>${session.settings.level==='Advanced'?`<p><strong>Advanced:</strong> ${escape(a.harder)}</p>`:session.settings.level==='Mixed'?`<p><strong>Mixed levels:</strong> ${escape(a.mixed)}</p>`:''}</div></div><details ${active?'open':''}><summary>Instructions, scoring & variations</summary>${instructions(a)}</details>${active?'':`<div class="block-controls"><label>Minutes<input type="number" min="${a.minimum}" max="180" step="1" value="${block.minutes}" data-minutes="${index}" aria-label="Minutes for ${escape(a.title)}"></label><div class="block-order" role="group" aria-label="Reorder ${escape(a.title)}"><button class="secondary" type="button" data-up="${index}" ${index===0?'disabled':''} aria-label="Move ${escape(a.title)} up">↑ Up</button><button class="secondary" type="button" data-down="${index}" ${index===session.blocks.length-1?'disabled':''} aria-label="Move ${escape(a.title)} down">↓ Down</button></div><button class="secondary" type="button" data-swap="${index}" ${swaps.length?'':'disabled'} title="${swaps.length?'Swap for '+escape(swaps[0].title):'No unused compatible activity fits this duration; add from the library or increase this block’s minutes.'}">Swap activity</button><button class="secondary" type="button" data-remove="${index}" aria-label="Remove ${escape(a.title)}">Remove</button></div>${!swaps.length?'<p class="video-note">No unused compatible swap fits this block. Increase its time or explore the library.</p>':''}`}</article>`;
 }
 function renderPlan() {
   if (session?.blocks.length && browserPlan?.isPublic()) browserPlan.warm(session);
@@ -283,3 +314,5 @@ hydrateVideos();
 if (loaded.invalid) announce('The saved session was invalid or from an unsupported version. Start a new plan; the website remains usable.');
 if (loaded.unavailable) announce('Local storage is unavailable. You can use the planner for this visit; copy or print before leaving.');
 mountAds();
+
+restorePreviewPosition();

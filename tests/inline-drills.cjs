@@ -1,77 +1,318 @@
 const assert = require('node:assert/strict');
-const {chromium} = require('playwright');
+const { chromium } = require('playwright');
 const server = require('../scripts/preview.cjs');
+const key = 'courtumpire.practice.v1';
+const center = (court) => court.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+const time = (court) => court.evaluate((el) => el.at);
+const wait = async (p, court, min = 0) =>
+  p.waitForFunction(([el, min]) => el.at > min, [await court.elementHandle(), min]);
+async function play(p, court, mobile, kind) {
+  const url = p.url();
+  await center(court);
+  if (!mobile) {
+    await p.mouse.move(2, 2);
+    await p.waitForTimeout(300);
+    assert.equal(await time(court), 0);
+    await court.hover();
+    await p.waitForTimeout(70);
+    assert.equal(await time(court), 0, 'ignore incidental hover');
+  }
+  await wait(p, court, 0.2);
+  assert.equal(p.url(), url);
+  assert(
+    await court.evaluate((el) => {
+      const svg = el.shadowRoot.querySelector('svg'),
+        r = svg.getBoundingClientRect(),
+        box = el.getBoundingClientRect();
+      return (
+        !el.querySelector('img').offsetHeight &&
+        !el.shadowRoot.querySelector('button') &&
+        r.height > 0 &&
+        Math.abs(r.width / r.height - 440 / 518) < 0.01 &&
+        ['top', 'left', 'width', 'height'].every((k) => Math.abs(box[k] - r[k]) < 1) &&
+        getComputedStyle(el).overflow === 'hidden' &&
+        getComputedStyle(svg).borderRadius === '13px' &&
+        document.documentElement.scrollWidth <= innerWidth
+      );
+    }),
+    'one contained court: ' + kind,
+  );
+  if (process.env.DRILL_PROOF)
+    await court
+      .locator('xpath=ancestor::article[1]')
+      .screenshot({ path: process.env.DRILL_PROOF + '/' + kind + p.viewportSize().width + '.png' });
+  if (mobile) await p.evaluate(() => scrollTo(0, 0));
+  else await p.mouse.move(2, 2);
+  await p.waitForTimeout(100);
+  const at = await time(court);
+  await p.waitForTimeout(300);
+  assert.equal(await time(court), at, 'paused on leave');
+  if (mobile) await center(court);
+  else await court.hover();
+  await wait(p, court, at + 0.08);
+  assert((await time(court)) < at + 1, 'resume the held frame');
+}
+async function interactionEdges(browser, origin) {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  p.setDefaultTimeout(9000);
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  let fail = '';
+  await p.route('**/*', (r) => {
+    const u = new URL(r.request().url());
+    return u.origin !== origin || (fail && u.pathname.includes(fail)) ? r.abort() : r.continue();
+  });
+  const url = origin + '/tennis-drills/';
+  await p.goto(url);
+  await p.locator('[data-choice=rejected]').tap();
+  const court = p.locator('cu-rally').first();
+  await center(court);
+  await wait(p, court, 0.2);
+  await p.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const hiddenAt = await time(court);
+  await p.waitForTimeout(300);
+  assert.equal(await time(court), hiddenAt);
+  await p.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await wait(p, court, hiddenAt + 0.1);
+  // Real touch scrolling must not follow the link.
+  const cdp = await p.context().newCDPSession(p);
+  const drag = async (type, y) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 190, y }] : [] });
+  const before = await p.evaluate(() => scrollY);
+  await drag('touchStart', 430);
+  for (const y of [411, 385, 355, 315, 285, 240, 205, 170]) {
+    await drag('touchMove', y);
+    await p.waitForTimeout(35);
+  }
+  await drag('touchEnd');
+  await p.waitForTimeout(500);
+  assert.equal(p.url(), url);
+  assert((await p.evaluate(() => scrollY)) > before + 100);
+  await center(court);
+  await wait(p, court, 0.6);
+  // Switch to a mouse on a touch-capable device, then back to touch.
+  await court.hover();
+  await p.mouse.move(10, 10);
+  const held = await time(court);
+  await p.waitForTimeout(420);
+  assert.equal(await time(court), held);
+  await p.locator('.activity-card:has(cu-rally) .eyebrow').first().tap();
+  await wait(p, court, held + 0.1);
+  // Place two real cards in the same viewport and change which is closest.
+  await p.evaluate(() => {
+    const [a, b] = [...document.querySelectorAll('cu-rally')].map((e) => e.closest('article'));
+    a.after(b);
+    for (const card of [a, b]) card.querySelector('.card-copy').style.display = 'none';
+  });
+  await center(court);
+  await wait(p, court, 0.2);
+  const other = p.locator('cu-rally').nth(1);
+  await center(other);
+  await wait(p, other, 0.3);
+  const stopped = await time(court);
+  await p.waitForTimeout(320);
+  assert.equal(await time(court), stopped);
+  const detached = await other.elementHandle();
+  await other.evaluate((e) => e.closest('article').remove());
+  const end = await detached.evaluate((e) => e.at);
+  await p.waitForTimeout(260);
+  assert(await detached.evaluate((e, t) => e.at === t && e.controller.signal.aborted, end));
+  await p.goto(origin + '/tennis-drills/cooperative-volley/');
+  await center(court);
+  await wait(p, court, 0.15);
+  await p.goto(origin + '/practice-planner/');
+  await p.locator('#singles-60 summary').tap();
+  await center(court);
+  await court.tap();
+  await p.waitForURL(origin + '/tennis-drills/crosscourt-rally/');
+  await p.goBack();
+  await court.waitFor();
+  assert(await p.locator('#singles-60 details').evaluate((el) => el.open));
+  assert.equal(await p.evaluate((k) => localStorage.getItem(k), key), null);
+  for (fail of ['drill-scene.mjs', '/poses/', '-preview.webp']) {
+    await p.goto(url);
+    await p.waitForSelector('body[data-practice-ready]');
+    await center(court);
+    await p.waitForFunction((e) => e.toggle?.hidden === true, await court.elementHandle());
+    const fallback = fail === '-preview.webp' ? '.thumbnail > svg' : 'cu-rally img';
+    assert(await p.locator('.activity-card:has(cu-rally)').first().locator(fallback).isVisible());
+    const link = p.locator('.activity-card:has(cu-rally) .drill-link').first();
+    await p.keyboard.press('Tab');
+    await link.focus();
+    assert(
+      await link.evaluate((e) => e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none'),
+    );
+    await p.keyboard.press('Enter');
+    await p.waitForURL(origin + '/tennis-drills/crosscourt-rally/');
+  }
+  assert.deepEqual(errors, []);
+  await p.close();
+  const plain = await browser.newPage({ javaScriptEnabled: false });
+  await plain.goto(url);
+  assert.equal(await plain.locator('.activity-card .drill-link').count(), 50);
+  await plain.locator('cu-rally img').first().click();
+  await plain.waitForURL(origin + '/tennis-drills/crosscourt-rally/');
+  await plain.close();
+  console.log(
+    'Touch drag, hybrid input, nearest preview, cleanup, Quick Practice Back, keyboard, JS and asset fallbacks OK',
+  );
+}
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN});
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
   try {
-    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-    const origin='http://127.0.0.1:'+server.address().port;
-    for (const [width, height, app] of [[1904,1030,''],[360,800,''],[390,844,'?cu-app=1&cu-theme=light']]) {
-      const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    await interactionEdges(browser, origin);
+    for (const [width, height, theme] of [
+      [1366, 768],
+      [1920, 1080],
+      [360, 800],
+      [390, 844],
+      [412, 915],
+      [390, 844, 'light'],
+      [390, 844, 'dark'],
+    ]) {
+      const mobile = width < 600,
+        app = theme ? '?cu-app=1&cu-theme=' + theme : '';
+      const p = await browser.newPage({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile });
       p.setDefaultTimeout(12000);
-      const errors=[];
-      p.on('pageerror',e=>errors.push(e.message));
-      await p.route('**/*',r=>{
-        const url=new URL(r.request().url());
-        if (url.origin!==origin) return r.abort();
-        if (['/practice/drill.css','/practice/practice.css','/practice/site.mjs'].includes(url.pathname) && !url.search)
+      const errors = [];
+      p.on('pageerror', (e) => errors.push(e.message));
+      await p.route('**/*', (r) => {
+        const u = new URL(r.request().url());
+        if (u.origin !== origin) return r.abort();
+        if (
+          /^\/practice\/(?:practice\.css|(?:site|app|inline-drills|render|browser-plan|print-plan)\.mjs)$/.test(
+            u.pathname,
+          ) &&
+          u.search !== '?v=preview1'
+        )
           return r.abort();
+        if (u.pathname === '/practice/drill.css' && !u.search) return r.abort();
         return r.continue();
       });
-      const open=async path=>{
-        await p.goto(origin+path+app);
+      const activate = (el) => (mobile ? el.tap() : el.click());
+      const open = async (path) => {
+        await p.goto(origin + path + app);
         await p.locator('body[data-practice-ready]').waitFor();
-        const reject=p.locator('[data-choice=rejected]');
-        if(await reject.isVisible()) await reject.click();
+        const reject = p.locator('[data-choice=rejected]');
+        if (await reject.isVisible()) await activate(reject);
       };
-      async function play(court,kind) {
-        const url=p.url();
-        const btn=court.locator('button');
-        await btn.scrollIntoViewIfNeeded();
-        await btn.click();
-        await court.locator('button[aria-label^=Pause]').waitFor();
-        await p.waitForFunction(el=>el.at>0.15,await court.elementHandle());
-        await btn.click();
-        assert.match(await btn.getAttribute('aria-label'),/^Resume/);
-        assert.equal(p.url(),url);
-        assert(await court.evaluate(el=>{
-          const svg=el.shadowRoot.querySelector('svg').getBoundingClientRect();
-          const box=el.getBoundingClientRect();
-          return !el.querySelector('img').offsetHeight && svg.height>0 && svg.bottom<=box.bottom+1 &&
-            svg.right<=box.right+1 && document.documentElement.scrollWidth<=innerWidth;
-        }),'one contained court: '+kind);
-        if(process.env.DRILL_PROOF) await court.locator('xpath=ancestor::article[1]').screenshot({path:process.env.DRILL_PROOF+'/'+kind+width+'.png'});
-      }
       await open('/tennis-drills/');
-      const cards=p.locator('.activity-card').filter({has:p.locator('cu-rally')});
-      assert.equal(await cards.count(),2);
-      for(const i of [0,1]){
-        const card=cards.nth(i);
-        await play(card.locator('cu-rally'),'card'+i+'-');
-        const rect=await card.locator('cu-rally').boundingBox();
-        assert(rect.y+rect.height<=(await card.locator('.card-copy').boundingBox()).y);
-        await card.locator('summary').click();
+      const all = p.locator('.activity-card');
+      assert.equal(await all.count(), 50);
+      assert(
+        await all.evaluateAll((cards) =>
+          cards.every((card) => {
+            const link = card.querySelector('.drill-link'),
+              view = card.querySelector('.drill-links a');
+            return (
+              link.href === card.querySelector('h3 a').href &&
+              link.href === view.href &&
+              link.querySelector('figure') &&
+              view.textContent.trim() === 'View drill →' &&
+              card.querySelector('[data-add]').textContent === 'Add to my session'
+            );
+          }),
+        ),
+      );
+      const cards = all.filter({ has: p.locator('cu-rally') });
+      assert.equal(await cards.count(), 2);
+      for (const i of [0, 1]) {
+        const card = cards.nth(i),
+          court = card.locator('cu-rally');
+        await play(p, court, mobile, 'card' + i + '-');
+        const rect = await court.boundingBox();
+        assert(rect.y + rect.height <= (await card.locator('.card-copy').boundingBox()).y);
+        await activate(card.locator('.preview-toggle'));
+        const at = await time(court);
+        await center(court);
+        if (!mobile) await court.hover();
+        await p.waitForTimeout(360);
+        assert.equal(await time(court), at);
+        assert.equal(await p.getByText('Resume previews', { exact: true }).count(), 2);
+        await activate(card.locator('.preview-toggle'));
+        await activate(card.locator('summary'));
         assert(await card.locator('.written-instructions').isVisible());
-        await card.locator('summary').click();
+        await activate(card.locator('summary'));
       }
       await p.locator('#library-filters [name=search]').fill('crosscourt');
-      await p.locator('cu-rally button').first().waitFor();
+      await p.locator('.drill-link cu-rally').first().waitFor();
       await open('/practice-planner/');
-      await p.locator('#singles-60 summary').click();
-      await play(p.locator('#singles-60 cu-rally'),'preset');
-      await p.locator('#singles-60 [data-preset]').click();
-      await play(p.locator('.block-overview cu-rally'),'session');
+      await activate(p.locator('#singles-60 summary'));
+      await play(p, p.locator('#singles-60 cu-rally'), mobile, 'preset');
+      await activate(p.locator('#singles-60 [data-preset]'));
+      const session = p.locator('.block-overview cu-rally');
+      await play(p, session, mobile, 'session');
+      assert(
+        await p.locator('.block-controls').evaluateAll(
+          (bars, mobile) =>
+            bars.length === 4 &&
+            bars.every((bar) => {
+              const boxes = [...bar.querySelectorAll('input,button')].map((e) => e.getBoundingClientRect());
+              return (
+                boxes.length === 5 &&
+                boxes.every(
+                  (r, i) =>
+                    r.height === 46 && r.right <= innerWidth && r.top === boxes[mobile && i >= 3 ? 3 : 0].top,
+                ) &&
+                (!mobile || boxes[3].top >= boxes[0].bottom + 8)
+              );
+            }),
+          mobile,
+        ),
+        'aligned toolbar',
+      );
       await p.reload();
-      await p.locator('.block-overview cu-rally button').waitFor();
-      for(const slug of ['crosscourt-rally','doubles-serve-return']){
-        await open('/tennis-drills/'+slug+'/');
+      await session.waitFor();
+      await center(session);
+      if (!mobile) await session.hover();
+      await wait(p, session, 0.1);
+      const saved = await p.evaluate((k) => localStorage.getItem(k), key);
+      assert(saved);
+      if (mobile) await session.tap();
+      else await session.click();
+      await p.waitForURL(origin + '/tennis-drills/crosscourt-rally/' + app);
+      await p.goBack();
+      await session.waitFor();
+      assert.equal(await p.evaluate((k) => localStorage.getItem(k), key), saved);
+      await p.waitForFunction(
+        (el) => el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().bottom <= innerHeight,
+        await session.elementHandle(),
+      );
+      await p.emulateMedia({ reducedMotion: 'reduce' });
+      for (const slug of ['crosscourt-rally', 'doubles-serve-return']) {
+        await open('/tennis-drills/' + slug + '/');
         await p.locator('.drill-demo').scrollIntoViewIfNeeded();
         await p.locator('.show-player .drill-player').waitFor();
-        assert.equal(await p.locator('.drill-demo > :is(img,figure,.drill-player):visible').count(),1);
+        assert.equal(await p.locator('.drill-demo > :is(img,figure,.drill-player):visible').count(), 1);
       }
-      assert.deepEqual(errors,[]);
-      console.log(width,app,'inline play, pause, instructions, filtering, plans, restore and detail OK');
+      await open('/tennis-drills/4-players/');
+      const reduced = p.locator('cu-rally').first();
+      await center(reduced);
+      if (!mobile) await reduced.hover();
+      await p.waitForTimeout(500);
+      assert.equal(await time(reduced), 0);
+      assert(await reduced.locator('img').isVisible());
+      assert.deepEqual(errors, []);
+      console.log(
+        width,
+        theme || 'web',
+        'previews, instructions, links, filtering, plans, controls, restore, Back, reduced motion and details OK',
+      );
       await p.close();
     }
-  } finally {server.close();await browser.close();}
-})().catch(err=>{console.error(err);process.exitCode=1;});
+  } finally {
+    server.close();
+    await browser.close();
+  }
+})().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
