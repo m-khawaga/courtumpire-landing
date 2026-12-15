@@ -15,6 +15,12 @@ let session = loaded.session;
 let courtsideIndex = null;
 let printDetails = [], previousCourtside = null;
 const page = document.body.dataset.page;
+// Only the regular website opts in. Native PDF preparation below always uses printReport.
+let browserPlan;
+export function enableBrowserPlan(plan, isPublic) {
+  browserPlan = { ...plan, isPublic };
+  if (session?.blocks.length && isPublic()) plan.warm(session);
+}
 function notice(message, actions = []) {
   const node = $('#planner-notice') || $('#library-notice');
   if (!node) return;
@@ -147,6 +153,7 @@ function renderBlock(block,index,active=false) {
   return `<article class="session-block" data-block="${index}"><div class="block-heading"><div><p class="block-number">${index===0?'INTRODUCTION':index===session.blocks.length-1?'FINISH':'MAIN PRACTICE'} · ${String(index+1).padStart(2,'0')}</p><h3>${escape(a.title)}</h3></div><span class="block-time">${block.minutes} min</span></div><div class="block-overview">${court(a)}<div><p>${escape(a.objective)}</p><p><strong>Rotation:</strong> ${escape(a.rotation)}</p>${session.settings.level==='Advanced'?`<p><strong>Advanced:</strong> ${escape(a.harder)}</p>`:session.settings.level==='Mixed'?`<p><strong>Mixed levels:</strong> ${escape(a.mixed)}</p>`:''}</div></div><details ${active?'open':''}><summary>Instructions, scoring & variations</summary>${instructions(a)}</details>${active?'':`<div class="block-controls"><label>Minutes<input type="number" min="${a.minimum}" max="180" step="1" value="${block.minutes}" data-minutes="${index}" aria-label="Minutes for ${escape(a.title)}"></label><button class="secondary" type="button" data-up="${index}" ${index===0?'disabled':''} aria-label="Move ${escape(a.title)} up">↑ Up</button><button class="secondary" type="button" data-down="${index}" ${index===session.blocks.length-1?'disabled':''} aria-label="Move ${escape(a.title)} down">↓ Down</button><button class="secondary" type="button" data-swap="${index}" ${swaps.length?'':'disabled'} title="${swaps.length?'Swap for '+escape(swaps[0].title):'No unused compatible activity fits this duration; add from the library or increase this block’s minutes.'}">Swap activity</button><button class="secondary" type="button" data-remove="${index}" aria-label="Remove ${escape(a.title)}">Remove</button></div>${!swaps.length?'<p class="video-note">No unused compatible swap fits this block. Increase its time or explore the library.</p>':''}`}</article>`;
 }
 function renderPlan() {
+  if (session?.blocks.length && browserPlan?.isPublic()) browserPlan.warm(session);
   if (page !== 'planner') return;
   const active = courtsideIndex !== null;
   document.body.classList.toggle('courtside',active);
@@ -230,7 +237,10 @@ window.addEventListener('beforeprint',() => {
   printDetails = [...document.querySelectorAll('#session-blocks details')].map(node => [node,node.open]);
   printDetails.forEach(([node])=> { node.open = true; });
   document.getElementById('print-report')?.remove();
-  if (page==='planner' && session?.blocks.length) document.body.insertAdjacentHTML('beforeend',printReport(session));
+  if (session?.blocks.length) {
+    const report = browserPlan?.isPublic() && browserPlan.browserReport(session);
+    document.body.insertAdjacentHTML('beforeend', report || printReport(session));
+  }
 });
 window.addEventListener('afterprint',() => {
   document.getElementById('print-report')?.remove();

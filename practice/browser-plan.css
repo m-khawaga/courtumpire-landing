@@ -1,0 +1,76 @@
+/* Loaded only for the public planner. The embedded exporter still receives the original report. */
+@media print {
+  @page coaching-plan { size: A4 portrait; margin: 11mm 13mm; }
+  body:has(#print-report.browser-plan), #print-report.browser-plan { page: coaching-plan; }
+  #print-report.browser-plan {
+    --navy: #112952;
+    --teal: #00766e;
+    --rule: 0.7pt solid #acc1d3;
+    font: 10.5pt/1.26 Arial, Helvetica, sans-serif;
+    color: var(--navy);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #print-report.browser-plan .report-activity {
+    display: flex;
+    flex-direction: column;
+    min-height: 273mm;
+    justify-content: space-between;
+    gap: 7pt;
+  }
+  #print-report.browser-plan :is(p, ol, li, figure, h2, h3) { margin: 0; color: inherit; letter-spacing: normal; }
+  #print-report.browser-plan h3 { font: bold 11pt/1.15 Arial, sans-serif; margin-bottom: 3pt; }
+  .browser-plan .plan-mast, .browser-plan .plan-heading, .browser-plan .plan-folio {
+    display: flex;
+    align-items: center;
+    gap: 10pt;
+    justify-content: space-between;
+  }
+  .browser-plan .plan-mast {
+    border-bottom: 1.6pt solid var(--teal);
+    padding-bottom: 7pt;
+    color: var(--teal);
+    font-size: 9.5pt;
+    text-transform: uppercase;
+  }
+  .browser-plan .plan-mast strong { font: bold 19pt/1 Arial, sans-serif; text-transform: none; color: var(--navy); }
+  .browser-plan .plan-mast img { width: 76pt; height: 24pt; object-fit: contain; }
+  #print-report.browser-plan .plan-summary { margin: 0; font-size: 9pt; }
+  #print-report.browser-plan h2 { font: bold 19pt/1.1 Arial, sans-serif; }
+  .browser-plan :is(.plan-mast, .plan-heading) span, .browser-plan .plan-heading strong,
+  .browser-plan .plan-end b, .browser-plan li::marker { color: var(--teal); font-weight: bold; }
+  .browser-plan .plan-heading div { white-space: nowrap; text-align: right; }
+  .browser-plan .plan-heading strong { display: block; font-size: 19pt; line-height: 1.1; }
+  .browser-plan .plan-heading small { font-size: 8pt; font-weight: bold; text-transform: uppercase; }
+  .browser-plan .plan-overview, .browser-plan .plan-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16pt; }
+  .browser-plan .plan-overview { grid-template-columns: 36% 1fr; align-items: center; }
+  .browser-plan .plan-overview > div { display: grid; gap: 8pt; }
+  #print-report.browser-plan p.plan-focus { color: var(--teal); font-weight: bold; font-size: 9.5pt; }
+  .browser-plan .plan-reference { font-size: 9pt; }
+  .browser-plan .court-figure { border: var(--rule); border-radius: 6pt; padding: 5pt; }
+  .browser-plan .court-figure :is(img,svg) { display: block; margin: auto; width: 100%; height: 52mm; object-fit: contain; }
+  .browser-plan .court-figure figcaption { display: block; color: var(--navy); text-align: center; font: 8pt/1.2 Arial; padding: 4pt 0 0; }
+  .browser-plan .diagram-legend { display: block; text-wrap: balance; }
+  #print-report.browser-plan .court-figure svg > text.player-label { fill: white; }
+  .browser-plan .court-figure figcaption span:not(.diagram-legend) { display: none; }
+  #print-report.browser-plan .court-surface, #print-report.browser-plan svg > g[fill='none'],
+  #print-report.browser-plan svg > path { stroke: var(--navy); }
+  #print-report.browser-plan svg marker path { fill: var(--navy); }
+  #print-report.browser-plan svg g rect[stroke-dasharray] { stroke: var(--teal); fill: var(--teal); }
+  #print-report.browser-plan svg > path[marker-end] { stroke-width: 3.5; }
+  .browser-plan .plan-steps, .browser-plan .plan-pair, .browser-plan .plan-end {
+    padding-top: 7pt;
+    border-top: var(--rule);
+    break-inside: avoid;
+  }
+  .browser-plan .plan-pair > div + div { border-left: var(--rule); padding-left: 12pt; }
+  .browser-plan .plan-care { grid-template-columns: 2fr 3fr; }
+  #print-report.browser-plan .plan-steps h3 { font-size: 13pt; margin-bottom: 5pt; }
+  #print-report.browser-plan li { padding-left: 3pt; }
+  #print-report.browser-plan li + li { margin-top: 3pt; }
+  .browser-plan .plan-end { border-top: 1.4pt solid var(--teal); font-size: 9.5pt; }
+  .browser-plan .plan-end b { margin-right: 5pt; }
+  .browser-plan .plan-folio { margin-top: 5pt; gap: 6pt; font-size: 9pt; }
+  .browser-plan .plan-folio img { width: 34pt; height: 34pt; }
+  .browser-plan .plan-folio b { margin-left: auto; margin-right: 0; }
+}

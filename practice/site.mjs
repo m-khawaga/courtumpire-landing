@@ -17,7 +17,16 @@ document.addEventListener('click',event=>{if(!event.target.closest('.nav-group')
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){const open=groups.find(g=>g.open);if(open){open.open=false;syncMenus();open.querySelector('summary').focus();}}});syncMenus();
 if(document.querySelector('[data-product-gallery]')) await import('../assets/gallery/gallery.mjs');
 const kind=document.body.dataset.page;
-if(['planner','library','activity','players'].includes(kind)){await import('./app.mjs');document.body.dataset.practiceReady='true';}
+if(['planner','library','activity','players'].includes(kind)){
+  const app = await import('./app.mjs');
+  document.body.dataset.practiceReady='true';
+  const publicPlanner = () => publicView() && !document.documentElement.dataset.cuNativePng;
+  if (kind === 'planner' && publicPlanner()) {
+    import('./browser-plan.mjs').then(plan => app.enableBrowserPlan(plan, publicPlanner)).catch(() => {
+      // The original printable report remains available if the optional layout fails to load.
+    });
+  }
+}
 if(['scoreboard','helper','result','quiz','rotation','checklist','kit','rules','score-sheet'].includes(kind) && !(kind==='scoreboard' && document.documentElement.dataset.cuApp==='1'))await import('../tools/app.mjs');
 
 if(kind==='contact')(await import('../tools/contact.mjs')).initContact();
