@@ -34,13 +34,20 @@ if(kind==='contact')(await import('../tools/contact.mjs')).initContact();
 function publicView() {
   const {cuApp,cuNativePdf}=document.documentElement.dataset;
   return !new URLSearchParams(location.search).getAll('cu-app').includes('1')
-    && !cuApp && !cuNativePdf && !window.courtUmpirePresentation;
+    && !cuApp && !cuNativePdf && !document.documentElement.dataset.cuNativePng && !window.courtUmpirePresentation;
 }
 const drillGrid=document.querySelector('#complete-instructions .detail-grid[data-drill]');
-if(drillGrid && publicView()) {
+if(drillGrid) {
   import('./drill-launcher.mjs').then(({offerDrill})=>offerDrill(drillGrid,publicView)).catch(()=>{
     // This optional enhancement must never prevent the original instructions from working.
   });
 }
 const matchInvite = document.querySelector('main > .match-invite');
 if (matchInvite && publicView()) matchInvite.hidden = false;
+
+// Static cards may also be inserted after filtering or editing a session.
+function fallbackStill(image) {
+  if (image.matches?.('img.drill-still')) image.hidden = true;
+}
+document.addEventListener('error', event=>fallbackStill(event.target), true);
+for(const img of document.querySelectorAll('img.drill-still')) if(img.complete&&!img.naturalWidth) fallbackStill(img);

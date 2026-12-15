@@ -187,3 +187,11 @@ body[data-page="clubs"] .task-card .card-actions > .button {display:inline-flex;
 @media(max-width:370px) { .preset-card .button { padding-inline:10px; } }
 [data-cu-app] .web-plans,[data-cu-native-pdf] .web-plans,.courtside .web-plans { display:none !important; }
 @media print { .web-plans { display:none !important; } }
+
+.drill-still { display:block; width:100%; height:auto; border-radius:14px; object-fit:contain; }
+.drill-still[hidden] { display:none; }
+.thumbnail .drill-still { height:100%; }
+@media screen {
+  .court-figure > .drill-still:not([hidden]) ~ :is(svg,figcaption) { display:none; }
+}
+@media print { .drill-still {display:none!important} }
