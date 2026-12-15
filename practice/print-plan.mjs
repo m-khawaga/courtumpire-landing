@@ -1,7 +1,7 @@
 import { brandedDocument } from '../tools/print.mjs';
 import { byId } from './catalogue.mjs';
 import { total, activityLabel } from './core.mjs';
-import { court, instructions, escape } from './render.mjs';
+import { court, instructions, escape } from './render.mjs?v=preview1';
 export function printReport(session) {
   if (!session?.blocks.length) return '';
   const s=session.settings;

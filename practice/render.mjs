@@ -21,11 +21,24 @@ export function court(a, thumbnail = false, illustrated = false) {
     ${d.players.map(([label,x,position]) => { const y = position >= 340 ? 383 : position <= 60 ? 17 : position; return `<g><circle cx="${x}" cy="${y}" r="14" fill="#f7f9fc" stroke="#07172b" stroke-width="2"/><text x="${x}" y="${y+6}" class="player-label" fill="#07172b">${escape(label)}</text></g>`; }).join('')}
   </svg>${thumbnail ? '' : `<figcaption><span class="diagram-legend">● Letter = player &nbsp; <b>→</b> Ball &nbsp; <em>⇢</em> Movement &nbsp; T = target</span><span>${escape(d.description)}</span><span>Starting positions are schematic; follow the written setup.</span></figcaption>`}</figure>`;
 }
+// Keep links in the light DOM so embedded navigation can preserve the app theme.
+function drillLink(a, content) {
+  return `<a class="drill-link" href="/tennis-drills/${a.slug}/" aria-label="View drill: ${escape(a.title)}">${content}</a>`;
+}
+const pausePreviews = '<button type="button" class="preview-toggle" hidden>Pause previews</button>';
+
+export function linkedPreview(a, content = court(a, false, true)) {
+  return illustrations.has(a.id)
+    ? `<div class="preview-panel">${drillLink(a,content)}${pausePreviews}</div>`
+    : content;
+}
 export function card(a) {
-  const view = illustrations.has(a.id)
+  const animated = illustrations.has(a.id);
+  const steps = animated
     ? `<details class="inline-steps"><summary>Drill instructions</summary>${instructions(a)}</details>`
-    : `<a class="text-link" href="/tennis-drills/${a.slug}/">View activity <span aria-hidden="true">→</span></a>`;
-  return `<article class="activity-card">${court(a,true,true)}<div class="card-copy"><p class="eyebrow">${a.players.join(' / ')} player${a.players[0] === 1 ? '' : 's'} · ${escape(a.level)} · ${a.suggested} min</p><h3><a href="/tennis-drills/${a.slug}/">${escape(a.title)}</a></h3><p>${escape(a.description)}</p><p class="tags">${a.focus.map(escape).join(' · ')}</p><p class="equipment">${a.facilities.includes('wall') ? 'Practice wall required · ' : ''}${a.equipment.map(item=>item==='rackets'?'Rackets':escape(item)).join(' + ')}${!a.equipment.includes('balls')?' · no ball used':''}</p><div class="card-actions">${view}<button type="button" class="secondary small-button" data-add="${a.id}" hidden>Add to my session</button></div></div></article>`;
+    : '';
+  const view = `<div class="drill-links"><a class="text-link" href="/tennis-drills/${a.slug}/">View drill <span aria-hidden="true">→</span></a>${animated ? pausePreviews : ''}</div>`;
+  return `<article class="activity-card">${drillLink(a,court(a,true,true))}<div class="card-copy"><p class="eyebrow">${a.players.join(' / ')} player${a.players[0] === 1 ? '' : 's'} · ${escape(a.level)} · ${a.suggested} min</p><h3><a href="/tennis-drills/${a.slug}/">${escape(a.title)}</a></h3><p>${escape(a.description)}</p><p class="tags">${a.focus.map(escape).join(' · ')}</p><p class="equipment">${a.facilities.includes('wall') ? 'Practice wall required · ' : ''}${a.equipment.map(item=>item==='rackets'?'Rackets':escape(item)).join(' + ')}${!a.equipment.includes('balls')?' · no ball used':''}</p>${steps}<div class="card-actions">${view}<button type="button" class="secondary small-button" data-add="${a.id}" hidden>Add to my session</button></div></div></article>`;
 }
 export function instructions(a, includePurpose = true) {
   return `<div class="written-instructions">${includePurpose?`<h3>Purpose & setup</h3><p>${escape(a.objective)}</p><p>${escape(a.setup)}</p>`:''}<h3>How to play</h3><ol>${a.instructions.map(s => `<li>${escape(s)}</li>`).join('')}</ol><h3>Scoring or success</h3><p>${escape(a.scoring)}</p><h3>Rotation & roles</h3><p>${escape(a.rotation)}</p><div class="variations"><div><h3>Make it easier</h3><p>${escape(a.easier)}</p></div><div><h3>Add a challenge</h3><p>${escape(a.harder)}</p></div></div><h3>Mixed levels</h3><p>${escape(a.mixed)}</p>${a.safety?`<h3>Safety & spacing</h3><p>${escape(a.safety)}</p>`:''}</div>`;

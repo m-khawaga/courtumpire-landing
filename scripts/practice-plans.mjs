@@ -1,3 +1,4 @@
+import { linkedPreview } from '../practice/render.mjs';
 import { preview } from '../practice/illustrations.mjs';
 import { byId } from '../practice/catalogue.mjs';
 import { defaults, restore, total, activityCounts } from '../practice/core.mjs';
@@ -173,7 +174,7 @@ function card(plan) {
     .map(([id, minutes, note]) => {
       const activity = byId.get(id);
       const end = start + minutes;
-      const item = `<li>${preview(id)}<span class="plan-time">${start}–${end} min · ${minutes} min</span>
+      const item = `<li>${linkedPreview(activity, preview(id))}<span class="plan-time">${start}–${end} min · ${minutes} min</span>
    <a class="text-link" href="/tennis-drills/${activity.slug}/">${escape(activity.title)}</a>
    <p>${escape(note)}</p></li>`;
       start = end + 1;
