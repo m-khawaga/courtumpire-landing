@@ -1,4 +1,4 @@
-import { drills } from '../practice/drill-sequences.mjs';
+import { loadDrill } from '../practice/drill-loader.mjs';
 import { illustrations, preview } from '../practice/illustrations.mjs';
 import {readyPlans} from './practice-plans.mjs';
 import { buildWeekly, homeTeaser } from '../weekly-core/build.mjs';
@@ -142,10 +142,10 @@ function page(route, title, description, body, kind) {
   const hasPreviews = body.includes('<cu-rally');
   let output = html;
   if (hasPreviews || body.includes('class="activity-card"') || body.includes('class="drill-still"')) {
-    output = output.replace('/practice/practice.css"', '/practice/practice.css?v=preview1"')
-      .replace('/practice/site.mjs"', '/practice/site.mjs?v=preview1"');
+    output = output.replace('/practice/practice.css"', '/practice/practice.css?v=quick3"')
+      .replace('/practice/site.mjs"', '/practice/site.mjs?v=coach6"');
   }
-  if (hasPreviews) output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=preview1"></script></head>');
+  if (hasPreviews) output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=coach6"></script></head>');
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=inline1">':'')+'</head>'));
 }
 const intro = (eyebrow,title,description) => `<div class="practice-intro"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="lead">${description}</p></div>`;
@@ -169,6 +169,7 @@ page('/tennis-drills/','Tennis games and drills for 1–4 players',`Find ${activ
 for (const p of playerPages) page(`/tennis-drills/${p.slug}/`,`Tennis games and drills for ${p.count} player${p.count>1?'s':''}`,p.count === 4 ? 'Choose tennis drills and practice games for 4 players on one court. Compare cooperative rallies, doubles serve and return, and partner rotations by level and time.' : p.intro,
   intro(`On court with ${p.count}`,`Tennis drills for ${p.count} player${p.count>1?'s':''}<br><span>Make every minute count.</span>`,p.intro)+
   `<section class="practice-banner" id="player-introduction">${p.count === 4 ? fourPlayerChoices() : `<h2>${p.count === 3 ? 'A turn for everyone.' : 'Before your first ball.'}</h2>`}<p>${p.advice}</p><a class="button" href="/practice-planner/?players=${p.count}">Plan a ${p.count}-player session</a>${planLinks(p.count)}</section><h2>Activities for ${p.count === 1 ? 'solo practice' : `${p.count} players`}</h2><div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid">${activities.filter(a=>a.players.includes(p.count)).map(card).join('')}</div>`,'players');
+const drills = Object.fromEntries(await Promise.all([...illustrations.keys()].map(async id => [id,await loadDrill(id)])));
 function drillDemo(a) {
   if (!illustrations.has(a.id)) return court(a);
   const drill=drills[a.id], {duration, chapters}=drill;
@@ -179,7 +180,7 @@ function drillDemo(a) {
  <div class="drill-chapters" role="group" aria-label="Jump to a step">${chapters.map(([, label], i) => `<button type="button">0${i + 1} ${label}</button>`).join('')}</div>
  <small>Yellow badge = hitter · Ring = bounce${drill.footwork ? ' · Dashes = reset' : ''}</small>`;
   return `<div class="drill-demo">
-    <div class="drill-options"><button class="text-link" type="button" hidden>Show simple diagram</button><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf">Download drill PDF</a></div>
+    <div class="drill-options"><button class="text-link" type="button" hidden>Show simple diagram</button><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf?v=coach6">Download drill PDF</a></div>
     ${preview(a.id,true)}<div class="drill-player">${shell}</div>${court(a)}
     <div class="drill-status" role="status"></div>
   </div>`;

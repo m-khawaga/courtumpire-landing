@@ -12,6 +12,7 @@ const KEY = 'courtumpire.practice.v1';
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
+  const {activities} = await import('../practice/catalogue.mjs');
   const browser = await chromium.launch({headless:true,...(process.env.BROWSER_CHANNEL ? {channel:process.env.BROWSER_CHANNEL}:{})});
   const context = await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce',serviceWorkers:'block'});
   const external=[],errors=[],failed=[],requests=[];
@@ -39,7 +40,11 @@ const KEY = 'courtumpire.practice.v1';
         check(await page.locator('[data-ad-slot]').count()===0,`off has no ad node ${route}`);
         const result=await page.evaluate(async()=>{
           for(const img of document.images){img.loading='eager';await img.decode().catch(()=>{});}
-          return {overflow:document.documentElement.scrollWidth>innerWidth,broken:[...document.images].filter(i=>!i.naturalWidth).map(i=>i.src),canonical:document.querySelector('link[rel=canonical]')?.href || null};
+          return {overflow:document.documentElement.scrollWidth>innerWidth,broken:[...document.images].filter(i=>{
+            // The club-logo picker has no image until a file is selected.
+            const emptyPicker=i.matches('.club-logo-preview[hidden] > img[data-logo-preview]:not([src]):not([srcset])') && !i.getClientRects().length;
+            return !emptyPicker && !i.naturalWidth;
+          }).map(i=>i.src),canonical:document.querySelector('link[rel=canonical]')?.href || null};
         });
         check(!result.overflow,`no horizontal overflow ${width} ${route}`);
         check(!result.broken.length,`all images load ${route}`);
@@ -64,9 +69,15 @@ const KEY = 'courtumpire.practice.v1';
     await page.getByLabel('Search activities').fill('zzzz'); check(await page.locator('.activity-card').count()===0,'helpful empty state');
     check(await page.getByText('No activities match yet.').isVisible(),'empty explanation');
     await page.getByRole('button',{name:'Clear filters'}).click();
-    await page.locator('select[name=players]').selectOption('3'); check(await page.locator('.activity-card').count()===4,'3-player filter');
+    // Keep an independent check on catalogue coverage as well as the exact rendered IDs.
+    assert.equal(activities.filter(a=>a.players.includes(3)).length,13);
+    assert.equal(activities.filter(a=>a.focus.includes('Down the line')).length,9);
+    const visibleIds=()=>page.locator('.activity-card [data-add]').evaluateAll(nodes=>nodes.map(el=>el.dataset.add));
+    await page.locator('select[name=players]').selectOption('3');
+    assert.deepEqual(await visibleIds(),activities.filter(a=>a.players.includes(3)).map(a=>a.id),'3-player filter');
     await page.getByRole('button',{name:'Clear filters'}).click();
-    await page.locator('select[name=focus]').selectOption('Down the line'); check(await page.locator('.activity-card').count()===1,'focus filter');
+    await page.locator('select[name=focus]').selectOption('Down the line');
+    assert.deepEqual(await visibleIds(),activities.filter(a=>a.focus.includes('Down the line')).map(a=>a.id),'focus filter');
     // Library conflict is explicit; nothing is overwritten until resolution is selected.
     await page.getByRole('button',{name:'Clear filters'}).click();
     await page.locator('[data-add=solo-serve-targets]').click();
@@ -158,7 +169,20 @@ const KEY = 'courtumpire.practice.v1';
     await blocked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError');}}));
     const blockedPage=await blocked.newPage();await blockedPage.goto(origin+'/practice-planner/');await blockedPage.waitForFunction(()=>document.body.dataset.practiceReady==='true');
     check((await blockedPage.locator('#planner-notice').textContent()).includes('storage is unavailable'),'unavailable storage message');
-    await blockedPage.getByRole('button',{name:'Generate my plan'}).click();check(await blockedPage.locator('.session-block').count()===3,'planner runs with unavailable storage');
+    // Storage access can fail even when there is a saved plan. Exercise both
+    // responses to the existing confirmation instead of auto-dismissing it.
+    const generateBlocked=blockedPage.getByRole('button',{name:'Generate my plan'});
+    const dialogs=[];
+    blockedPage.on('dialog',dialog=>{
+      dialogs.push([dialog.type(),dialog.message()]);
+      return dialogs.length===1 ? dialog.dismiss() : dialog.accept();
+    });
+    await generateBlocked.click();
+    check(await blockedPage.locator('.session-block').count()===0,'cancel generation with unavailable storage');
+    await generateBlocked.click();
+    assert.equal(dialogs.length,2);
+    assert(dialogs.every(([type,message])=>type==='confirm'&&message.includes('Generate a new plan')));
+    check(await blockedPage.locator('.session-block').count()===3,'planner runs with unavailable storage');
     check((await blockedPage.locator('#planner-notice').textContent()).includes('Copy or print'),'storage failure reminder survives generation');await blocked.close();
     // An explicit analytics opt-in on localhost still cannot emit production tracking.
     const accept=page.getByRole('button',{name:'Accept analytics',exact:true}); if(await accept.isVisible()) await accept.click();

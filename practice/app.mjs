@@ -1,10 +1,10 @@
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs';
 import {track} from '../tools/usage.mjs';
-import { activities, byId } from './catalogue.mjs';
-import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs';
-import { card, linkedPreview, instructions, escape } from './render.mjs?v=preview1';
+import { activities, byId } from './catalogue.mjs?v=coach6';
+import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs?v=coach6';
+import { card, linkedPreview, instructions, escape } from './render.mjs?v=coach6';
 import { hydrateVideos } from './video.mjs';
-import { printReport } from './print-plan.mjs?v=preview1';
+import { printReport } from './print-plan.mjs?v=coach6';
 import { adMode } from './ads-config.mjs';
 // No advertising renderer/provider script is fetched in off mode.
 const mountAds = adMode(location) === 'preview' ? (await import('./ads.mjs')).mountAds : () => {};
@@ -130,7 +130,9 @@ if (page === 'library') {
   form.addEventListener('input',filter); form.addEventListener('submit',event => event.preventDefault());
   $('#reset-filters').hidden = false;
   $('#reset-filters').addEventListener('click',() => { form.reset(); filter(); form.elements.search.focus(); });
-  filter();
+  // The unfiltered HTML already contains the full catalogue. Keep its images,
+  // preview observers and any expanded instructions intact on first load.
+  if ([...new FormData(form).values()].some(Boolean)) filter();
 }
 if (page === 'planner') {
   // Warm the two small local print assets before a synchronous browser print event.
@@ -265,7 +267,7 @@ document.addEventListener('click',async event => {
       try {
         const captured = { ...session, blocks: session.blocks.map(block => ({ ...block })) };
         await saveEmbeddedPdf(report, { preparePractice: async imageData => {
-          const {practiceDefinition} = await import('./native-plan.mjs');
+          const {practiceDefinition} = await import('./native-plan.mjs?v=coach6');
           return practiceDefinition(captured,report,imageData);
         }});
       } finally { report.remove(); }

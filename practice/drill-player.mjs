@@ -1,8 +1,8 @@
-import { drills } from './drill-sequences.mjs';
-import { makeScene } from './drill-scene.mjs';
+import { loadDrill } from './drill-loader.mjs?v=coach6';
+import { makeScene } from './drill-scene.mjs?v=coach6';
 
 export async function prepare(root, id, signal) {
-  const drill = drills[id],
+  const drill = await loadDrill(id),
     { chapters, lessons, duration } = drill;
   const svg = root.querySelector('svg'),
     render = await makeScene(svg, drill, signal);
@@ -32,10 +32,12 @@ export async function prepare(root, id, signal) {
       jumps.forEach((b, k) => b.setAttribute('aria-pressed', String(k === j)));
     }
     slider.value = (t === duration ? t : Math.min(t, duration - 0.01)).toFixed(2);
-    const label = t.toFixed(1) + ' / ' + duration + ' s';
+    // A final bounce can fall between tenths. Show the exact endpoint during the hold.
+    const elapsed = t === duration ? String(duration) : t.toFixed(1);
+    const label = elapsed + ' / ' + duration + ' s';
     if (time.textContent !== label) {
       time.textContent = label;
-      slider.setAttribute('aria-valuetext', t.toFixed(1) + ' seconds, ' + action.textContent);
+      slider.setAttribute('aria-valuetext', elapsed + ' seconds, ' + action.textContent);
     }
     const text = playing ? 'Pause' : t === duration ? 'Replay' : t ? 'Resume' : 'Play';
     if (play.textContent !== text) play.textContent = text;

@@ -1,4 +1,4 @@
-import { clip, mix, shotAt, pos, player } from './drill-motion.mjs';
+import { clip, mix, shotAt, pos, player } from './drill-motion.mjs?v=quick3';
 const lime = '#f0ff47',
   navy = '#10254a',
   white = '#fff';
@@ -79,13 +79,102 @@ function makePlayer(parent, letter) {
   return (state, [x, y, side], active) => {
     attrs(shadow, { cx: x, cy: y });
     attrs(body, {
-      transform: translate(x, y - state.lift) + ' rotate(' + state.tilt + ') scale(1 ' + state.stretch + ')',
+      transform:
+        translate(x, y - state.lift) +
+        ' rotate(' +
+        state.tilt +
+        ') scale(' +
+        state.flip +
+        ' ' +
+        state.stretch +
+        ')',
     });
     sprite(old, state.previous, 1 - state.alpha);
     sprite(current, state.pose, state.alpha);
     attrs(badge, { transform: translate(x + side * 49, y - 48) });
     attrs(disc, { fill: active ? lime : white });
   };
+}
+// Allocate paths and labels once. During playback only visibility changes.
+function guides(svg, drill) {
+  const ranges = [];
+  function layer(start, end) {
+    const node = add(svg, 'g');
+    ranges.push([start, end, node]);
+    return node;
+  }
+  for (const [start, end, x, y, w, h] of drill.zones) {
+    const group = layer(start, end);
+    add(group, 'rect', { x, y, width: w, height: h, rx: 5, fill: '#95ffe2', opacity: 0.25 });
+    add(group, 'rect', {
+      x,
+      y,
+      width: w,
+      height: h,
+      rx: 5,
+      fill: 'url(#drill-hatch)',
+      stroke: '#bfffee',
+      'stroke-width': 1.4,
+    });
+  }
+  for (const [start, end, x, y, u, v] of drill.moves) {
+    const group = layer(start, end);
+    const angle = (Math.atan2(v - y, u - x) * 180) / Math.PI;
+    add(group, 'path', {
+      d: `M${x} ${y}L${u} ${v}`,
+      stroke: white,
+      'stroke-width': 2.6,
+      'stroke-dasharray': '7 5',
+    });
+    add(group, 'path', {
+      d: 'M0 0L-13 -6L-13 6Z',
+      transform: translate(u, v) + ' rotate(' + angle + ')',
+      fill: white,
+    });
+  }
+  for (const [start, end, heading, teams, order] of drill.rounds) {
+    const group = layer(start, end);
+    add(group, 'rect', { width: 440, height: 490, fill: navy, class: 'roster' });
+    add(group, 'rect', {
+      x: 48,
+      y: 210,
+      width: 344,
+      height: 120,
+      rx: 14,
+      fill: navy,
+      stroke: '#8bd7d1',
+      'stroke-width': 1.5,
+    });
+    for (const [y, text, size, fill] of [
+      [238, heading, 15, '#a4ede5'],
+      [277, teams, 27, white],
+      [309, order, 16, lime],
+    ])
+      add(group, 'text', { x: 220, y, 'text-anchor': 'middle', 'font-size': size, fill }).textContent = text;
+  }
+  return (t) => {
+    for (const [start, end, node] of ranges)
+      attrs(node, { display: t >= start && t < end ? 'inline' : 'none' });
+  };
+}
+
+// Keep at most one downloaded blob per pose. SVG object URLs remain scene-local.
+const poses = new Map();
+function poseBlob(id) {
+  if (!poses.has(id))
+    poses.set(
+      id,
+      fetch('/assets/drills/poses/p' + id + '.png')
+        .then((response) => {
+          if (!response.ok) throw new Error('Missing drill illustration');
+          return response.blob();
+        })
+        .catch((error) => {
+          poses.delete(id);
+          throw error;
+        }),
+    );
+  return poses.get(id);
 }
 export async function makeScene(svg, drill, signal) {
   const { shots } = drill;
@@ -94,9 +183,7 @@ export async function makeScene(svg, drill, signal) {
   await Promise.all(
     drill.art.map(async (id) => {
       // Keep one decoded source per pose even when SVG <use> clones are uncached.
-      const response = await fetch('/assets/drills/poses/p' + id + '.png', { signal });
-      if (!response.ok) throw new Error('Missing drill illustration');
-      const blob = await response.blob();
+      const blob = await poseBlob(id);
       if (signal.aborted) throw new Error('Closed drill');
       const src = URL.createObjectURL(blob);
       signal.addEventListener('abort', () => URL.revokeObjectURL(src), { once: true });
@@ -109,6 +196,7 @@ export async function makeScene(svg, drill, signal) {
       await image.decode();
     }),
   );
+  const updateGuides = drill.zones && guides(svg, drill);
   const box = add(svg, 'g');
   for (const [fill, opacity] of [
     ['#95ffe2', 0.19],
@@ -154,7 +242,8 @@ export async function makeScene(svg, drill, signal) {
       next = shots[i + 1],
       p = pos(shots, i, t),
       dt = t - start;
-    let name = 'In flight';
+    updateGuides?.(t);
+    let name = shots[i][5] > 80 ? 'Lob' : 'In flight';
     attrs(steps, { display: drill.footwork?.(t) ? 'inline' : 'none' });
     attrs(box, { display: type === 'serve' ? 'inline' : 'none' });
     if (type === 'serve') attrs(box, { transform: translate(drill.serviceBox(t), 0) });
@@ -172,10 +261,17 @@ export async function makeScene(svg, drill, signal) {
       }
     }
     if (!who) {
-      name = dt < 1 ? 'Second bounce' : drill.footwork ? 'Switch positions' : 'New feeder';
+      name =
+        dt < 1
+          ? shots[i][5] || 'Second bounce'
+          : drill.zones
+            ? 'Reset'
+            : drill.footwork
+              ? 'Switch positions'
+              : 'New feeder';
       if (dt < 0.9) ring(1, p, 12 + dt * 26, 1 - dt);
     } else if (dt < 0) {
-      name = type === 'serve' ? 'Toss' : 'Drop-feed';
+      name = dt < -1.201 ? 'Plan' : type === 'serve' ? 'Toss' : type === 'feed' ? 'Feed' : 'Drop-feed';
       if (type === 'drop' && dt > -0.54) ring(1, p, (dt + 0.54) * 50, -dt / 0.54);
     } else if (dt < 0.22) name = volley ? 'Volley' : 'Contact';
     else if (next?.[1] && next[0] - t < 0.39) name = next[1] + ' to hit';
@@ -195,6 +291,9 @@ export async function makeScene(svg, drill, signal) {
     attrs(ball, { display: who || dt < 0.9 ? 'inline' : 'none' });
     attrs(shadow, { cx: p.x, cy: p.y });
     attrs(face, { transform: translate(p.x, p.y - p.h) });
+    // Both players hold this frame before looping. Make the cut to the
+    // opening setup explicit, even on a silent card with no caption.
+    if (drill.endLabel && t === drill.duration) name = drill.endLabel;
     if (status.textContent !== name.toUpperCase()) status.textContent = name.toUpperCase();
     const result = drill.score(t, i);
     if (score.textContent !== result) score.textContent = result;

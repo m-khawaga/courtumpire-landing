@@ -99,6 +99,12 @@ const destinations = {
         assert(await link.isHidden());
         for (const theme of ['light', 'dark']) {
           await p.goto(origin + path + '?cu-app=1&cu-theme=' + theme);
+          // Wait for this page's lazy imports before changing the request guard
+          // to the next route. A late launch must not be attributed to the hub.
+          if (pilot) {
+            await p.locator('.drill-demo').scrollIntoViewIfNeeded();
+            await p.locator('.drill-demo.show-player').waitFor();
+          }
           assert.equal(await p.locator('html').getAttribute('data-cu-theme'), theme);
           assert(await link.isHidden());
           assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
