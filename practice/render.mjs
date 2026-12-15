@@ -4,7 +4,10 @@ import { escape } from './html.mjs';
 export { escape } from './html.mjs';
 let diagramId = 0;
 export function court(a, thumbnail = false, illustrated = false) {
-  const d = a.diagram, id = `court-${a.id}-${++diagramId}`;
+  // A cached print renderer can have its own counter. Keep editable session
+  // markers separate so printed arrows never point into the hidden editor.
+  const prefix = illustrated && !thumbnail ? 'session-court' : 'court';
+  const d = a.diagram, id = `${prefix}-${a.id}-${++diagramId}`;
   return `<figure class="court-figure${thumbnail ? ' thumbnail' : ''}">${illustrated ? preview(a.id) : ''}<svg viewBox="0 0 360 400" role="img" aria-labelledby="${id}-title ${id}-desc" xmlns="http://www.w3.org/2000/svg">
     <title id="${id}-title">${escape(a.title)}: court pattern</title><desc id="${id}-desc">${escape(d.description)}</desc>
     <defs><marker id="${id}-ball" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0,0 L7,3.5 L0,7Z" fill="#dfff00"/></marker><marker id="${id}-move" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7Z" fill="#91cfff"/></marker></defs>

@@ -80,7 +80,7 @@ installCompactMenu(document.querySelector('.site-header nav'));
 if(document.querySelector('[data-product-gallery]')) await import('../assets/gallery/gallery.mjs');
 const kind=document.body.dataset.page;
 if(['planner','library','activity','players'].includes(kind)){
-  const app = await import('./app.mjs?v=inline1');
+  const app = await import('./app.mjs?v=inline2');
   document.body.dataset.practiceReady='true';
   const publicPlanner = () => publicView() && !document.documentElement.dataset.cuNativePng;
   if (kind === 'planner' && publicPlanner()) {
