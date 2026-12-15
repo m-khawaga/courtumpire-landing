@@ -3,7 +3,8 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const server = require('../scripts/preview.cjs');
 (async () => {
-  const { drills } = await import('../practice/drill-sequences.mjs');
+  const { illustrations } = await import('../practice/illustrations.mjs');
+  const { loadDrill } = await import('../practice/drill-loader.mjs');
   const { SESSION_KEY } = await import('../practice/core.mjs');
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -115,7 +116,8 @@ const server = require('../scripts/preview.cjs');
       }
       await p.evaluate((key) => localStorage.removeItem(key), SESSION_KEY);
       if (width === 320) continue;
-      for (const [id, d] of Object.entries(drills)) {
+      for (const id of illustrations.keys()) {
+        const d = await loadDrill(id);
         await go('/tennis-drills/' + id + '/');
         await p
           .locator('.drill-demo')

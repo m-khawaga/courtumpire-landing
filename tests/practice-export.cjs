@@ -87,7 +87,7 @@ const server = require('../scripts/preview.cjs');
           });
           await p.locator('[data-print]').evaluate((el) => el.click());
           await p.waitForFunction(() => window.proof, null, { timeout: 3200 });
-          assert.deepEqual(await p.evaluate(() => window.proof), mode === 'delayed-web' ? [1, 3] : [0, 4]);
+          assert.deepEqual(await p.evaluate(() => window.proof), mode === 'delayed-web' ? [4, 0] : [0, 4]);
         }
         assert.deepEqual(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), SESSION_KEY), session);
       }

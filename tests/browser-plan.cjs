@@ -6,6 +6,7 @@ const server = require('../scripts/preview.cjs');
 (async () => {
   const { plans, sessionFor } = await import('../scripts/practice-plans.mjs');
   const { SESSION_KEY, defaults, generate, total } = await import('../practice/core.mjs');
+  const { illustrations } = await import('../practice/illustrations.mjs');
   const { byId } = await import('../practice/catalogue.mjs');
   const output = '.local-review/browser-plans';
   fs.mkdirSync(output, { recursive: true });
@@ -76,12 +77,12 @@ const server = require('../scripts/preview.cjs');
         ]) {
           if (expected) assert(text.includes(expected), name + ' missing ' + expected);
         }
-        const pilot = ['crosscourt-rally', 'doubles-serve-return'].includes(b.id);
+        const illustrated = illustrations.has(b.id);
         const figure = sheet.locator('.court-figure');
-        if (pilot) {
+        if (illustrated) {
           assert.equal(
             await figure.locator('img').getAttribute('src'),
-            origin + '/assets/practice-plans/' + b.id + '-opening.png',
+            origin + '/assets/practice-plans/' + b.id + '-opening.png?v=quick3',
           );
           await figure.locator('img').evaluate((img) => img.decode());
         } else assert.equal(await figure.locator('svg circle').count(), a.diagram.players.length);

@@ -130,7 +130,9 @@ if (page === 'library') {
   form.addEventListener('input',filter); form.addEventListener('submit',event => event.preventDefault());
   $('#reset-filters').hidden = false;
   $('#reset-filters').addEventListener('click',() => { form.reset(); filter(); form.elements.search.focus(); });
-  filter();
+  // The unfiltered HTML already contains the full catalogue. Keep its images,
+  // preview observers and any expanded instructions intact on first load.
+  if ([...new FormData(form).values()].some(Boolean)) filter();
 }
 if (page === 'planner') {
   // Warm the two small local print assets before a synchronous browser print event.

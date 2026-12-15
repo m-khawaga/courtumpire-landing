@@ -130,7 +130,7 @@ async function interactionEdges(browser, origin) {
   await p.locator('#singles-60 summary').tap();
   await center(court);
   await court.tap();
-  await p.waitForURL(origin + '/tennis-drills/crosscourt-rally/');
+  await p.waitForURL(origin + '/tennis-drills/mini-court-depth-ladder/');
   await p.goBack();
   await court.waitFor();
   assert(await p.locator('#singles-60 details').evaluate((el) => el.open));
@@ -191,7 +191,7 @@ async function interactionEdges(browser, origin) {
           /^\/practice\/(?:practice\.css|(?:site|app|inline-drills|render|browser-plan|print-plan)\.mjs)$/.test(
             u.pathname,
           ) &&
-          u.search !== '?v=preview1'
+          u.search !== '?v=quick3'
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && !u.search) return r.abort();
@@ -223,9 +223,13 @@ async function interactionEdges(browser, origin) {
         ),
       );
       const cards = all.filter({ has: p.locator('cu-rally') });
-      assert.equal(await cards.count(), 2);
+      assert.equal(await cards.count(), 14);
+      const pilots = cards.filter({
+        has: p.locator('cu-rally[data-id="crosscourt-rally"],cu-rally[data-id="doubles-serve-return"]'),
+      });
+      assert.equal(await pilots.count(), 2);
       for (const i of [0, 1]) {
-        const card = cards.nth(i),
+        const card = pilots.nth(i),
           court = card.locator('cu-rally');
         await play(p, court, mobile, 'card' + i + '-');
         const rect = await court.boundingBox();
@@ -236,7 +240,7 @@ async function interactionEdges(browser, origin) {
         if (!mobile) await court.hover();
         await p.waitForTimeout(360);
         assert.equal(await time(court), at);
-        assert.equal(await p.getByText('Resume previews', { exact: true }).count(), 2);
+        assert.equal(await p.getByText('Resume previews', { exact: true }).count(), 14);
         await activate(card.locator('.preview-toggle'));
         await activate(card.locator('summary'));
         assert(await card.locator('.written-instructions').isVisible());
@@ -246,9 +250,9 @@ async function interactionEdges(browser, origin) {
       await p.locator('.drill-link cu-rally').first().waitFor();
       await open('/practice-planner/');
       await activate(p.locator('#singles-60 summary'));
-      await play(p, p.locator('#singles-60 cu-rally'), mobile, 'preset');
+      await play(p, p.locator('#singles-60 cu-rally[data-id="crosscourt-rally"]'), mobile, 'preset');
       await activate(p.locator('#singles-60 [data-preset]'));
-      const session = p.locator('.block-overview cu-rally');
+      const session = p.locator('.block-overview cu-rally[data-id="crosscourt-rally"]');
       await play(p, session, mobile, 'session');
       assert(
         await p.locator('.block-controls').evaluateAll(

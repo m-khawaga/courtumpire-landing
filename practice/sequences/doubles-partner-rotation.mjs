@@ -69,7 +69,7 @@ export default define({
     [36.5, 41.1, 'NEXT SIX • SAME CYCLE', 'A + B   vs   C + D', 'C serves next · C → B → D', 'ABCD'],
   ],
   summary: 'Six points per partnership. Serve twice each and carry the serving order forward.',
-  note: 'Round changes are shown on a pairing board over the original ends. The later turns continue A → C → B → D, including C on returning to AB/CD.',
+  note: 'Round changes are shown on a team sheet with new partners side by side. The later turns continue A → C → B → D, including C on returning to AB/CD.',
   cues: [
     [
       0,

@@ -85,7 +85,8 @@ export function define({
     for (const [at, l] of shots)
       if (l === letter)
         for (const offset of [-1.18, -0.46, 0, 0.32, 0.7]) {
-          const state = player(drill, at + offset, letter);
+          // The last shot may be a destination beyond the replay boundary.
+          const state = player(drill, Math.min(duration, at + offset), letter);
           art.add(state.pose);
           if (state.previous !== undefined) art.add(state.previous);
         }
