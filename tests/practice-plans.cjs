@@ -36,7 +36,7 @@ const server = require('../scripts/preview.cjs');
   const output = '.local-review/presets';
   fs.mkdirSync(output, { recursive: true });
   try {
-    for (const width of [360, 390, 1366]) {
+    for (const width of [320, 360, 390, 1366]) {
       const c = await browser.newContext({
         viewport: { width, height: 870 },
         isMobile: width < 500,
@@ -46,7 +46,10 @@ const server = require('../scripts/preview.cjs');
       const unexpected = [];
       await c.route('**/*', (r) => {
         const u = new URL(r.request().url());
-        if (u.origin !== origin || /\/practice\/drill|\/assets\/drills\//.test(u.pathname)) {
+        if (
+          u.origin !== origin ||
+          /\/practice\/drill|\/assets\/drills\/(?![a-z-]+-preview\.webp$)/.test(u.pathname)
+        ) {
           unexpected.push(u.href);
           return r.abort();
         }
@@ -110,8 +113,32 @@ const server = require('../scripts/preview.cjs');
       }
       for (const theme of ['light', 'dark']) {
         await p.goto(url + '?cu-app=1&cu-theme=' + theme);
-        assert(await p.locator('.ready-plans').isHidden());
-        assert.equal(await p.locator('[data-preset]:visible').count(), 0);
+        await p.waitForSelector('body[data-practice-ready=true]');
+        assert(await p.locator('.ready-plans').isVisible());
+        assert.equal(await p.locator('[data-preset]:visible').count(), 4);
+        const snapshot = await saved();
+        await p.locator('#singles-60 summary').click();
+        const href = new URL(await p.locator('#singles-60 li a').first().getAttribute('href'), origin);
+        assert.equal(href.searchParams.get('cu-app'), '1');
+        assert.equal(href.searchParams.get('cu-theme'), theme);
+        allow = false;
+        await p.locator('#singles-60 [data-preset]').click();
+        assert.deepEqual(await saved(), snapshot);
+        allow = true;
+        await p.locator('#singles-60 [data-preset]').click();
+        assert.deepEqual(await saved(), sessionFor(plans[0]));
+        await p.goto(url + '?cu-app=1&cu-theme=' + theme + '#doubles-90');
+        assert.deepEqual(await saved(), sessionFor(plans[0]));
+        assert(await p.locator('.continue-practice').isVisible());
+        assert(
+          await p.evaluate(
+            () =>
+              document
+                .querySelector('.ready-plans')
+                .compareDocumentPosition(document.querySelector('#planner-form')) &
+              Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
+        );
         assert(await p.locator('#planner-form').isVisible());
       }
       assert.deepEqual(unexpected, []);

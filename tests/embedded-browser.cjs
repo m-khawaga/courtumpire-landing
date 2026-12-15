@@ -77,6 +77,7 @@ const origin='http://127.0.0.1:4187',output='.local-review/embedded';
     check(await page.locator('link[data-cu-embedded-style]').count()===1,'initializer is idempotent');
     await page.goto(origin+'/tennis-drills/');
     check(await page.evaluate(()=>!document.documentElement.dataset.cuApp),'ordinary navigation remains opt-out');
+    await page.locator('.menu-toggle').click();
     await page.getByRole('navigation',{name:'Main navigation'}).getByText('Play & Score',{exact:true}).click();
     check(await page.getByRole('link',{name:'You’re the Umpire',exact:true}).first().isVisible(),'ordinary Play & Score menu contains usable links');
     await page.goto(origin+'/play-score/?cu-app=1&cu-theme=light');

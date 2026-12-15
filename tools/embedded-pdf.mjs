@@ -176,7 +176,7 @@ export function supportsEmbeddedPdf(version = VERSION) {
   return root.dataset.cuNativePdf === String(version) && version === VERSION;
 }
 
-export async function saveEmbeddedPdf(report, {version = VERSION, filename} = {}) {
+export async function saveEmbeddedPdf(report, {version = VERSION, filename, preparePractice} = {}) {
   if (!supportsEmbeddedPdf(version)) return false;
   if (preparing || pending) return true;
   if (!report) throw new Error('Generate the report before saving it.');
@@ -186,9 +186,27 @@ export async function saveEmbeddedPdf(report, {version = VERSION, filename} = {}
   if (!/^[a-z0-9][a-z0-9_-]{0,78}\.pdf$/i.test(filename)) throw new Error('Invalid PDF filename.');
   preparing = true;
   try {
-    const [pdfMake, model] = await Promise.all([engine(), snapshot(report)]);
-    if (!model.blocks.length) throw new Error('There is no report content to save.');
-    const base64 = await pdfMake.createPdf(reportDefinition(title, model)).getBase64();
+    // Only the planner supplies an alternative definition. Fall back before queuing
+    // the single native save, never after dispatching a callback or navigation.
+    let base64;
+    if (preparePractice) {
+      let timer;
+      try {
+        const timeout = new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Practice artwork unavailable')), 6000);
+        });
+        const [pdfMake, definition] = await Promise.all([engine(), Promise.race([preparePractice(imageData), timeout])]);
+        const candidate = await pdfMake.createPdf(definition).getBase64();
+        if (candidate.length <= MAX_BASE64) base64 = candidate;
+      } catch {
+        // The original schematic report remains available offline or on older hosts.
+      } finally { clearTimeout(timer); }
+    }
+    if (!base64) {
+      const [pdfMake, model] = await Promise.all([engine(), snapshot(report)]);
+      if (!model.blocks.length) throw new Error('There is no report content to save.');
+      base64 = await pdfMake.createPdf(reportDefinition(title, model)).getBase64();
+    }
     if (base64.length > MAX_BASE64) throw new Error('The PDF exceeds the save limit.');
     pending = {version,filename,base64};
   } finally {

@@ -4,15 +4,9 @@ import { makeScene } from './drill-scene.mjs';
 export async function prepare(root, id, signal) {
   const drill = drills[id],
     { chapters, lessons, duration } = drill;
-  root.innerHTML = `<svg viewBox="0 0 440 518" role="img" aria-label="Illustrated drill"></svg>
- <div class="drill-track"><input type="range" min="0" step="0.01" value="0" max="${duration}" aria-label="Move through the drill"><span></span></div>
- <div class="drill-controls"><button type="button">Play</button><button type="button">Restart</button><button type="button" title="Toggle half speed">1× speed</button></div>
- <div class="drill-cue" role="status" aria-atomic="true"><small></small><strong></strong><span></span></div>
- <div class="drill-chapters" role="group" aria-label="Jump to a step">${chapters.map(([, label], i) => `<button type="button">0${i + 1} ${label}</button>`).join('')}</div>
- <small>Yellow badge = hitter · Ring = bounce${drill.footwork ? ' · Dashes = reset' : ''}</small>`;
   const svg = root.querySelector('svg'),
-    render = await makeScene(svg, drill);
-  if (signal.aborted) return;
+    render = await makeScene(svg, drill, signal);
+
   const [play, reset, speed] = root.querySelectorAll('.drill-controls button');
   const jumps = root.querySelectorAll('.drill-chapters button');
   const slider = root.querySelector('input'),
@@ -37,7 +31,7 @@ export async function prepare(root, id, signal) {
       svg.setAttribute('aria-label', title + ' ' + copy);
       jumps.forEach((b, k) => b.setAttribute('aria-pressed', String(k === j)));
     }
-    slider.value = t.toFixed(2);
+    slider.value = (t === duration ? t : Math.min(t, duration - 0.01)).toFixed(2);
     const label = t.toFixed(1) + ' / ' + duration + ' s';
     if (time.textContent !== label) {
       time.textContent = label;
@@ -46,50 +40,113 @@ export async function prepare(root, id, signal) {
     const text = playing ? 'Pause' : t === duration ? 'Replay' : t ? 'Resume' : 'Play';
     if (play.textContent !== text) play.textContent = text;
   }
-  function stop(at) {
-    cancelAnimationFrame(raf);
-    t = at;
+  // User intent survives viewport changes, backgrounding and diagram toggles.
+  const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let wantsPlay = !!media && !media.matches && 'IntersectionObserver' in window;
+  let visible = false,
+    simple = false,
+    away = false,
+    finishedAt;
+  function cancel() {
+    if (raf !== undefined) cancelAnimationFrame(raf);
+    raf = previous = finishedAt = undefined;
     playing = false;
-    draw();
   }
   function tick(now) {
-    if (previous !== undefined) t = Math.min(duration, t + ((now - previous) * rate) / 1000);
+    raf = undefined;
+    if (!playing) return;
+    if (t === duration) {
+      finishedAt ??= now;
+      if (now - finishedAt >= 2200) {
+        t = 0;
+        finishedAt = undefined;
+      }
+    } else if (previous !== undefined) t = Math.min(duration, t + ((now - previous) * rate) / 1000);
     previous = now;
-    if (t === duration) return stop(duration);
     draw();
     raf = requestAnimationFrame(tick);
   }
-  function run() {
-    if (document.hidden) return;
-    if (t === duration) t = 0;
-    previous = undefined;
-    playing = true;
+  function sync() {
+    const shouldPlay = wantsPlay && visible && !document.hidden && !away && !simple;
+    if (!shouldPlay) cancel();
+    else if (!playing) {
+      playing = true;
+      raf = requestAnimationFrame(tick);
+    }
     draw();
-    raf = requestAnimationFrame(tick);
   }
-  play.onclick = () => (playing ? stop(t) : run());
-  reset.onclick = () => stop(0);
+  function seek(at) {
+    wantsPlay = false;
+    t = at;
+    sync();
+  }
+  play.onclick = () => {
+    wantsPlay = !playing;
+    if (wantsPlay && t === duration) t = 0;
+    sync();
+  };
+  reset.onclick = () => {
+    t = 0;
+    previous = finishedAt = undefined;
+    sync();
+  };
   speed.onclick = () => {
     rate = rate === 1 ? 0.5 : 1;
     speed.textContent = rate + '× speed';
   };
-  jumps.forEach((button, j) => (button.onclick = () => stop(chapters[j][0])));
-  slider.oninput = () => stop(slider.valueAsNumber);
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      if (document.hidden) stop(t);
-    },
-    { signal },
-  );
-  signal.addEventListener('abort', () => cancelAnimationFrame(raf), { once: true });
+  jumps.forEach((button, j) => (button.onclick = () => seek(chapters[j][0])));
+  slider.oninput = () => seek(slider.valueAsNumber);
+  function changed() {
+    if (media.matches) seek(t);
+  }
+  function hide() {
+    away = true;
+    sync();
+  }
+  function show() {
+    away = false;
+    sync();
+  }
+  function checkViewport() {
+    const r = svg.getBoundingClientRect();
+    visible = r.bottom > 0 && r.top < innerHeight && r.height > 0;
+    sync();
+  }
+  let observer;
+  if ('IntersectionObserver' in window) {
+    observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        visible = entry.isIntersecting && entry.intersectionRatio >= 0.15;
+        sync();
+      },
+      { threshold: [0, 0.15] },
+    );
+    observer.observe(svg);
+  } else {
+    window.addEventListener('scroll', checkViewport, { passive: true });
+    window.addEventListener('resize', checkViewport);
+  }
+  media?.addEventListener?.('change', changed);
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pagehide', hide);
+  window.addEventListener('pageshow', show);
   draw();
-  return () => {
-    play.focus({ preventScroll: true });
-    const header = document.querySelector('.site-header').getBoundingClientRect().height;
-    const panel = root.parentElement;
-    panel.style.setProperty('--drill-header', header + 'px');
-    panel.scrollIntoView({ block: 'start', behavior: 'instant' });
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) run();
+  return {
+    setSimple(value) {
+      simple = value;
+      if (!observer) checkViewport();
+      else sync();
+    },
+    destroy() {
+      cancel();
+      observer?.disconnect();
+      media?.removeEventListener?.('change', changed);
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', show);
+      window.removeEventListener('scroll', checkViewport);
+      window.removeEventListener('resize', checkViewport);
+    },
   };
 }

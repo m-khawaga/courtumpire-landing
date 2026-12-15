@@ -87,17 +87,24 @@ function makePlayer(parent, letter) {
     attrs(disc, { fill: active ? lime : white });
   };
 }
-export async function makeScene(svg, drill) {
+export async function makeScene(svg, drill, signal) {
   const { shots } = drill;
   svg.innerHTML = court;
   const defs = svg.querySelector('defs');
   await Promise.all(
     drill.art.map(async (id) => {
+      // Keep one decoded source per pose even when SVG <use> clones are uncached.
+      const response = await fetch('/assets/drills/poses/p' + id + '.png', { signal });
+      if (!response.ok) throw new Error('Missing drill illustration');
+      const blob = await response.blob();
+      if (signal.aborted) throw new Error('Closed drill');
+      const src = URL.createObjectURL(blob);
+      signal.addEventListener('abort', () => URL.revokeObjectURL(src), { once: true });
       const image = add(defs, 'image', {
         id: 'drill-p' + id,
         width: 512,
         height: 512,
-        href: '/assets/drills/poses/p' + id + '.png',
+        href: src,
       });
       await image.decode();
     }),

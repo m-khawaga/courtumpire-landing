@@ -28,7 +28,7 @@ const { createHash } = require('node:crypto');
         );
       }
       assert.equal(shotAt(d.shots, doubles ? 16.4 : 17.3), doubles ? 6 : 7);
-      for (const width of [360, 390, 1366])
+      for (const width of [320, 360, 390, 1366])
         for (const colorScheme of ['light', 'dark']) {
           const c = await browser.newContext({
             viewport: { width, height: 844 },
@@ -50,11 +50,16 @@ const { createHash } = require('node:crypto');
           await p.goto(origin + path);
           await p.locator('[data-choice=rejected]').click();
           const watch = p.locator('.drill-options button'),
-            diagram = p.locator('.detail-grid .court-figure'),
+            diagram = p.locator('.drill-demo .court-figure'),
             slider = p.locator('.drill-track input');
+
           await watch.waitFor();
-          assert(await diagram.isVisible());
-          assert(!urls.some((x) => /drill-(player|motion|scene|sequences)|assets\/drills/.test(x)));
+          assert.equal(await p.evaluate(() => scrollY), 0);
+          assert.equal(await watch.innerText(), 'Show simple diagram');
+          assert(!urls.some((x) => x.endsWith('.pdf')));
+          await p.locator('.drill-demo').evaluate((n) => n.scrollIntoView({ block: 'center' }));
+          await slider.waitFor();
+          assert(await diagram.isHidden());
           const pdf = await p.locator('.drill-options a').getAttribute('href');
           const url = new URL(pdf, origin);
           assert.equal(url.href, origin + '/assets/drills/' + id + '.pdf');
@@ -70,19 +75,19 @@ const { createHash } = require('node:crypto');
               ? '6d05056158e41c3eeb347632c6a5597c9e9e7a62a187adb87fe4a31a5959fea6'
               : '13824a0bba0fde876c2580820b72c28e720e41201aca823d42a0ac6daae8f166',
           );
-          await watch.focus();
-          await p.keyboard.press('Enter');
+          assert(await p.evaluate(() => !document.activeElement.closest('.drill-demo')));
           await slider.waitFor();
           assert.equal(await slider.inputValue(), '0');
-          assert.equal(await p.locator('.drill-controls button:focus').innerText(), 'Play');
+          assert.equal(await p.locator('.drill-controls button').first().innerText(), 'Play');
           assert.equal(urls.filter((u) => u.includes('/poses/')).length, d.art.length);
+
           assert(
             await p.evaluate(
               () =>
                 document.documentElement.scrollWidth <= innerWidth &&
-                document.querySelector('.drill-player svg').getBoundingClientRect().top >=
-                  document.querySelector('.site-header').getBoundingClientRect().bottom - 1 &&
-                document.querySelector('.drill-controls').getBoundingClientRect().bottom <= innerHeight,
+                [...document.querySelectorAll('.drill-controls button,.drill-chapters button')].every(
+                  (b) => b.getBoundingClientRect().height >= 44,
+                ),
             ),
           );
           const scene = await p.locator('.drill-player svg').elementHandle();
@@ -119,7 +124,8 @@ const { createHash } = require('node:crypto');
             assert.equal(await play.textContent(), 'Resume');
             await slider.fill('23.18');
             await play.press('Enter');
-            await p.getByRole('button', { name: 'Replay', exact: true }).waitFor();
+            await p.waitForFunction(() => +document.querySelector('.drill-track input').value === 23.2);
+            await play.press('Enter');
           }
           await reset.press('Enter');
           assert.equal(await slider.inputValue(), '0');
@@ -139,19 +145,90 @@ const { createHash } = require('node:crypto');
           await p.emulateMedia({ media: 'screen' });
           await watch.press('Enter');
           assert(await diagram.isVisible());
-          assert.equal(await p.locator('.drill-player').count(), 0);
+          assert(await slider.isHidden());
+          await watch.click();
+          await slider.waitFor();
           urls.length = 0;
           if (width === 360) await p.route('**/weekly/embedded.mjs', (r) => r.abort());
           await p.goto(origin + path + '?cu-app=1&cu-theme=' + colorScheme);
-          assert.equal(await watch.count(), 0);
-          assert(await diagram.isVisible());
-          assert(!urls.some((x) => /practice\/drill|assets\/drills/.test(x)));
+
+          await p.locator('.drill-demo').evaluate((n) => n.scrollIntoView({ block: 'center' }));
+          await slider.waitFor();
+          assert(await watch.isVisible());
+          assert(await p.locator('.drill-options a').isHidden());
+          assert.equal(await slider.inputValue(), '0');
+          assert(!urls.some((x) => x.endsWith('.pdf')));
+          assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          await play.click();
+          await p.waitForFunction(() => +document.querySelector('.drill-track input').value > 0);
+          await play.click();
           assert.deepEqual(errors, []);
           await c.close();
         }
+
+      const p = await browser.newPage({ viewport: { width: 390, height: 760 } });
+      await p.route('**/*', (r) => (new URL(r.request().url()).origin === origin ? r.continue() : r.abort()));
+      await p.goto(origin + path);
+      await p.locator('[data-choice=rejected]').click();
+      const stage = p.locator('.drill-demo'),
+        seek = p.locator('.drill-track input'),
+        play = p.locator('.drill-controls button').first();
+      await stage.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+      const started = () =>
+        p.waitForFunction(() => document.querySelector('.drill-controls button').textContent === 'Pause');
+      await started();
+      await p.waitForTimeout(300);
+      await p.evaluate(() => scrollTo(0, 0));
+      await p.waitForFunction(() => document.querySelector('.drill-controls button').textContent === 'Resume');
+      const paused = await seek.inputValue();
+      await p.waitForTimeout(200);
+      assert.equal(await seek.inputValue(), paused);
+      await stage.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+      await started();
+      await play.click();
+      const manual = await seek.inputValue();
+      await p.evaluate(() => scrollTo(0, 0));
+      await p.waitForTimeout(150);
+      await stage.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+      await p.waitForTimeout(250);
+      assert.equal(await seek.inputValue(), manual);
+      await seek.fill('23.05');
+      await play.click();
+      await p.waitForFunction(() => +document.querySelector('.drill-track input').value === 23.2);
+      await p.waitForFunction(() => +document.querySelector('.drill-track input').value < 1);
+      await p.evaluate(async () => {
+        document.querySelector('.site-header')?.remove();
+        (await import('/weekly/embedded.mjs')).startEmbeddedPresentation('light');
+      });
+      assert(await p.locator('.drill-options a').isHidden());
+      assert(await seek.isVisible());
+      await p.close();
+      for (const fail of ['engine', 'poster', 'both']) {
+        const q = await browser.newPage({ reducedMotion: 'reduce' });
+        await q.route('**/*', (route) => {
+          const u = new URL(route.request().url());
+          return u.origin !== origin ||
+            (fail !== 'poster' && u.pathname.endsWith('drill-player.mjs')) ||
+            (fail !== 'engine' && u.pathname.endsWith('-preview.webp'))
+            ? route.abort()
+            : route.continue();
+        });
+        await q.goto(origin + path);
+        await q.locator('.drill-demo').evaluate((n) => n.scrollIntoView());
+        await q.locator(fail === 'poster' ? '.show-player' : '.static-only').waitFor();
+        assert(
+          await q
+            .locator(
+              '.drill-demo ' +
+                (fail === 'engine' ? '.drill-still' : fail === 'both' ? '.court-figure' : '.drill-player'),
+            )
+            .isVisible(),
+        );
+        await q.close();
+      }
       console.log(
         id,
-        'passed sprite, motion, PDF, controls, print and embedded checks at three widths and two color preferences',
+        'passed sprite, motion, PDF, controls, print and embedded checks at four widths and two color preferences',
       );
     }
   } finally {

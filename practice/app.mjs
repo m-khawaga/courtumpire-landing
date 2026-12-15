@@ -16,10 +16,24 @@ let courtsideIndex = null;
 let printDetails = [], previousCourtside = null;
 const page = document.body.dataset.page;
 // Only the regular website opts in. Native PDF preparation below always uses printReport.
-let browserPlan;
-export function enableBrowserPlan(plan, isPublic) {
-  browserPlan = { ...plan, isPublic };
-  if (session?.blocks.length && isPublic()) plan.warm(session);
+let browserPlan, browserReady;
+export function enableBrowserPlan(module, isPublic) {
+  browserReady = module.then(plan => {
+    browserPlan = { ...plan, isPublic };
+    if (session?.blocks.length && isPublic()) plan.warm(session);
+  }).catch(()=>{}); // The original report works without the optional layout.
+}
+async function printWhenReady(button) {
+  button.disabled = true;
+  let timer;
+  try {
+    const ready = browserReady?.then(()=>browserPlan?.isPublic() && browserPlan.readyForPrint(session));
+    if (ready) await Promise.race([ready, new Promise(resolve=>{timer=setTimeout(resolve,2200)})]).catch(()=>{});
+    if (button.isConnected && document.documentElement.dataset.cuNativePdf !== '1') window.print();
+  } finally {
+    clearTimeout(timer);
+    button.disabled = false;
+  }
 }
 function notice(message, actions = []) {
   const node = $('#planner-notice') || $('#library-notice');
@@ -34,7 +48,7 @@ function notice(message, actions = []) {
 }
 function persist() {
   const saved = save(storage,session);
-  if (!saved) notice('Your plan works for this visit, but browser storage is unavailable. Copy or print it before leaving.');
+  if (!saved) notice('Your plan works for this visit, but local storage is unavailable. Copy or print it before leaving.');
   return saved;
 }
 function announce(message) {
@@ -63,7 +77,7 @@ document.addEventListener('click',event => {
 });
 function added(a,stored) {
   track('drill_used',{player_count:String(a.players[0]),source_context:page});
-  notice(`${a.title} added. Your session now has ${activityLabel(session.blocks.length)}, ${total(session)} planned / ${session.settings.duration} target minutes.${stored?'':' Browser storage is unavailable. Copy or print your plan before leaving.'}`);
+  notice(`${a.title} added. Your session now has ${activityLabel(session.blocks.length)}, ${total(session)} planned / ${session.settings.duration} target minutes.${stored?'':' Local storage is unavailable. Copy or print your plan before leaving.'}`);
   const n = $('#library-notice');
   if (n) { const link = document.createElement('a'); link.href = '/practice-planner/'; link.className = 'text-link'; link.textContent = 'Open my session →'; n.append(link); }
   if (page === 'planner') renderPlan();
@@ -113,12 +127,12 @@ if (page === 'planner') {
         // Re-read storage in case another tab saved a session after page load.
         const saved = load(storage);
         if ((session || saved.session || saved.invalid || saved.unavailable) &&
-            !confirm('Use this plan? This replaces your current practice and any saved edits in this browser.')) return;
+            !confirm('Use this plan? This replaces your current practice and any saved edits on this device.')) return;
         session = structuredClone(next);
         courtsideIndex = null;
         fill(session.settings);
         renderPlan();
-        if (persist()) announce('Practice loaded and saved in this browser. Edit the minutes, swap activities or change their order.');
+        if (persist()) announce('Practice loaded and saved on this device. Edit the minutes, swap activities or change their order.');
         const area = $('#session-area');
         area.tabIndex = -1;
         area.focus({preventScroll:true});
@@ -134,7 +148,8 @@ if (page === 'planner') {
     const settings = { players:Number(data.get('players')), duration:Number(data.get('duration') === 'custom' ? data.get('custom') : data.get('duration')), goal:data.get('goal'), level:data.get('level'), focus:data.get('focus'), facilities:['court',...(data.has('wall')?['wall']:[])], equipment:['rackets','balls'], activityCount:data.has('activityCount') ? Number(data.get('activityCount')) : defaults.activityCount };
     try {
       const next = generate(settings);
-      if (session?.blocks.length && !confirm('Generate a new plan? This replaces the current activities and any edits.')) return;
+      const saved = load(storage);
+      if ((session?.blocks.length || saved.session || saved.invalid || saved.unavailable) && !confirm('Generate a new plan? This replaces the current activities and any edits.')) return;
       session = next;
       track('plan_generated',{tool_id:'practice_planner'});
       courtsideIndex = null;
@@ -150,11 +165,17 @@ if (page === 'planner') {
 function renderBlock(block,index,active=false) {
   const a = byId.get(block.id);
   const swaps = swapOptions(session,index);
-  return `<article class="session-block" data-block="${index}"><div class="block-heading"><div><p class="block-number">${index===0?'INTRODUCTION':index===session.blocks.length-1?'FINISH':'MAIN PRACTICE'} · ${String(index+1).padStart(2,'0')}</p><h3>${escape(a.title)}</h3></div><span class="block-time">${block.minutes} min</span></div><div class="block-overview">${court(a)}<div><p>${escape(a.objective)}</p><p><strong>Rotation:</strong> ${escape(a.rotation)}</p>${session.settings.level==='Advanced'?`<p><strong>Advanced:</strong> ${escape(a.harder)}</p>`:session.settings.level==='Mixed'?`<p><strong>Mixed levels:</strong> ${escape(a.mixed)}</p>`:''}</div></div><details ${active?'open':''}><summary>Instructions, scoring & variations</summary>${instructions(a)}</details>${active?'':`<div class="block-controls"><label>Minutes<input type="number" min="${a.minimum}" max="180" step="1" value="${block.minutes}" data-minutes="${index}" aria-label="Minutes for ${escape(a.title)}"></label><button class="secondary" type="button" data-up="${index}" ${index===0?'disabled':''} aria-label="Move ${escape(a.title)} up">↑ Up</button><button class="secondary" type="button" data-down="${index}" ${index===session.blocks.length-1?'disabled':''} aria-label="Move ${escape(a.title)} down">↓ Down</button><button class="secondary" type="button" data-swap="${index}" ${swaps.length?'':'disabled'} title="${swaps.length?'Swap for '+escape(swaps[0].title):'No unused compatible activity fits this duration; add from the library or increase this block’s minutes.'}">Swap activity</button><button class="secondary" type="button" data-remove="${index}" aria-label="Remove ${escape(a.title)}">Remove</button></div>${!swaps.length?'<p class="video-note">No unused compatible swap fits this block. Increase its time or explore the library.</p>':''}`}</article>`;
+  return `<article class="session-block" data-block="${index}"><div class="block-heading"><div><p class="block-number">${index===0?'INTRODUCTION':index===session.blocks.length-1?'FINISH':'MAIN PRACTICE'} · ${String(index+1).padStart(2,'0')}</p><h3>${escape(a.title)}</h3></div><span class="block-time">${block.minutes} min</span></div><div class="block-overview">${court(a,false,true)}<div><p>${escape(a.objective)}</p><p><strong>Rotation:</strong> ${escape(a.rotation)}</p>${session.settings.level==='Advanced'?`<p><strong>Advanced:</strong> ${escape(a.harder)}</p>`:session.settings.level==='Mixed'?`<p><strong>Mixed levels:</strong> ${escape(a.mixed)}</p>`:''}</div></div><details ${active?'open':''}><summary>Instructions, scoring & variations</summary>${instructions(a)}</details>${active?'':`<div class="block-controls"><label>Minutes<input type="number" min="${a.minimum}" max="180" step="1" value="${block.minutes}" data-minutes="${index}" aria-label="Minutes for ${escape(a.title)}"></label><button class="secondary" type="button" data-up="${index}" ${index===0?'disabled':''} aria-label="Move ${escape(a.title)} up">↑ Up</button><button class="secondary" type="button" data-down="${index}" ${index===session.blocks.length-1?'disabled':''} aria-label="Move ${escape(a.title)} down">↓ Down</button><button class="secondary" type="button" data-swap="${index}" ${swaps.length?'':'disabled'} title="${swaps.length?'Swap for '+escape(swaps[0].title):'No unused compatible activity fits this duration; add from the library or increase this block’s minutes.'}">Swap activity</button><button class="secondary" type="button" data-remove="${index}" aria-label="Remove ${escape(a.title)}">Remove</button></div>${!swaps.length?'<p class="video-note">No unused compatible swap fits this block. Increase its time or explore the library.</p>':''}`}</article>`;
 }
 function renderPlan() {
   if (session?.blocks.length && browserPlan?.isPublic()) browserPlan.warm(session);
   if (page !== 'planner') return;
+  const continuation = $('.continue-practice');
+  if (continuation) {
+    continuation.hidden = !session?.blocks.length;
+    if (!continuation.hidden) $('[data-saved-summary]').textContent =
+      `${session.settings.players} player${session.settings.players===1?'':'s'} · ${total(session)} min · ${activityLabel(session.blocks.length)}`;
+  }
   const active = courtsideIndex !== null;
   document.body.classList.toggle('courtside',active);
   $('#session-area').querySelector('.courtside-header')?.remove();
@@ -193,10 +214,10 @@ document.addEventListener('click',async event => {
   if (page !== 'planner') return;
   const button = event.target.closest('button'); if (!button) return;
   if (button.hasAttribute('data-clear')) {
-    if (!confirm('Clear the saved practice session from this browser?')) return;
+    if (!confirm('Clear the saved practice session from this device?')) return;
     let cleared = false;
     try { localStorage.removeItem(SESSION_KEY); cleared = localStorage.getItem(SESSION_KEY)===null; } catch { /* Report the persistence failure. */ }
-    session = null; courtsideIndex = null; renderPlan(); announce(cleared?'Saved session cleared.':'Session cleared for this visit. Browser storage could not be cleared; a previous saved session may return after reloading.'); return;
+    session = null; courtsideIndex = null; renderPlan(); announce(cleared?'Saved session cleared.':'Session cleared for this visit. Local storage could not be cleared; a previous saved session may return after reloading.'); return;
   }
   if (!session?.blocks.length) return;
   if (button.hasAttribute('data-start')) { courtsideIndex = 0; renderPlan(); $('[data-exit]').focus(); return; }
@@ -204,13 +225,19 @@ document.addEventListener('click',async event => {
   if (button.hasAttribute('data-next')) { courtsideIndex++; renderPlan(); $('[data-next]').focus(); return; }
   if (button.hasAttribute('data-previous')) { courtsideIndex--; renderPlan(); $('[data-previous]').focus(); return; }
   if (button.hasAttribute('data-print')) {
-    if (document.documentElement.dataset.cuNativePdf !== '1') { window.print(); return; }
+    if (document.documentElement.dataset.cuNativePdf !== '1') { await printWhenReady(button); return; }
     try {
       const prepared = document.createElement('template');
       prepared.innerHTML = printReport(session);
       const report = prepared.content.firstElementChild;
       document.body.append(report);
-      try { await saveEmbeddedPdf(report); } finally { report.remove(); }
+      try {
+        const captured = { ...session, blocks: session.blocks.map(block => ({ ...block })) };
+        await saveEmbeddedPdf(report, { preparePractice: async imageData => {
+          const {practiceDefinition} = await import('./native-plan.mjs');
+          return practiceDefinition(captured,report,imageData);
+        }});
+      } finally { report.remove(); }
     } catch { announce('Could not prepare the practice plan PDF. Try again.'); }
     return;
   }
@@ -254,5 +281,5 @@ window.addEventListener('storage',event => {
 // Reviewed local videos only; native controls, no autoplay, no remote embeds.
 hydrateVideos();
 if (loaded.invalid) announce('The saved session was invalid or from an unsupported version. Start a new plan; the website remains usable.');
-if (loaded.unavailable) announce('Browser storage is unavailable. You can use the planner for this visit; copy or print before leaving.');
+if (loaded.unavailable) announce('Local storage is unavailable. You can use the planner for this visit; copy or print before leaving.');
 mountAds();

@@ -1,81 +1,79 @@
-// This module is requested only for public, opted-in detail pages.
+// Instructional playback is independent of host export and marketing capabilities.
 export function offerDrill(grid, publicView) {
-  const diagram = grid.querySelector(':scope > .court-figure');
+  const panel = grid.querySelector('.drill-demo');
+  const toggle = panel.querySelector('button'),
+    download = panel.querySelector('a[download]');
+  const player = panel.querySelector('.drill-player'),
+    status = panel.querySelector('.drill-status');
+  const poster = panel.querySelector('.drill-still');
   const id = grid.dataset.drill;
-  const style = document.createElement('link');
-  style.rel = 'stylesheet';
-  style.href = '/practice/drill.css';
-  style.onload = () => {
-    if (!publicView()) return;
-    const panel = document.createElement('div');
-    panel.className = 'drill-demo';
-    panel.innerHTML = `<div class="drill-options"><button type="button" class="button">Watch drill</button><a class="text-link" download href="/assets/drills/${id}.pdf">Download drill PDF</a></div><div class="drill-status" role="status"></div>`;
-    diagram.before(panel);
-    panel.append(diagram);
-    const watch = panel.querySelector('button'),
-      status = panel.querySelector('.drill-status');
-    let session;
-    function dismiss() {
-      session?.abort();
-      session = null;
-      panel.classList.remove('show-player');
-      panel.querySelector('.drill-player')?.remove();
-      watch.textContent = 'Watch drill';
-      status.textContent = '';
-    }
-    watch.onclick = async () => {
-      if (session) {
-        dismiss();
+  let playback,
+    preparing = false,
+    disposed = false;
+  const updateDownload = () => {
+    download.hidden = !publicView();
+  };
+  updateDownload();
+  const host = new MutationObserver(updateDownload);
+  host.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-cu-app', 'data-cu-native-pdf', 'data-cu-native-png'],
+  });
+  function switchMode(simple) {
+    panel.classList.toggle('simple', simple);
+    toggle.textContent = simple ? 'Show illustrated drill' : 'Show simple diagram';
+    playback?.setSimple(simple);
+  }
+  toggle.hidden = false;
+  toggle.onclick = () => switchMode(!panel.classList.contains('simple'));
+  const failedPoster = () => {
+    panel.classList.add('no-poster');
+    if (!playback) toggle.hidden = true;
+  };
+  poster.addEventListener('error', failedPoster);
+  if (poster.complete && !poster.naturalWidth) failedPoster();
+  let nearby, assets;
+  async function preparePlayer() {
+    if (preparing || disposed) return;
+    preparing = true;
+    nearby?.disconnect();
+    try {
+      const { prepare } = await import('./drill-player.mjs');
+      if (disposed) return;
+      assets = new AbortController();
+      const controller = await prepare(player, id, assets.signal);
+      if (disposed) {
+        controller.destroy();
         return;
       }
-      if (!publicView()) return;
-      session = new AbortController();
-      const { signal } = session;
-      const player = document.createElement('div');
-      player.className = 'drill-player';
-      panel.append(player);
-      watch.textContent = 'Cancel';
-      status.textContent = 'Loading drill…';
-      const timer = setTimeout(() => {
-        if (!signal.aborted) {
-          dismiss();
-          status.textContent = 'Loading took too long. Try again.';
-        }
-      }, 15000);
-      try {
-        const { prepare } = await import('./drill-player.mjs');
-        if (signal.aborted) return;
-        const start = await prepare(player, id, signal);
-        if (signal.aborted) return;
-        if (!publicView()) {
-          dismiss();
-          return;
-        }
-        watch.textContent = 'Show diagram';
-        status.textContent = '';
-        panel.classList.add('show-player');
-        start();
-      } catch {
-        if (!signal.aborted) {
-          dismiss();
-          status.textContent = 'Drill unavailable. Try again or use the diagram.';
-        }
-      } finally {
-        clearTimeout(timer);
+      playback = controller;
+      toggle.hidden = false;
+      panel.classList.add('show-player');
+      playback.setSimple(panel.classList.contains('simple'));
+    } catch {
+      assets?.abort();
+      if (!disposed) {
+        panel.classList.add('static-only');
+        player.replaceChildren();
+        status.textContent = 'Animation unavailable. Follow the written steps below.';
       }
-    };
-    window.addEventListener('pagehide', dismiss);
-    // A native presentation can also arrive after a redirect.
-    const observer = new MutationObserver(() => {
-      if (publicView()) return;
-      dismiss();
-      panel.replaceWith(diagram);
-      observer.disconnect();
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-cu-app', 'data-cu-native-pdf'],
-    });
-  };
-  document.head.append(style);
+    }
+  }
+  if ('IntersectionObserver' in window) {
+    nearby = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) preparePlayer();
+      },
+      { rootMargin: '240px' },
+    );
+    nearby.observe(panel);
+  } else preparePlayer();
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return;
+    disposed = true;
+    host.disconnect();
+    nearby?.disconnect();
+    playback?.destroy();
+    assets?.abort();
+  });
 }
