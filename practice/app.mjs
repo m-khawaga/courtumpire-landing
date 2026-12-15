@@ -1,7 +1,7 @@
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs';
-import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, summary, activityLabel } from './core.mjs';
+import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs';
 import { card, court, instructions, escape } from './render.mjs';
 import { hydrateVideos } from './video.mjs';
 import { printReport } from './print-plan.mjs';
@@ -95,6 +95,31 @@ if (page === 'planner') {
     form.elements.wall.checked = s.facilities.includes('wall'); updateCustom();
   }
   function updateCustom() { $('#custom-duration-label').hidden = form.elements.duration.value !== 'custom'; }
+  // Use the same validated session, form controls and save/print path as a generated plan.
+  const presets = $('#ready-made-plans');
+  if (presets && !presets.hidden) {
+    for (const button of presets.querySelectorAll('[data-preset]')) {
+      const next = restore(button.dataset.preset);
+      if (!next || total(next) !== next.settings.duration) continue;
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        if (!button.getClientRects().length) return;
+        // Re-read storage in case another tab saved a session after page load.
+        const saved = load(storage);
+        if ((session || saved.session || saved.invalid || saved.unavailable) &&
+            !confirm('Use this plan? This replaces your current practice and any saved edits in this browser.')) return;
+        session = structuredClone(next);
+        courtsideIndex = null;
+        fill(session.settings);
+        renderPlan();
+        if (persist()) announce('Practice loaded and saved in this browser. Edit the minutes, swap activities or change their order.');
+        const area = $('#session-area');
+        area.tabIndex = -1;
+        area.focus({preventScroll:true});
+        area.scrollIntoView({behavior:'instant',block:'start'});
+      });
+    }
+  }
   fill(session?.settings || { ...defaults, ...([1,2,3,4].includes(desiredPlayers) ? { players:desiredPlayers } : {}) });
   form.elements.duration.addEventListener('change',updateCustom);
   form.addEventListener('submit',event => {
