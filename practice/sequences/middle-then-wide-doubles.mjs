@@ -1,7 +1,7 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
-  duration: 30.5,
+  duration: 30.6,
   mirror: 'BC',
   paths: {
     A: [
@@ -57,17 +57,17 @@ export default define({
   },
   hits: [
     [1.2, 'A', 0.83, 'drop'],
-    [3.5, 'C', 0.83],
-    [5.8, 'B', 0.83],
-    [8.1, 'D', 0.83],
-    [10.4, 'A', 0.83],
+    [3.5, 'C', 0.83, null, null, '1 LANDED'],
+    [5.8, 'B', 0.83, null, null, '2 LANDED'],
+    [8.1, 'D', 0.83, null, null, '3 LANDED'],
+    [10.4, 'A', 0.83, null, null, 'OPEN • 4 IN'],
     [12.7, 'C', 0.82],
     [15.2, 'B', 0.83],
     [17.6, 'D', 0.7],
     [20.6, '', 378, 475, 'Second bounce'],
     [24, 'C', 0.83, 'drop'],
-    [26.3, 'A', 0.83],
-    [28.6, 'D', 0.83],
+    [26.3, 'A', 0.83, null, null, '1 LANDED'],
+    [28.6, 'D', 0.83, null, null, '2 LANDED'],
     [31, 'B', 0.83],
   ],
   zones: [
@@ -83,7 +83,7 @@ export default define({
     [
       0,
       'A feeds centrally',
-      'Aim deep through the middle. The feed is outside the four-return count.',
+      'Use the shaded central strip at each end. The feed does not count towards four.',
       'FEED',
       'Centre',
     ],
@@ -116,7 +116,7 @@ export default define({
     [
       12.31,
       'Four in • C goes wide',
-      'The opening is complete. Any player may now use the full doubles width.',
+      'Now use the full doubles court. The wide shaded area is one option, not a required target.',
       'OPEN • 4 IN',
       'Go wide',
     ],
@@ -142,14 +142,19 @@ export default define({
       'Repeat',
     ],
     [26.3, 'A starts the new four', 'Call early and let one partner hit.', 'AIM DEEP'],
-    [28.6, 'D plays centrally', 'Build to four again before going wide.', '1 LANDED'],
+    [
+      28.6,
+      'D plays centrally',
+      'Count each landing. Keep both pairs in the middle until four are in.',
+      '1 LANDED',
+    ],
   ],
   panels: [
     [1.2, 'Feed centrally', 'A starts with one ball. The feed does not count.'],
-    [3.5, 'First return', 'C aims deep between the centre markers.'],
+    [3.5, 'First return', 'C aims at the shaded central strip beyond the near service line.'],
     [8.1, 'Stay narrow', 'B and D continue through the middle. Call early.'],
     [10.4, 'Fourth return', 'A must land the fourth ball in the far strip.'],
-    [12.7, 'C goes wide', 'One opening complete. The full court is live.'],
+    [12.7, 'C goes wide', 'The wide shading shows one option. The full doubles court is open.'],
     [24, 'C feeds next', 'Count the rally point separately. Rotate feeds A, C, B, D.'],
   ],
 });

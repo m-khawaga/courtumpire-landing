@@ -1,7 +1,7 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
-  duration: 34,
+  duration: 34.6,
   mirror: 'B',
   paths: {
     A: [
@@ -65,7 +65,7 @@ export default define({
     [25.9, 'A', 0.8],
     [28.5, 'D', 0],
     [30.5, 'B', 0.76],
-    [33, 'C', 0],
+    [33, 'C', 0.8],
     [35, 'A', 0.76],
   ],
   moves: [
@@ -84,7 +84,7 @@ export default define({
     [
       0,
       'C lobs over A',
-      'Aim high into the near-left backcourt. Watch the ball rise away from its shadow.',
+      'Lob over A towards the shaded left backcourt. Watch the ball rise away from its shadow.',
       'HIGH LOB',
       'Lob',
     ],
@@ -128,6 +128,12 @@ export default define({
     [22.6, 'B calls “switch”', 'B moves left. A calls “mine” and covers the right bounce.', 'SWITCH'],
     [25.9, 'A opens play', 'Return after the bounce. B is ready on the left.', 'OPEN PLAY'],
     [30.5, 'B covers the volley', 'Continue the open rally. Stop if a route is blocked.', 'PLAY ON'],
+    [
+      33,
+      'C drives back to A',
+      'Play out the rally. Alternate the net player and starting half next time.',
+      'PLAY ON',
+    ],
   ],
   panels: [
     [1.2, 'C lobs high', 'Send the lob over A into the near-left backcourt.'],

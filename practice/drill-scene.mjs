@@ -291,6 +291,9 @@ export async function makeScene(svg, drill, signal) {
     attrs(ball, { display: who || dt < 0.9 ? 'inline' : 'none' });
     attrs(shadow, { cx: p.x, cy: p.y });
     attrs(face, { transform: translate(p.x, p.y - p.h) });
+    // Both players hold this frame before looping. Make the cut to the
+    // opening setup explicit, even on a silent card with no caption.
+    if (drill.endLabel && t === drill.duration) name = drill.endLabel;
     if (status.textContent !== name.toUpperCase()) status.textContent = name.toUpperCase();
     const result = drill.score(t, i);
     if (score.textContent !== result) score.textContent = result;

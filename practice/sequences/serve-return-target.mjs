@@ -1,4 +1,4 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
   duration: 21.5,
@@ -28,14 +28,12 @@ export default define({
   },
   zones: [[0, 21.6, 86, 380, 268, 78]],
   hits: [
-    [1.2, 'A', 0.65, 'serve'],
+    [1.2, 'A', 0.65, 'serve', null, 'A 1   B 0'],
     [3.9, 'B', 1],
     [6.4, '', 287, 420, 'Stop'],
-    [11.2, 'A', 0.65, 'serve'],
+    [11.2, 'A', 0.65, 'serve', null, 'A 2   B 1'],
     [13.8, 'B', 1],
     [16.3, '', 141, 430, 'Stop'],
-    [21.4, 'A', 0.65, 'serve'],
-    [24.1, 'B', 1],
   ],
   summary: 'Serve diagonally. Return deep and stop on the first bounce.',
   note: 'Two successful points show separate totals. Each serve can have two attempts.',
@@ -43,7 +41,7 @@ export default define({
     [
       0,
       'A serves from deuce',
-      'Aim into the diagonal box. A has two attempts. A double fault ends the point.',
+      'Serve diagonally into the small box. B aims deep on A’s side. Two attempts. A double fault ends play.',
       'DEUCE',
       'Serve',
     ],
@@ -88,12 +86,17 @@ export default define({
       'A 2   B 2',
       'Totals',
     ],
-    [20.2, 'Back to deuce', 'Point three starts here. After six points swap server and receiver.', 'POINT 3'],
+    [
+      20.2,
+      'Ready for the next deuce serve',
+      'Start point three from this side. After six points swap server and receiver.',
+      'A 2   B 2',
+    ],
   ],
   panels: [
-    [1.2, 'Deuce serve', 'A serves diagonally. Two attempts are allowed.'],
-    [3.9, 'Return deep', 'B waits for one bounce and aims behind the service line.'],
-    [6.4, 'Stop here', 'One each for a legal serve and a return in target.'],
+    [1.2, 'Deuce serve', 'Serve into the small diagonal box. Two attempts are allowed.'],
+    [3.9, 'Return deep', 'After one bounce, B aims at the deep shaded area on A’s side.'],
+    [6.4, 'Stop here', 'One point each for a legal serve and a return in the deep target.'],
     [11.2, 'Ad serve', 'A changes sides. B mirrors the receiving position.'],
     [13.8, 'Repeat the return', 'Play deep inside singles. Do not continue the rally.'],
     [16.3, 'Keep two totals', 'Here both have two. Swap roles after six points.'],

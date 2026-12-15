@@ -32,8 +32,8 @@ export const illustrations = new Map([
 ]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';
-  const frame = `<img class="drill-still" src="/assets/drills/${id}-preview.webp?v=quick3" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
+  const frame = `<img class="drill-still" src="/assets/drills/${id}-preview.webp?v=coach6" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
   return eager ? frame : `<cu-rally data-id="${id}">${frame}</cu-rally>`;
 }
 
-export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=quick3`;
+export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=coach6`;

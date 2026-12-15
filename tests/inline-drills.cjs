@@ -191,7 +191,7 @@ async function interactionEdges(browser, origin) {
           /^\/practice\/(?:practice\.css|(?:site|app|inline-drills|render|browser-plan|print-plan)\.mjs)$/.test(
             u.pathname,
           ) &&
-          u.search !== '?v=quick3'
+          u.search !== (u.pathname.endsWith('.css') ? '?v=quick3' : '?v=coach6')
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && !u.search) return r.abort();

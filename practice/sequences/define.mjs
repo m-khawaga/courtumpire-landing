@@ -1,6 +1,6 @@
 // Positions are foot anchors in the approved 440 × 518 court. Contacts come
 // from racket centres, never independent guesses at a player's location.
-import { clip, ease, player } from '../drill-motion.mjs?v=quick3';
+import { clip, ease, mix, player, shotAt } from '../drill-motion.mjs?v=quick3';
 
 function track(keys) {
   return (t) => {
@@ -17,7 +17,7 @@ function track(keys) {
 const impact = { near: [50, 54], far: [-36, 49], net: [52, 67], receiver: [-36, 46] };
 
 // Hit = [time, player, fraction to first bounce (0 for a volley, 1 for
-// a terminal landing), feed type, optional arc]. Dead = [time,'',x,y,reason].
+// a terminal landing), feed type, optional arc, optional score on landing]. Dead = [time,'',x,y,reason].
 // Cue = [time, title, explanation, scoreboard, optional chapter].
 export function define({
   paths,
@@ -76,7 +76,13 @@ export function define({
     splits,
     phase: (t) => chapters.findLastIndex((c) => c[0] <= t) + 1 + ' of ' + chapters.length,
     serviceBox: (t) => (shots.findLast((s) => s[4] === 'serve' && s[0] <= t + 1.201)?.[2][0] < 220 ? 226 : 111),
-    score: (t) => cue(t)[3],
+    // A legal serve or target hit counts when it lands, before the next player strikes.
+    score(t, i = shotAt(shots, t)) {
+      const [at, , fraction, , , landed] = hits[i];
+      if (landed && t >= mix(at, hits[i + 1][0], fraction)) return landed;
+      return cue(t)[3];
+    },
+    endLabel: 'Replay next',
   };
   // All possible sprite slots, including the follow-through during a fade.
   const art = new Set();

@@ -1,7 +1,7 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
-  duration: 24,
+  duration: 27.6,
   paths: {
     A: [
       [0, 142, 478],
@@ -30,18 +30,19 @@ export default define({
   },
   hits: [
     [1.2, 'B', 0.88, 'feed'],
-    [4.3, 'A', 0.76],
+    [4.3, 'A', 0.76, null, null, '1 OF 10'],
     [6.9, 'B', 0],
     [8.9, 'A', 1],
     [11.3, '', 206, 144, 'Stop'],
     [17.5, 'B', 0.88, 'feed'],
-    [20.6, 'A', 0.76],
+    [20.6, 'A', 0.76, null, null, '3 OF 10'],
     [23.2, 'B', 0],
     [25.2, 'A', 1],
+    [27.6, '', 206, 144, 'Stop'],
   ],
   zones: [
     [0, 12, 166, 103, 108, 70],
-    [16, 24.1, 166, 103, 108, 70],
+    [16, 27.7, 166, 103, 108, 70],
   ],
   splits: [
     [6.85, 'A'],
@@ -52,7 +53,7 @@ export default define({
     [17.5, 23, 94, 452, 94, 337],
   ],
   summary: 'Follow a short ball forward. Split as B hits, then place the first volley.',
-  note: 'The final volley ends at its first bounce. The next attempt shows the same roles before the five-attempt swap.',
+  note: 'Each attempt ends at the first volley bounce. Two successful attempts illustrate four points towards a possible ten, before the five-attempt role swap.',
   cues: [
     [
       0,
@@ -72,13 +73,13 @@ export default define({
       6.5,
       'Split as B strikes',
       'Land balanced as B sends a gentle passing ball within reach. The approach was in.',
-      'A +1',
+      '1 OF 10',
       'Split',
     ],
     [
       8.9,
       'A takes the first volley',
-      'Meet the ball before the bounce and guide it towards the deep middle.',
+      'Aim for the shaded middle of the far backcourt. Any in-court first volley earns one point.',
       'VOLLEY',
       'Volley',
     ],
@@ -86,7 +87,7 @@ export default define({
       11.3,
       'Stop at the bounce',
       'Both shots landed in. Count one for each, up to ten in five attempts.',
-      '2 OF 2',
+      '2 OF 10',
       'Score',
     ],
     [
@@ -103,12 +104,20 @@ export default define({
       'Repeat',
     ],
     [20.6, 'Follow the approach', 'Keep moving after contact. Split before the next volley.', 'MOVE IN'],
+    [23.2, 'Split as B hits', 'Land balanced and meet the pass before it bounces.', '3 OF 10'],
+    [
+      25.2,
+      'A volleys deep',
+      'The first volley ends this attempt when it lands. Swap roles after five attempts.',
+      '3 OF 10',
+    ],
+    [27.6, 'Four points in two attempts', 'Three more attempts, then swap roles.', '4 OF 10'],
   ],
   panels: [
     [1.2, 'Short feed', 'B feeds gently towards A’s service line.'],
     [4.3, 'Approach', 'A moves in and plays towards B after one bounce.'],
     [6.9, 'Split step', 'B supplies a soft pass. A lands balanced.'],
-    [8.9, 'First volley', 'A volleys into the deep middle, well short of the net.'],
+    [8.9, 'First volley', 'Aim at the shaded deep middle. Any in-court first volley earns one.'],
     [11.3, 'Stop and score', 'One for each shot in. Stop at the volley bounce.'],
     [17.5, 'Next attempt', 'Count out of ten for five tries. Then swap ends and roles.'],
   ],

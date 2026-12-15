@@ -1,7 +1,7 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
-  duration: 28,
+  duration: 29.45,
   paths: {
     A: [
       [0, 290, 478],
@@ -75,7 +75,7 @@ export default define({
     [
       10.8,
       'A calls “open”',
-      'Redirect down the line. B moves across to cover the straight shot.',
+      'The shaded area shows the change down the line. B moves across to cover it.',
       'LINE OPEN',
       'Change',
     ],
@@ -106,7 +106,12 @@ export default define({
       'Count three fresh returns. Mirror the diagonal after both four-point rounds.',
       'NEW FEED',
     ],
-    [27.5, 'A returns • 1', 'Start the cooperative count again.', '1 OF 3'],
+    [
+      27.5,
+      'A returns • 1',
+      'Count three diagonal returns again. A still chooses when to change direction.',
+      '1 OF 3',
+    ],
   ],
   panels: [
     [1.2, 'Set the diagonal', 'A feeds crosscourt. Start counting with B’s reply.'],

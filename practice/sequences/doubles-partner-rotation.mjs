@@ -1,4 +1,4 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
   duration: 41,
@@ -66,22 +66,22 @@ export default define({
   rounds: [
     [28, 32, 'AFTER SIX POINTS', 'A + C   vs   B + D', 'D serves next · D → A → C', 'ACBD'],
     [32, 36.5, 'AFTER TWELVE POINTS', 'A + D   vs   B + C', 'B serves next · B → D → A', 'ADBC'],
-    [36.5, 41.1, 'NEXT SIX • SAME CYCLE', 'A + B   vs   C + D', 'C serves next · C → B → D', 'ABCD'],
+    [36.5, 41.1, 'ROUND FOUR • AB vs CD', 'A + B   vs   C + D', 'C serves next · C → B → D', 'ABCD'],
   ],
-  summary: 'Six points per partnership. Serve twice each and carry the serving order forward.',
+  summary: 'Six points per pairing. Each server serves two consecutive points. Keep the order across rounds.',
   note: 'Round changes are shown on a team sheet with new partners side by side. The later turns continue A → C → B → D, including C on returning to AB/CD.',
   cues: [
     [
       0,
       'Round one • AB against CD',
-      'A serves from deuce to C. Net partners cover opposite halves. Keep receiving sides fixed this round.',
+      'Six points per pairing. Each server serves two consecutive points. A starts, then C, then B.',
       'AB vs CD',
       'Pairs',
     ],
     [
       3.95,
       'C returns crosscourt',
-      'Allow two serves per point. After a legal return, play out the rally.',
+      'Keep receiving sides fixed. Two serve attempts per point. After a legal return, play out the rally.',
       'POINT 1',
       'Return',
     ],
@@ -106,31 +106,31 @@ export default define({
     [
       28,
       'Round two • AC against BD',
-      'Six points are complete. Reassign ends and receiving sides. D serves twice, then A and C.',
+      'Reassign ends and receiving sides. D, A and C each serve two consecutive points.',
       'ROUND 2',
       'AC / BD',
     ],
     [
       32,
       'Round three • AD against BC',
-      'After another six, change partners again. B, D and A each serve twice.',
+      'After six more points, change partners. B, D and A each serve two consecutive points.',
       'ROUND 3',
       'AD / BC',
     ],
     [
       36.5,
       'Back to AB against CD',
-      'Repeat the pairings. Carry the service cycle forward, so C now starts the next six.',
+      'Round four starts with C. Keep the same service order across rounds, two points per turn.',
       'C NEXT',
       'Carry on',
     ],
   ],
   panels: [
-    [1.2, 'AB against CD', 'A serves from deuce to C. Partners B and D cover the net.'],
+    [1.2, 'AB against CD', 'A serves to C. B and D cover the net. Each turn lasts two points.'],
     [3.95, 'Play the point', 'C returns. Volleys or one bounce are allowed.'],
     [10, 'B finishes', 'B volleys into space. AB win the first point.'],
-    [18, 'A serves again', 'D receives on ad. C then B serve two points each.'],
-    [29, 'AC against BD', 'After six points change partners. Serve D, A, C twice each.'],
-    [34, 'AD against BC', 'Next six use B, D, A. Return to AB against CD with C serving.'],
+    [18, 'A serves again', 'D receives on ad. C serves points 3–4 and B serves points 5–6.'],
+    [29, 'AC against BD', 'Change partners. Round two follows D, A, C for two points per turn.'],
+    [34, 'AD against BC', 'Round three follows B, D, A. C starts round four with AB against CD.'],
   ],
 });

@@ -1,4 +1,4 @@
-import { illustrations } from './illustrations.mjs?v=quick3';
+import { illustrations } from './illustrations.mjs?v=coach6';
 
 // The build reads all chapters. Browser clients request only the selected definition.
 export async function loadDrill(id) {
@@ -6,5 +6,5 @@ export async function loadDrill(id) {
   if (id === 'crosscourt-rally' || id === 'doubles-serve-return') {
     return (await import('./drill-sequences.mjs?v=quick3')).drills[id];
   }
-  return (await import(`./sequences/${id}.mjs?v=quick3`)).default;
+  return (await import(`./sequences/${id}.mjs?v=coach6`)).default;
 }

@@ -69,6 +69,9 @@ const KEY = 'courtumpire.practice.v1';
     await page.getByLabel('Search activities').fill('zzzz'); check(await page.locator('.activity-card').count()===0,'helpful empty state');
     check(await page.getByText('No activities match yet.').isVisible(),'empty explanation');
     await page.getByRole('button',{name:'Clear filters'}).click();
+    // Keep an independent check on catalogue coverage as well as the exact rendered IDs.
+    assert.equal(activities.filter(a=>a.players.includes(3)).length,13);
+    assert.equal(activities.filter(a=>a.focus.includes('Down the line')).length,9);
     const visibleIds=()=>page.locator('.activity-card [data-add]').evaluateAll(nodes=>nodes.map(el=>el.dataset.add));
     await page.locator('select[name=players]').selectOption('3');
     assert.deepEqual(await visibleIds(),activities.filter(a=>a.players.includes(3)).map(a=>a.id),'3-player filter');

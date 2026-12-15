@@ -1,7 +1,7 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
-  duration: 30,
+  duration: 30.4,
   mirror: 'B',
   paths: {
     A: [
@@ -117,6 +117,7 @@ export default define({
     [20.5, 'Keep the same ends', 'Compare scores after each pair has had a net round.', 'NET • C+D'],
     [22.5, 'A now feeds from deep', 'A sends a gentle underarm feed to the new net team.', 'ROUND 2', 'Repeat'],
     [25.9, 'C volleys to B', 'Play out another no-lob point. B will feed the next one.', 'NO LOBS'],
+    [28.4, 'B drives back to D', 'D meets the ball before the bounce. Keep playing without lobs.', 'NO LOBS'],
   ],
   panels: [
     [1.2, 'C feeds to A', 'A and B are just inside the service line. No lobs.'],

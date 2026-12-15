@@ -38,7 +38,7 @@ export function offerDrill(grid, publicView) {
     preparing = true;
     nearby?.disconnect();
     try {
-      const { prepare } = await import('./drill-player.mjs?v=quick3');
+      const { prepare } = await import('./drill-player.mjs?v=coach6');
       if (disposed) return;
       assets = new AbortController();
       const controller = await prepare(player, id, assets.signal);

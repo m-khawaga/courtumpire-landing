@@ -1,7 +1,7 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
-  duration: 23.6,
+  duration: 23.11,
   paths: {
     A: [
       [0, 164, 376],
@@ -90,7 +90,7 @@ export default define({
     [
       21.5,
       'A returns • 1',
-      'After three failed attempts at one distance, step closer. Pause after six rallies.',
+      'Keep counting to six. After three failed attempts, step closer. Pause after six rallies.',
       '1 OF 6',
     ],
   ],

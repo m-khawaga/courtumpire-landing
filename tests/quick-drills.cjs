@@ -7,13 +7,13 @@ const proof = process.env.DRILL_PROOF;
 // Independent shot lists. A dash is a dead ball, not another stroke.
 const order = {
   'mini-court-depth-ladder': 'ABABABA-BA',
-  'serve-return-target': 'AB-AB-A',
+  'serve-return-target': 'AB-AB-',
   'crosscourt-change-line': 'ABABABAB-BA',
   'team-consistency': 'ACBDACBDA-BDA',
-  'net-baseline-teams': 'CADBCA-ACB',
+  'net-baseline-teams': 'CADBCA-ACBD',
   'doubles-partner-rotation': 'ACADB-AD-',
-  'approach-and-first-volley': 'BABA-BAB',
-  'serve-plus-one-decision': 'ABA-ABA-A',
+  'approach-and-first-volley': 'BABA-BABA-',
+  'serve-plus-one-decision': 'ABA-ABA-',
   'paired-approach-transition': 'CACADB-DBDBCA',
   'doubles-lob-switch-point': 'CBCA-DADBC',
   'middle-then-wide-doubles': 'ACBDACBD-CAD',
@@ -46,6 +46,24 @@ const sizes = [
     plans.map((p) => total(sessionFor(p))),
     [60, 90, 60, 90],
   );
+  for (const id of illustrations.keys()) {
+    const { diagram, ...coaching } = byId.get(id);
+    const { panels, lessons } = await loadDrill(id);
+    assert.doesNotMatch(
+      JSON.stringify([coaching, panels, lessons]),
+      /\bT\b/,
+      id + ' unexplained diagram symbol',
+    );
+    if (
+      [
+        'serve-return-target',
+        'serve-plus-one-decision',
+        'approach-and-first-volley',
+        'middle-then-wide-doubles',
+      ].includes(id)
+    )
+      assert.match(diagram.description, /\bT\b/, id + ' simple diagram key');
+  }
   if (proof) fs.mkdirSync(proof, { recursive: true });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -85,6 +103,11 @@ const sizes = [
           );
         }
         if (!l) continue;
+        if (!d.shots[i + 1]) {
+          // The second net-team example holds on D meeting B's drive in the air.
+          assert.deepEqual([id, at, l, d.shots[i - 1][3]], ['net-baseline-teams', d.duration, 'D', 0]);
+          continue;
+        }
         const end = d.shots[i + 1][0],
           bounce = at + k * (end - at);
         if (!k) {
@@ -111,11 +134,67 @@ const sizes = [
           d.rounds.map((r) => r[5]),
           ['ACBD', 'ADBC', 'ABCD'],
         );
-      if (id === 'pressure-point-team-budget')
+      if (id === 'doubles-partner-rotation') {
+        assert.match(d.lessons[0][2], /two consecutive points. A starts, then C, then B/);
         assert.deepEqual(
-          [d.score(17), d.score(20), d.score(31), d.score(39)],
-          ['AB 2–0 CD', 'NONE LEFT', 'AB 3–0 CD', 'ONE EACH'],
+          d.rounds.map((r) => r[4]),
+          ['D serves next · D → A → C', 'B serves next · B → D → A', 'C serves next · C → B → D'],
         );
+      }
+      if (id === 'pressure-point-team-budget') {
+        const stages = [
+          [0, 'BONUSES LEFT · AB 1 · CD 1'],
+          [1.9, 'BONUSES LEFT · AB 0 · CD 1'],
+          [3.8, 'AB BONUS ACTIVE'],
+          [16.4, 'SCORE · AB 2–0 CD'],
+          [19, 'BONUSES LEFT · AB 0 · CD 0'],
+          [22, 'CD BONUS ACTIVE'],
+          [30.1, 'SCORE · AB 3–0 CD'],
+          [34, 'ROUND RESET'],
+          [38, 'BONUSES LEFT · AC 1 · BD 1'],
+        ];
+        for (const [j, [at, label]] of stages.entries()) {
+          assert.equal(d.score(at), label);
+          if (j) assert.equal(d.score(at - 0.01), stages[j - 1][1]);
+        }
+        assert.deepEqual(
+          d.shots.filter((s) => !s[1]).map((s) => s[0]),
+          [16.4, 30.1],
+        );
+      }
+      // Expectations are independent of the animation's cue list.
+      const onLanding = {
+        'middle-then-wide-doubles': [
+          [1, '1 LANDED'],
+          [2, '2 LANDED'],
+          [3, '3 LANDED'],
+          [4, 'OPEN • 4 IN'],
+          [10, '1 LANDED'],
+          [11, '2 LANDED'],
+        ],
+        'serve-return-target': [
+          [0, 'A 1   B 0'],
+          [3, 'A 2   B 1'],
+        ],
+        'serve-plus-one-decision': [
+          [0, 'A 1   B 0'],
+          [1, 'A 1   B 1'],
+          [4, 'A 3   B 1'],
+          [5, 'A 3   B 2'],
+        ],
+        'approach-and-first-volley': [
+          [1, '1 OF 10'],
+          [6, '3 OF 10'],
+        ],
+      };
+      for (const [index, expected] of onLanding[id] || []) {
+        const [at, , , fraction] = d.shots[index],
+          t = at + fraction * (d.shots[index + 1][0] - at);
+        assert.notEqual(d.score(t - 0.01), expected);
+        assert.equal(d.score(t + 0.001), expected);
+        samples.add(Math.floor((t - 0.01) * 100) / 100);
+        samples.add(Math.ceil((t + 0.001) * 100) / 100);
+      }
       const poses = new Set();
       for (let j = 0; j <= d.duration * 50; j++) {
         const t = j / 50,
@@ -174,7 +253,7 @@ const sizes = [
       await p.locator('.show-player').waitFor();
       assert.equal(await p.locator('.drill-track input').inputValue(), '0');
       const href = await demo.locator('a[download]').getAttribute('href');
-      assert.equal(new URL(href, origin).href, origin + '/assets/drills/' + id + '.pdf?v=quick3');
+      assert.equal(new URL(href, origin).href, origin + '/assets/drills/' + id + '.pdf?v=coach6');
       const pdf = await ctx.request.get(new URL(href, origin).href);
       assert.equal(pdf.headers()['content-type'], 'application/pdf');
       assert((await pdf.body()).subarray(0, 5).equals(Buffer.from('%PDF-')));
@@ -211,6 +290,15 @@ const sizes = [
             svg.querySelector('[letter-spacing] text:last-child').textContent !== f.score
           )
             return 'cue ' + f.t;
+          const [status, score] = svg.querySelectorAll('[letter-spacing] text');
+          if (status.getBBox().x + status.getBBox().width + 6 > score.getBBox().x)
+            return 'score overlap ' + f.t;
+          if (f.t === Number(bar.max) && status.textContent !== 'REPLAY NEXT') return 'missing replay cue';
+          if (
+            f.t === Number(bar.max) &&
+            bar.nextElementSibling.textContent !== bar.max + ' / ' + bar.max + ' s'
+          )
+            return 'incomplete timeline at replay';
           if (players.length !== Object.keys(f.positions).length) return 'count';
           for (const badge of players) {
             const id = badge.nextElementSibling.textContent,

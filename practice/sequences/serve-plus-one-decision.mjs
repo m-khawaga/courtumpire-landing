@@ -1,4 +1,4 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
   duration: 25,
@@ -29,16 +29,14 @@ export default define({
     ],
   },
   hits: [
-    [1.2, 'A', 0.65, 'serve'],
-    [3.9, 'B', 0.77],
+    [1.2, 'A', 0.65, 'serve', null, 'A 1   B 0'],
+    [3.9, 'B', 0.77, null, null, 'A 1   B 1'],
     [6.5, 'A', 1],
     [9, '', 295, 142, 'Stop'],
-    [12.7, 'A', 0.65, 'serve'],
-    [15.4, 'B', 0.77],
+    [12.7, 'A', 0.65, 'serve', null, 'A 3   B 1'],
+    [15.4, 'B', 0.77, null, null, 'A 3   B 2'],
     [18, 'A', 1],
     [20.5, '', 145, 141, 'Stop'],
-    [24.7, 'A', 0.65, 'serve'],
-    [27.4, 'B', 0.78],
   ],
   zones: [
     [0, 10, 224, 101, 106, 146],
@@ -51,7 +49,7 @@ export default define({
     [
       0,
       'Serve from deuce',
-      'A has two attempts. Serve diagonally and recover towards the middle. A double fault ends the attempt.',
+      'Serve into the small diagonal box. The larger shaded half is for shot three. Two attempts per serve.',
       'DEUCE',
       'Serve',
     ],
@@ -79,14 +77,14 @@ export default define({
     [
       11.5,
       'Mirror the target',
-      'A now serves from the left. The third-shot target moves to the far left.',
+      'Serve into the right service box. The larger shaded half on the left is the third-shot target.',
       'AD SIDE',
       'Mirror',
     ],
     [
       15.4,
       'B returns after one bounce',
-      'A recovers to cover the reply. Count another legal serve.',
+      'A recovers towards the middle. B counts legal returns separately.',
       'A 3   B 1',
     ],
     [
@@ -102,12 +100,17 @@ export default define({
       'Alternate sides and swap roles after six attempts, including double faults.',
       'A 4   B 2',
     ],
-    [23.5, 'Back to deuce', 'B waits for A to be ready. Aim for the opposite half again.', 'ATTEMPT 3'],
+    [
+      23.5,
+      'Ready for the next deuce serve',
+      'Use the right half for the next third shot. Swap roles after six attempts.',
+      'A 4   B 2',
+    ],
   ],
   panels: [
-    [1.2, 'Deuce serve', 'One for a legal serve. Recover towards the middle.'],
+    [1.2, 'Deuce serve', 'Serve into the small diagonal box. Recover towards the middle.'],
     [3.9, 'Read the return', 'B returns a playable ball and counts legal returns separately.'],
-    [6.5, 'Choose right', 'A aims away from B’s receiving corner.'],
+    [6.5, 'Choose right', 'Aim into the larger shaded half opposite B’s receiving corner.'],
     [9, 'Stop on landing', 'A gets a second point for finding the target half.'],
     [12.7, 'Mirror the serve', 'From ad the third-shot target shifts to the left.'],
     [18, 'Choose left', 'Play just one more shot. Swap roles after six attempts.'],

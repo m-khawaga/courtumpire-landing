@@ -1,9 +1,9 @@
-import { illustrations, openingPath } from './illustrations.mjs?v=quick3';
+import { illustrations, openingPath } from './illustrations.mjs?v=coach6';
 import { getClubLogo } from '../tools/club-logo.mjs';
 import { brand } from '../tools/brand.mjs';
-import { byId } from './catalogue.mjs';
-import { activityLabel, total } from './core.mjs';
-import { court, escape as e } from './render.mjs?v=quick3';
+import { byId } from './catalogue.mjs?v=coach6';
+import { activityLabel, total } from './core.mjs?v=coach6';
+import { court, escape as e } from './render.mjs?v=coach6';
 
 // The first approved coaching panel of each handout. Never load the animation player to print.
 const images = new Map();

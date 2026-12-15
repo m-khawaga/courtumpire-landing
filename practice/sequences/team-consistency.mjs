@@ -1,7 +1,7 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
-  duration: 30,
+  duration: 31.53,
   mirror: 'B',
   paths: {
     A: [
@@ -111,7 +111,7 @@ export default define({
       'Rotate',
     ],
     [27.2, 'D starts the count', 'Choose the player with fewer touches. Keep one ball in play.', '1 OF 8'],
-    [29.5, 'A returns • 2', 'Keep calling early.', '2 OF 8'],
+    [29.5, 'A returns • 2', 'Continue to eight. Make sure everyone touches the ball.', '2 OF 8'],
   ],
   panels: [
     [1.2, 'A feeds to C', 'All four start at the baselines. Leave the feed out of the count.'],

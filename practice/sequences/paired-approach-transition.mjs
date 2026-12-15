@@ -1,7 +1,7 @@
-import { define } from './define.mjs?v=quick3';
+import { define } from './define.mjs?v=coach6';
 
 export default define({
-  duration: 32,
+  duration: 33.45,
   mirror: 'B',
   paths: {
     A: [
@@ -145,6 +145,12 @@ export default define({
     [22.6, 'B approaches towards D', 'Move in separate halves. Balance before the reply.', 'TWO LANES'],
     [25.1, 'Both split again', 'D supplies the passing ball. B calls the next volley.', 'B CALLS'],
     [29.5, 'Play out the point', 'C returns from the baseline. Keep sharing coverage.', 'OPEN PLAY'],
+    [
+      31.5,
+      'A covers the next volley',
+      'Keep your lanes and play the point out. Change roles after four points.',
+      'OPEN PLAY',
+    ],
   ],
   panels: [
     [1.2, 'Short to A', 'C feeds into the left half. Both partners move.'],

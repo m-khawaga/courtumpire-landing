@@ -19,7 +19,7 @@ const diagonal = [
 const serve = [
   'serve-return-target',
   15,
-  'Return deep after one bounce. Stop at the first bounce of the return. Alternate sides and swap roles after six points.',
+  'After one bounce, return beyond the server’s service line inside singles. Stop at the first bounce of the return. Alternate sides and swap roles after six points.',
 ];
 const openPoint = [
   'crosscourt-change-line',
@@ -67,7 +67,7 @@ export const plans = [
       [
         'serve-plus-one-decision',
         15,
-        'Recover after serving and place one more shot into the target half. Stop at its first bounce. Alternate sides and swap roles after six attempts.',
+        'Recover after serving and play one more shot into the half opposite the receiver’s starting corner. Stop at its first bounce. Alternate sides and swap roles after six attempts.',
       ],
       [
         'crosscourt-change-line',
@@ -96,7 +96,7 @@ export const plans = [
       [
         'doubles-partner-rotation',
         17,
-        'Play six points per round. Each player serves two points in A → C → B → D order. Carry the order into the next round. Change partnerships from AB/CD to AC/BD to AD/BC.',
+        'Play six points per partnership. Each server serves two consecutive points. Continue the A → C → B → D order across rounds. Change pairs from AB/CD to AC/BD to AD/BC.',
       ],
     ],
     easier: 'Stand closer during the warm-up and slow the feeds to give the net pair time to call.',
