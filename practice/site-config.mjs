@@ -5,7 +5,8 @@ export const navigation = [
   { label:'The App', href:href('home')+'#features' },
   { label:'Practice', section:'practice', href:href('practice'), children:[
     { label:'Practice overview', href:href('practice') },
-    { label:'Build a practice', href:href('planner') },
+    { label:'Quick Practice — 60 & 90 min', href:href('planner')+'#ready-made-plans' },
+    { label:'Build your own practice', href:href('planner')+'#build-your-own' },
     { label:'Find a drill', href:href('drills') },
     { label:'Practice for 1–4 players', href:href('players') }
   ] },

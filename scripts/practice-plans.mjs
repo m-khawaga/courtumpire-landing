@@ -1,3 +1,4 @@
+import { preview } from '../practice/illustrations.mjs';
 import { byId } from '../practice/catalogue.mjs';
 import { defaults, restore, total, activityCounts } from '../practice/core.mjs';
 import { escape } from '../practice/html.mjs';
@@ -172,7 +173,7 @@ function card(plan) {
     .map(([id, minutes, note]) => {
       const activity = byId.get(id);
       const end = start + minutes;
-      const item = `<li><span class="plan-time">${start}–${end} min · ${minutes} min</span>
+      const item = `<li>${preview(id)}<span class="plan-time">${start}–${end} min · ${minutes} min</span>
    <a class="text-link" href="/tennis-drills/${activity.slug}/">${escape(activity.title)}</a>
    <p>${escape(note)}</p></li>`;
       start = end + 1;
@@ -181,11 +182,11 @@ function card(plan) {
     .join('');
   const gaps = plan.blocks.length - 1;
   return `<article id="${plan.id}" class="preset-card">
-  <p class="eyebrow">${plan.players} players · ${plan.blocks.length} activities</p>
-  <h3>${escape(plan.title)}</h3>
-  <p>${escape(plan.objective)}</p>
+  <div class="preset-head"><h3><span aria-hidden="true">${plan.players === 2 ? 'Singles' : 'Doubles'}</span><span class="sr-only">${escape(plan.title)}</span></h3><strong>${plan.duration} min</strong></div>
+  <p class="plan-facts">${plan.players} players · ${plan.blocks.length} drills · Intermediate</p>
+  <p class="plan-objective">${escape(plan.objective)}</p>
   <button class="button" type="button" hidden data-preset="${escape(JSON.stringify(session))}" aria-label="Use this plan, ${escape(plan.title)}">Use this plan</button>
-  <details><summary>View plan<span class="sr-only"> for ${escape(plan.title)}</span></summary>
+  <details><summary>View drills<span class="sr-only"> for ${escape(plan.title)}</span></summary>
    <p>${plan.duration - gaps} minutes of play + ${gaps} one-minute transitions. Collect balls and change positions between activities.</p>
    <ol>${sequence}</ol>
    <p><strong>Easier</strong> · ${escape(plan.easier)}</p><p><strong>Harder</strong> · ${escape(plan.harder)}</p>
@@ -194,10 +195,9 @@ function card(plan) {
 }
 
 export function readyPlans() {
-  return `<section class="ready-plans web-plans" id="ready-made-plans" aria-labelledby="plans-heading">
-  <h2 id="plans-heading">Ready-made tennis practice plans</h2>
-  <p>For intermediate players on one court. Bring a racket each and tennis balls. Each plan includes an easier option for beginners and a harder variation.</p>
+  return `<section class="ready-plans practice-shortcut" id="ready-made-plans" aria-labelledby="plans-heading">
+  <div class="quick-top"><div><p class="eyebrow">Ready-made tennis practice plans</p><h2 id="plans-heading">Quick Practice</h2></div><a class="secondary" href="#build-your-own">Build my own practice ↓</a></div>
   <div class="preset-grid">${plans.map(card).join('')}</div>
-  <p>Want to change a drill? Use a plan, then swap an activity or add one from the <a href="/tennis-drills/">drill library</a>. Browse <a href="/tennis-drills/2-players/">two-player drills</a> or <a href="/tennis-drills/4-players/">four-player games</a> for alternatives.</p>
+  <p>Bring a racket each and tennis balls for one court. View drills for timing and level options. Swap activities or add one from the <a href="/tennis-drills/">drill library</a>. Browse <a href="/tennis-drills/2-players/">two-player drills</a> or <a href="/tennis-drills/4-players/">four-player games</a> for alternatives.</p>
  </section>`;
 }

@@ -1,6 +1,3 @@
-if (!publicView()) {
-  for (const node of document.querySelectorAll('.web-plans')) node.hidden = true;
-}
 if (new URLSearchParams(location.search).get('cu-app') === '1') {
   // Keep tools usable if the public presentation asset release is still pending.
   try { await import('../weekly/embedded.mjs'); } catch { }

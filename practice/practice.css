@@ -165,29 +165,57 @@ body[data-page="clubs"] .task-card .card-actions > .button {display:inline-flex;
 .courtside .match-invite, [data-cu-app] .match-invite, [data-cu-native-pdf] .match-invite, [data-cu-native-png] .match-invite { display:none !important; }
 @media print { .match-invite { display:none !important; } }
 
-.ready-plans { margin:48px 0 32px; }
-.ready-plans > p { max-width:76ch; color:#c5d3e2; }
-.preset-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin:24px 0; align-items:start; }
-.preset-card { padding:clamp(18px,2.4vw,28px); background:var(--navy); border:1px solid var(--line); border-radius:20px; }
-.preset-card h3 { margin:6px 0 10px; font-size:clamp(1.25rem,2vw,1.55rem); letter-spacing:-.03em; }
-.preset-card p:not(.eyebrow) { color:#c5d3e2; margin:0 0 16px; }
-.preset-card .button { float:right; min-height:44px; padding:10px 16px; font-size:.94rem; }
-.preset-card summary { width:fit-content; min-height:44px; padding:10px 0; font-weight:bold; cursor:pointer; }
-.preset-card details[open] summary { color:var(--green); margin-bottom:16px; }
-.preset-card ol { clear:both; list-style:none; margin:0; padding:0; }
-.preset-card li { border-top:1px solid var(--line); padding-top:12px; }
-.preset-card li p { padding-top:4px; }
-.plan-time { display:block; font-size:.85rem; font-weight:bold; color:var(--green); font-variant-numeric:tabular-nums; }
-.web-plans a, a.web-plans { text-underline-offset:4px; }
-.plan-jump { display:inline-block; padding:11px 0; margin-right:12px; color:var(--green); font-weight:bold; }
-.practice-banner .plan-jump { margin:0 16px; }
-.ready-plans,.preset-card,html:not([data-cu-app]) body[data-page="planner"] #session-area { scroll-margin-top:106px; }
-@media(max-width:1050px) { .ready-plans,.preset-card,html:not([data-cu-app]) body[data-page="planner"] #session-area { scroll-margin-top:176px; } }
-@media(max-width:760px) { .preset-grid { grid-template-columns:1fr; } .practice-banner .plan-jump { display:block; margin:8px 0 0; } }
-@media(max-width:370px) { .preset-card .button { padding-inline:10px; } }
-[data-cu-app] .web-plans,[data-cu-native-pdf] .web-plans,.courtside .web-plans { display:none !important; }
-@media print { .web-plans { display:none !important; } }
 
+/* Session shortcuts use the same embedded color tokens as the planner. */
+.quick-entry, .quick-top, .continue-practice, .preset-head {
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.quick-entry, .continue-practice { border:1px solid var(--line); background:var(--navy); border-radius:18px; padding:22px; margin:0 0 24px; }
+.quick-entry h2, .quick-top h2 { margin:0; font-size:clamp(1.55rem,3vw,2.1rem); }
+.quick-entry p, .quick-top p, .preset-card p, .continue-practice p { margin:0; }
+.quick-entry .button, .quick-top a { flex:none; }
+.continue-practice strong { font-size:1.13rem; }
+.continue-practice[hidden] {display:none}
+.ready-plans { margin: 8px 0 36px; }
+.quick-top { margin-bottom:14px; flex-wrap:wrap; gap:8px; }
+.preset-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:16px 0; align-items:start; }
+.preset-card { border:1px solid var(--line); background:var(--navy); border-radius:18px; padding:20px; min-width:0; }
+.preset-card:target { border-color:var(--cu-action,var(--green)); }
+.preset-card h3 { margin:0; font-size:1.3rem; line-height:1.25; letter-spacing:-.02em; }
+.preset-head { gap:8px; }
+.preset-head strong { color:var(--cu-action,var(--green)); white-space:nowrap; font-size:1.15rem; }
+.preset-card .plan-facts { font-size:.88rem; color:var(--white); margin:4px 0 9px; font-weight:600; }
+.preset-card .plan-objective { color:#c5d3e2; line-height:1.42; font-size:.95rem; min-height:2.84em; }
+html[data-cu-app] .preset-card .plan-objective {color:var(--white)}
+.preset-card button.button { float:right; margin-top:12px; min-height:44px; padding:10px 16px; font-size:.92rem; }
+.preset-card summary { margin-top:12px; width:fit-content; min-height:44px; padding:10px 0; font-weight:bold; cursor:pointer; }
+.preset-card details[open] summary { color:var(--cu-action,var(--green)); margin-bottom:12px; }
+.preset-card ol { clear:both; list-style:none; margin:12px 0; padding:0; }
+.preset-card li { border-top:1px solid var(--line); padding-block:12px; display:flow-root; }
+.preset-card li p { padding-top:4px; }
+.preset-card li img {float:right;width:76px;margin:0 0 8px 10px}
+.plan-time {display:block; font-size:.88rem; font-weight:700; color:var(--cu-action,var(--green));}
+.plan-jump {display:inline-block;padding:11px 0;margin-right:12px;color:var(--cu-action,var(--green));font-weight:700}
+.practice-banner .plan-jump {margin:0 16px}
+.ready-plans,.preset-card,#session-area,#planner-form,#build-your-own { scroll-margin-top:106px; }
+@media(max-width:1050px) { .ready-plans,.preset-card,#session-area,#planner-form,#build-your-own {scroll-margin-top:184px} }
+html[data-cu-app] :is(.ready-plans,.preset-card,#session-area,#planner-form,#build-your-own) {scroll-margin-top:12px}
+@media(max-width:760px) {
+ .quick-entry,.continue-practice { align-items:start;flex-direction:column;gap:8px;padding:14px; }
+ .preset-grid { grid-template-columns:1fr;gap:10px; }
+ .practice-banner .plan-jump { display:block;margin:8px 0 0; }
+ .preset-card {padding:14px}
+ .preset-card .plan-objective {min-height:0;font-size:.9rem}
+ .preset-card h3 {font-size:1.18rem}
+ .preset-card .plan-facts { font-size:.82rem }
+ .quick-top a {font-size:.94rem}
+}
+@media(max-width:370px) {
+ html .preset-card button.button,html[data-cu-app] .preset-card button.button {padding:9px 10px;font-size:.85rem}
+ .preset-card summary {font-size:.88rem}
+}
+.courtside .practice-shortcut {display:none!important}
+@media print { .practice-shortcut {display:none!important} }
 .drill-still { display:block; width:100%; height:auto; border-radius:14px; object-fit:contain; }
 .drill-still[hidden] { display:none; }
 .thumbnail .drill-still { height:100%; }
@@ -195,3 +223,12 @@ body[data-page="clubs"] .task-card .card-actions > .button {display:inline-flex;
   .court-figure > .drill-still:not([hidden]) ~ :is(svg,figcaption) { display:none; }
 }
 @media print { .drill-still {display:none!important} }
+
+@media (max-width:760px) {
+  body[data-page=planner] .practice-intro {padding:16px 0 10px}
+  body[data-page=planner] .practice-intro h1 {font-size:clamp(1.75rem,7.7vw,2.1rem);margin:0 0 10px}
+  body[data-page=planner] .practice-intro .eyebrow {display:none}
+  body[data-page=planner] .practice-intro p.lead {font-size:1rem;margin:0}
+  .quick-top .eyebrow {font-size:.7rem;letter-spacing:.07em}
+  .quick-top .secondary {padding:8px 12px}
+}

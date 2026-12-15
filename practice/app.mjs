@@ -34,7 +34,7 @@ function notice(message, actions = []) {
 }
 function persist() {
   const saved = save(storage,session);
-  if (!saved) notice('Your plan works for this visit, but browser storage is unavailable. Copy or print it before leaving.');
+  if (!saved) notice('Your plan works for this visit, but local storage is unavailable. Copy or print it before leaving.');
   return saved;
 }
 function announce(message) {
@@ -63,7 +63,7 @@ document.addEventListener('click',event => {
 });
 function added(a,stored) {
   track('drill_used',{player_count:String(a.players[0]),source_context:page});
-  notice(`${a.title} added. Your session now has ${activityLabel(session.blocks.length)}, ${total(session)} planned / ${session.settings.duration} target minutes.${stored?'':' Browser storage is unavailable. Copy or print your plan before leaving.'}`);
+  notice(`${a.title} added. Your session now has ${activityLabel(session.blocks.length)}, ${total(session)} planned / ${session.settings.duration} target minutes.${stored?'':' Local storage is unavailable. Copy or print your plan before leaving.'}`);
   const n = $('#library-notice');
   if (n) { const link = document.createElement('a'); link.href = '/practice-planner/'; link.className = 'text-link'; link.textContent = 'Open my session →'; n.append(link); }
   if (page === 'planner') renderPlan();
@@ -113,12 +113,12 @@ if (page === 'planner') {
         // Re-read storage in case another tab saved a session after page load.
         const saved = load(storage);
         if ((session || saved.session || saved.invalid || saved.unavailable) &&
-            !confirm('Use this plan? This replaces your current practice and any saved edits in this browser.')) return;
+            !confirm('Use this plan? This replaces your current practice and any saved edits on this device.')) return;
         session = structuredClone(next);
         courtsideIndex = null;
         fill(session.settings);
         renderPlan();
-        if (persist()) announce('Practice loaded and saved in this browser. Edit the minutes, swap activities or change their order.');
+        if (persist()) announce('Practice loaded and saved on this device. Edit the minutes, swap activities or change their order.');
         const area = $('#session-area');
         area.tabIndex = -1;
         area.focus({preventScroll:true});
@@ -134,7 +134,8 @@ if (page === 'planner') {
     const settings = { players:Number(data.get('players')), duration:Number(data.get('duration') === 'custom' ? data.get('custom') : data.get('duration')), goal:data.get('goal'), level:data.get('level'), focus:data.get('focus'), facilities:['court',...(data.has('wall')?['wall']:[])], equipment:['rackets','balls'], activityCount:data.has('activityCount') ? Number(data.get('activityCount')) : defaults.activityCount };
     try {
       const next = generate(settings);
-      if (session?.blocks.length && !confirm('Generate a new plan? This replaces the current activities and any edits.')) return;
+      const saved = load(storage);
+      if ((session?.blocks.length || saved.session || saved.invalid || saved.unavailable) && !confirm('Generate a new plan? This replaces the current activities and any edits.')) return;
       session = next;
       track('plan_generated',{tool_id:'practice_planner'});
       courtsideIndex = null;
@@ -155,6 +156,12 @@ function renderBlock(block,index,active=false) {
 function renderPlan() {
   if (session?.blocks.length && browserPlan?.isPublic()) browserPlan.warm(session);
   if (page !== 'planner') return;
+  const continuation = $('.continue-practice');
+  if (continuation) {
+    continuation.hidden = !session?.blocks.length;
+    if (!continuation.hidden) $('[data-saved-summary]').textContent =
+      `${session.settings.players} player${session.settings.players===1?'':'s'} · ${total(session)} min · ${activityLabel(session.blocks.length)}`;
+  }
   const active = courtsideIndex !== null;
   document.body.classList.toggle('courtside',active);
   $('#session-area').querySelector('.courtside-header')?.remove();
@@ -193,10 +200,10 @@ document.addEventListener('click',async event => {
   if (page !== 'planner') return;
   const button = event.target.closest('button'); if (!button) return;
   if (button.hasAttribute('data-clear')) {
-    if (!confirm('Clear the saved practice session from this browser?')) return;
+    if (!confirm('Clear the saved practice session from this device?')) return;
     let cleared = false;
     try { localStorage.removeItem(SESSION_KEY); cleared = localStorage.getItem(SESSION_KEY)===null; } catch { /* Report the persistence failure. */ }
-    session = null; courtsideIndex = null; renderPlan(); announce(cleared?'Saved session cleared.':'Session cleared for this visit. Browser storage could not be cleared; a previous saved session may return after reloading.'); return;
+    session = null; courtsideIndex = null; renderPlan(); announce(cleared?'Saved session cleared.':'Session cleared for this visit. Local storage could not be cleared; a previous saved session may return after reloading.'); return;
   }
   if (!session?.blocks.length) return;
   if (button.hasAttribute('data-start')) { courtsideIndex = 0; renderPlan(); $('[data-exit]').focus(); return; }
@@ -254,5 +261,5 @@ window.addEventListener('storage',event => {
 // Reviewed local videos only; native controls, no autoplay, no remote embeds.
 hydrateVideos();
 if (loaded.invalid) announce('The saved session was invalid or from an unsupported version. Start a new plan; the website remains usable.');
-if (loaded.unavailable) announce('Browser storage is unavailable. You can use the planner for this visit; copy or print before leaving.');
+if (loaded.unavailable) announce('Local storage is unavailable. You can use the planner for this visit; copy or print before leaving.');
 mountAds();
