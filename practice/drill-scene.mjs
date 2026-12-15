@@ -134,6 +134,7 @@ function guides(svg, drill) {
   }
   for (const [start, end, heading, teams, order] of drill.rounds) {
     const group = layer(start, end);
+    add(group, 'rect', { width: 440, height: 490, fill: navy, class: 'roster' });
     add(group, 'rect', {
       x: 48,
       y: 210,
@@ -270,7 +271,7 @@ export async function makeScene(svg, drill, signal) {
               : 'New feeder';
       if (dt < 0.9) ring(1, p, 12 + dt * 26, 1 - dt);
     } else if (dt < 0) {
-      name = type === 'serve' ? 'Toss' : type === 'feed' ? 'Feed' : 'Drop-feed';
+      name = dt < -1.201 ? 'Plan' : type === 'serve' ? 'Toss' : type === 'feed' ? 'Feed' : 'Drop-feed';
       if (type === 'drop' && dt > -0.54) ring(1, p, (dt + 0.54) * 50, -dt / 0.54);
     } else if (dt < 0.22) name = volley ? 'Volley' : 'Contact';
     else if (next?.[1] && next[0] - t < 0.39) name = next[1] + ' to hit';

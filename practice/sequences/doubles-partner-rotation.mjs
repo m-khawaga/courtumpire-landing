@@ -64,9 +64,9 @@ export default define({
     [23.6, '', 92, 479, 'Second bounce'],
   ],
   rounds: [
-    [28, 32, 'AFTER SIX POINTS', 'A + C   vs   B + D', 'D serves next · D → A → C'],
-    [32, 36.5, 'AFTER TWELVE POINTS', 'A + D   vs   B + C', 'B serves next · B → D → A'],
-    [36.5, 41.1, 'NEXT SIX • SAME CYCLE', 'A + B   vs   C + D', 'C serves next · C → B → D'],
+    [28, 32, 'AFTER SIX POINTS', 'A + C   vs   B + D', 'D serves next · D → A → C', 'ACBD'],
+    [32, 36.5, 'AFTER TWELVE POINTS', 'A + D   vs   B + C', 'B serves next · B → D → A', 'ADBC'],
+    [36.5, 41.1, 'NEXT SIX • SAME CYCLE', 'A + B   vs   C + D', 'C serves next · C → B → D', 'ABCD'],
   ],
   summary: 'Six points per partnership. Serve twice each and carry the serving order forward.',
   note: 'Round changes are shown on a pairing board over the original ends. The later turns continue A → C → B → D, including C on returning to AB/CD.',

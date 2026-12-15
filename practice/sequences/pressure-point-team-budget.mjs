@@ -64,10 +64,8 @@ export default define({
     [30.1, '', 362, 102, 'Second bounce'],
   ],
   rounds: [
-    [0, 1.9, 'BEFORE POINT ONE', 'AB  0 – 0  CD', 'Bonus left     AB 1   ·   CD 1'],
-    [1.9, 3.8, 'AB CALL BONUS', 'Serve wide', 'Bonus left     AB 0   ·   CD 1'],
-    [34, 38, 'AFTER EIGHT POINTS', 'A + C   vs   B + D', 'One new bonus per pair'],
-    [38, 42.1, 'NEXT ROUND • A SERVES', 'AC  0 – 0  BD', 'Two each   A → C → B → D'],
+    [34, 38, 'AFTER EIGHT POINTS', 'A + C   vs   B + D', 'One new bonus per pair', 'ACBD'],
+    [38, 42.1, 'NEXT ROUND • A SERVES', 'AC  0 – 0  BD', 'Two each   A → C → B → D', 'ACBD'],
   ],
   summary: 'Spend one bonus per team before a point. Only the calling team can win two.',
   note: 'AB win their called point. CD spend theirs on the next point and lose, so AB earn just one. The final board skips to the next eight-point round.',

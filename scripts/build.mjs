@@ -180,7 +180,7 @@ function drillDemo(a) {
  <div class="drill-chapters" role="group" aria-label="Jump to a step">${chapters.map(([, label], i) => `<button type="button">0${i + 1} ${label}</button>`).join('')}</div>
  <small>Yellow badge = hitter · Ring = bounce${drill.footwork ? ' · Dashes = reset' : ''}</small>`;
   return `<div class="drill-demo">
-    <div class="drill-options"><button class="text-link" type="button" hidden>Show simple diagram</button><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf">Download drill PDF</a></div>
+    <div class="drill-options"><button class="text-link" type="button" hidden>Show simple diagram</button><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf?v=quick3">Download drill PDF</a></div>
     ${preview(a.id,true)}<div class="drill-player">${shell}</div>${court(a)}
     <div class="drill-status" role="status"></div>
   </div>`;
