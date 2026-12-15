@@ -1,0 +1,195 @@
+import { clip, mix, shotAt, pos, player } from './drill-motion.mjs';
+const lime = '#f0ff47',
+  navy = '#10254a',
+  white = '#fff';
+const court = `<defs>
+<linearGradient id="drill-turf" x2="0" y2="1"><stop stop-color="#087b75"/><stop offset="1" stop-color="#078982"/></linearGradient>
+<pattern id="drill-grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="#b1d0d5" stroke-width=".8"/></pattern>
+<pattern id="drill-hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" fill="none" stroke="#94ffe9" stroke-width="1"/></pattern>
+</defs>
+<rect width="440" height="518" fill="#10254a"/>
+<path d="M68 96H372L411 462H29Z" fill="url(#drill-turf)"/>
+<path d="M68 96H106L77 462H29ZM334 96H372L411 462H363Z" fill="#004e50" opacity=".36"/>
+<path d="M68 96H372L411 462H29ZM106 96L77 462M334 96L363 462M99.3 181H340.7M83.7 377H356.3M220 181V377M220 96v5M220 462v-6" stroke="#e9fff7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M36 280Q220 286 404 280" stroke="#002535" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".32"/>
+<path d="M36 251Q220 258 404 251V279H36Z" fill="#102843" opacity=".8"/>
+<path d="M36 251Q220 258 404 251V279H36Z" fill="url(#drill-grid)"/>
+<path d="M36 251Q220 258 404 251" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M36 249v32M404 249v32" stroke="#8eb0bf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+<path d="M36 279H404" stroke="#102135" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+`;
+const anchors = [
+  [269, 506, 0.196],
+  [727 - 512, 505, 0.196],
+  [1232 - 1024, 503, 0.19],
+  [264, 489, 0.16],
+  [759 - 512, 490, 0.16],
+  [1245 - 1024, 490, 0.16],
+  [245, 499, 0.185],
+  [741 - 512, 500, 0.16],
+  [1235 - 1024, 501, 0.16],
+  [235, 470, 0.18],
+  [752 - 512, 471, 0.163],
+  [1215 - 1024, 470, 0.18],
+];
+anchors.push(
+  [275, 486, 0.16],
+  [268, 486, 0.159],
+  [247, 486, 0.16],
+  [234, 478, 0.164],
+  [260, 477, 0.15],
+  [264, 480, 0.15],
+);
+
+// Construct the layers once. Reuse two pose slots per player for short crossfades.
+function attrs(node, values) {
+  for (const [key, value] of Object.entries(values)) {
+    if (node.getAttribute(key) !== String(value)) node.setAttribute(key, value);
+  }
+  return node;
+}
+function add(parent, tag, values = {}) {
+  const child = document.createElementNS(parent.namespaceURI, tag);
+  parent.append(child);
+  return attrs(child, values);
+}
+const translate = (x, y) => 'translate(' + x + ' ' + y + ')';
+function sprite(slot, id, opacity) {
+  if (!opacity) {
+    attrs(slot, { opacity: 0 });
+    return;
+  }
+  const [cx, cy, z] = anchors[id],
+    scale = z * 1.17;
+  attrs(slot, {
+    href: '#drill-p' + id,
+    opacity,
+    transform: translate(-cx * scale, -cy * scale) + ' scale(' + scale + ')',
+  });
+}
+function makePlayer(parent, letter) {
+  const group = add(parent, 'g'),
+    shadow = add(group, 'ellipse', { rx: 28, ry: 4, fill: '#00142a', opacity: 0.42 });
+  const body = add(group, 'g'),
+    old = add(body, 'use'),
+    current = add(body, 'use');
+  const badge = add(group, 'g'),
+    disc = add(badge, 'circle', { r: 13.2, stroke: navy, 'stroke-width': 1.7 });
+  add(badge, 'text', { y: 5.4, 'text-anchor': 'middle', 'font-size': 15, fill: navy }).textContent = letter;
+  return (state, [x, y, side], active) => {
+    attrs(shadow, { cx: x, cy: y });
+    attrs(body, {
+      transform: translate(x, y - state.lift) + ' rotate(' + state.tilt + ') scale(1 ' + state.stretch + ')',
+    });
+    sprite(old, state.previous, 1 - state.alpha);
+    sprite(current, state.pose, state.alpha);
+    attrs(badge, { transform: translate(x + side * 49, y - 48) });
+    attrs(disc, { fill: active ? lime : white });
+  };
+}
+export async function makeScene(svg, drill) {
+  const { shots } = drill;
+  svg.innerHTML = court;
+  const defs = svg.querySelector('defs');
+  await Promise.all(
+    drill.art.map(async (id) => {
+      const image = add(defs, 'image', {
+        id: 'drill-p' + id,
+        width: 512,
+        height: 512,
+        href: '/assets/drills/poses/p' + id + '.png',
+      });
+      await image.decode();
+    }),
+  );
+  const box = add(svg, 'g');
+  for (const [fill, opacity] of [
+    ['#95ffe2', 0.19],
+    ['url(#drill-hatch)', 0.55],
+  ])
+    add(box, 'rect', { y: 185, width: 103, height: 59, rx: 6, fill, opacity });
+  const steps = add(svg, 'path', {
+    d: 'M228 489H151m10 -7l-10 7 10 7M132 367H296m-10 -7l10 7 -10 7M105 115V201m-6 -9l6 9 6 -9M356 213V117m-6 9l6 -9 6 9',
+    stroke: white,
+    'stroke-width': 2.4,
+    'stroke-dasharray': '6 4',
+    fill: 'none',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+  });
+  const rings = [0, 1].map(() => add(svg, 'ellipse', { stroke: lime, 'stroke-width': 2.5, fill: 'none' }));
+  function ring(index, p, r, opacity) {
+    attrs(rings[index], { cx: p.x, cy: p.y, rx: r, ry: r * 0.49, opacity });
+  }
+  const players = Object.keys(drill.roles)
+    .reverse()
+    .map((letter) => [letter, makePlayer(svg, letter)]);
+  const trail = Array.from({ length: 12 }, (_, i) =>
+    add(svg, 'circle', { r: 5 - 0.25 * (12 - i), fill: lime }),
+  );
+  const ball = add(svg, 'g'),
+    shadow = add(ball, 'ellipse', { rx: 7, ry: 3.8, fill: '#001d2f', opacity: 0.58 });
+  const face = add(ball, 'g');
+  add(face, 'circle', { r: 8.5, fill: lime, stroke: '#243d1d', 'stroke-width': 1.6 });
+  add(face, 'path', {
+    d: 'M-6 -1q6 -1 7 -6',
+    fill: 'none',
+    stroke: white,
+    'stroke-linecap': 'round',
+    'stroke-width': 1.8,
+  });
+  const label = add(svg, 'g', { 'font-size': 12, 'letter-spacing': 1 });
+  const status = add(label, 'text', { x: 17, y: 506, fill: '#caf3e9', 'text-anchor': 'start' });
+  const score = add(label, 'text', { x: 423, y: 506, fill: lime, 'text-anchor': 'end' });
+  return (t) => {
+    const i = shotAt(shots, t),
+      [start, who, , k, type] = shots[i],
+      next = shots[i + 1],
+      p = pos(shots, i, t),
+      dt = t - start;
+    let name = 'In flight';
+    attrs(steps, { display: drill.footwork?.(t) ? 'inline' : 'none' });
+    attrs(box, { display: type === 'serve' ? 'inline' : 'none' });
+    if (type === 'serve') attrs(box, { transform: translate(drill.serviceBox(t), 0) });
+    for (const node of rings) attrs(node, { opacity: 0 });
+    // Wait until the volley contact has cleared to mark the next landing.
+    const volley = shots[i - 1]?.[3] === 0;
+    if (k && next && !(volley && dt < 0.22)) {
+      const bounce = mix(start, next[0], k),
+        land = pos(shots, i, bounce),
+        w = clip((t - bounce) / 0.45);
+      ring(0, land, 19, 0.62 * (1 - w));
+      if (w > 0 && w < 1) {
+        ring(1, land, 9 + w * 28, 1 - w);
+        name = 'Bounce';
+      }
+    }
+    if (!who) {
+      name = dt < 1 ? 'Second bounce' : drill.footwork ? 'Switch positions' : 'New feeder';
+      if (dt < 0.9) ring(1, p, 12 + dt * 26, 1 - dt);
+    } else if (dt < 0) {
+      name = type === 'serve' ? 'Toss' : 'Drop-feed';
+      if (type === 'drop' && dt > -0.54) ring(1, p, (dt + 0.54) * 50, -dt / 0.54);
+    } else if (dt < 0.22) name = volley ? 'Volley' : 'Contact';
+    else if (next?.[1] && next[0] - t < 0.39) name = next[1] + ' to hit';
+    const active = who && next?.[1] && t > next[0] - 0.36 ? next[1] : who;
+    const positions = drill.positions(t);
+    for (const [letter, draw] of players) draw(player(drill, t, letter), positions[letter], letter === active);
+    trail.forEach((node, index) => {
+      const j = 12 - index,
+        back = t - j * 0.013;
+      if (!who || back < start) {
+        attrs(node, { opacity: 0 });
+        return;
+      }
+      const old = pos(shots, i, back);
+      attrs(node, { cx: old.x, cy: old.y - old.h, opacity: 0.83 - 0.06 * j });
+    });
+    attrs(ball, { display: who || dt < 0.9 ? 'inline' : 'none' });
+    attrs(shadow, { cx: p.x, cy: p.y });
+    attrs(face, { transform: translate(p.x, p.y - p.h) });
+    if (status.textContent !== name.toUpperCase()) status.textContent = name.toUpperCase();
+    const result = drill.score(t, i);
+    if (score.textContent !== result) score.textContent = result;
+  };
+}

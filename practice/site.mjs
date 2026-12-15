@@ -18,3 +18,15 @@ if(['planner','library','activity','players'].includes(kind)){await import('./ap
 if(['scoreboard','helper','result','quiz','rotation','checklist','kit','rules','score-sheet'].includes(kind) && !(kind==='scoreboard' && document.documentElement.dataset.cuApp==='1'))await import('../tools/app.mjs');
 
 if(kind==='contact')(await import('../tools/contact.mjs')).initContact();
+
+function publicView() {
+  const {cuApp,cuNativePdf}=document.documentElement.dataset;
+  return !new URLSearchParams(location.search).getAll('cu-app').includes('1')
+    && !cuApp && !cuNativePdf && !window.courtUmpirePresentation;
+}
+const drillGrid=document.querySelector('#complete-instructions .detail-grid[data-drill]');
+if(drillGrid && publicView()) {
+  import('./drill-launcher.mjs').then(({offerDrill})=>offerDrill(drillGrid,publicView)).catch(()=>{
+    // This optional enhancement must never prevent the original instructions from working.
+  });
+}
