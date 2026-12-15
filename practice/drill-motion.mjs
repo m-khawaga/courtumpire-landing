@@ -6,7 +6,7 @@ export function shotAt(list, t) {
   let i = list.findLastIndex((e) => e[0] <= t);
   if (i === -1) i = 0;
   // Compare in milliseconds so 16.4 s lands exactly on the second toss.
-  if (!list[i][1] && Math.round(t * 1000) >= list[i + 1][0] * 1000 - 1200) i++;
+  if (!list[i][1] && list[i + 1] && Math.round(t * 1000) >= list[i + 1][0] * 1000 - 1200) i++;
   return i;
 }
 export function pos(list, i, t) {
@@ -15,6 +15,7 @@ export function pos(list, i, t) {
   if (!who) return { x: a[0], y: a[1], h: 0 };
   if (t < start && type) {
     const u = clip(1 + (t - start) / 1.2);
+    if (type === 'feed') return { x: a[0] + 14 * (1 - u), y: a[1], h: 36 + (a[2] - 36) * u };
     if (type === 'serve') return { x: a[0] - 35 * (1 - u), y: a[1], h: 85 + 104 * u - 87 * u * u };
     return {
       x: a[0] + (who === 'A' ? -23 : 19) * (1 - u),
@@ -27,12 +28,13 @@ export function pos(list, i, t) {
     f = clip((t - start) / (next[0] - start)),
     v = k ? f + 0.085 * f * (1 - f) : f;
   let h = mix(a[2], b[2], f) + 14 * Math.sin(pi * f);
-  if (k) {
+  if (k === 1) h = a[2] * (1 - f) + 4 * (list[i][5] || 42) * f * (1 - f);
+  else if (k) {
     let u = f / k,
       w = (f - k) / (1 - k);
     h =
       f < k
-        ? a[2] * (1 - u) + 4 * (type === 'serve' ? 15 : 39) * u * (1 - u)
+        ? a[2] * (1 - u) + 4 * (list[i][5] || (type === 'serve' ? 15 : 39)) * u * (1 - u)
         : b[2]
           ? b[2] * (2 * w - w * w)
           : 31 * 4 * w * (1 - w);
@@ -45,7 +47,7 @@ export const lerp = (t, keys) => {
   if (i === keys.length - 1) return keys[i][1];
   return mix(keys[i][1], keys[i + 1][1], ease((t - keys[i][0]) / (keys[i + 1][0] - keys[i][0])));
 };
-export function player({ roles, shots }, t, l) {
+export function player({ roles, shots, mirror, splits }, t, l) {
   const near = roles[l] === 'near',
     blue = roles[l] === 'far',
     pink = roles[l] === 'receiver';
@@ -61,9 +63,10 @@ export function player({ roles, shots }, t, l) {
   if (evt) {
     const [when, , , k, kind] = evt;
     u = t - when;
-    const hit = near ? 1 : blue ? 4 : pink ? (k ? 13 : 12) : 11;
+    const ground = mirror === undefined ? k : shots[shots.indexOf(evt) - 1]?.[3] !== 0;
+    const hit = near ? 1 : blue ? 4 : pink ? (ground ? 13 : 12) : 11;
     const prep = near ? 15 : blue ? 16 : r,
-      follow = near ? 8 : blue ? 5 : pink && k ? 14 : r;
+      follow = near ? 8 : blue ? 5 : pink && ground ? 14 : r;
     if (kind === 'serve')
       poses = [
         [-1.3, 7],
@@ -71,7 +74,7 @@ export function player({ roles, shots }, t, l) {
         [0.14, 8],
         [0.62, 0],
       ];
-    else if (!k)
+    else if (!ground)
       poses = [
         [-1, r],
         [-0.24, hit],
@@ -79,7 +82,7 @@ export function player({ roles, shots }, t, l) {
       ];
     else
       poses = [
-        [-1.3, kind ? (near ? 6 : 17) : r],
+        [-1.3, kind && (near || blue) ? (near ? 6 : 17) : r],
         [-0.48, prep],
         [-0.17, hit],
         [0.14, follow],
@@ -113,5 +116,16 @@ export function player({ roles, shots }, t, l) {
   const keys = poses.filter(([time]) => time <= u + 0.065),
     idx = Math.max(0, keys.length - 1);
   const alpha = idx ? ease((u - poses[idx][0] + 0.065) / 0.13) : 1;
-  return { tilt, stretch, lift, pose: poses[idx][1], previous: poses[idx - 1]?.[1], alpha };
+  for (const [at, letters] of splits || []) {
+    if (letters.includes(l) && Math.abs(t - at) < 0.28) lift += 5 * Math.cos(((t - at) * pi) / 0.56);
+  }
+  return {
+    flip: mirror?.includes(l) ? -1 : 1,
+    tilt,
+    stretch,
+    lift,
+    pose: poses[idx][1],
+    previous: poses[idx - 1]?.[1],
+    alpha,
+  };
 }

@@ -1,9 +1,9 @@
-import { illustrations, openingPath } from './illustrations.mjs';
+import { illustrations, openingPath } from './illustrations.mjs?v=quick3';
 import { getClubLogo } from '../tools/club-logo.mjs';
 import { brand } from '../tools/brand.mjs';
 import { byId } from './catalogue.mjs';
 import { activityLabel, total } from './core.mjs';
-import { court, escape as e } from './render.mjs?v=preview1';
+import { court, escape as e } from './render.mjs?v=quick3';
 
 // The first approved coaching panel of each handout. Never load the animation player to print.
 const images = new Map();

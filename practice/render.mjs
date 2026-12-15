@@ -1,4 +1,4 @@
-import { illustrations, preview } from './illustrations.mjs?v=inline1';
+import { illustrations, preview } from './illustrations.mjs?v=quick3';
 import { sources } from './catalogue.mjs';
 import { escape } from './html.mjs';
 export { escape } from './html.mjs';

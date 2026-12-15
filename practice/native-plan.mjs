@@ -1,6 +1,6 @@
 import { byId } from './catalogue.mjs';
 import { activityLabel, total } from './core.mjs';
-import { illustrations, openingPath } from './illustrations.mjs';
+import { illustrations, openingPath } from './illustrations.mjs?v=quick3';
 
 const navy = '#112952',
   teal = '#00766e',

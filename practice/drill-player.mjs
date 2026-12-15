@@ -1,8 +1,8 @@
-import { drills } from './drill-sequences.mjs';
-import { makeScene } from './drill-scene.mjs';
+import { loadDrill } from './drill-loader.mjs?v=quick3';
+import { makeScene } from './drill-scene.mjs?v=quick3';
 
 export async function prepare(root, id, signal) {
-  const drill = drills[id],
+  const drill = await loadDrill(id),
     { chapters, lessons, duration } = drill;
   const svg = root.querySelector('svg'),
     render = await makeScene(svg, drill, signal);
