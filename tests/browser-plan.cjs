@@ -47,6 +47,11 @@ const server = require('../scripts/preview.cjs');
       const sheets = page.locator('#print-report.browser-plan .report-activity');
       assert.equal(await sheets.count(), session.blocks.length);
       assert.equal(await sheets.locator('video,button,canvas').count(), 0);
+      // In print media the editable plan is hidden. Every arrow must resolve
+      // to its own printed SVG, even when versioned modules have separate counters.
+      assert(await sheets.locator('svg marker').evaluateAll(markers =>
+        markers.every(marker => document.getElementById(marker.id) === marker)
+      ), name + ' print arrows reference hidden session markers');
       for (const [i, b] of session.blocks.entries()) {
         const sheet = sheets.nth(i),
           a = byId.get(b.id),

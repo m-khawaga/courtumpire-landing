@@ -2,7 +2,7 @@ import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs';
 import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs';
-import { card, court, instructions, escape } from './render.mjs?v=inline1';
+import { card, court, instructions, escape } from './render.mjs?v=inline2';
 import { hydrateVideos } from './video.mjs';
 import { printReport } from './print-plan.mjs';
 import { adMode } from './ads-config.mjs';

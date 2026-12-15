@@ -140,7 +140,7 @@ function page(route, title, description, body, kind) {
   // Keep the new poster, layout and player together for returning visitors.
   const hasRally = body.includes('class="drill-still"');
   const output = hasRally ? html.replace('/practice/practice.css"', '/practice/practice.css?v=inline1"')
-    .replace('/practice/site.mjs"', '/practice/site.mjs?v=inline1"')
+    .replace('/practice/site.mjs"', '/practice/site.mjs?v=inline2"')
     .replace('</head>', '<script type="module" src="/practice/inline-drills.mjs"></script></head>') : html;
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=inline1">':'')+'</head>'));
 }
