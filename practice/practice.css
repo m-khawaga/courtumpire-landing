@@ -327,3 +327,19 @@ html[data-cu-app] :is(.ready-plans,.preset-card,#session-area,#planner-form,#bui
   .plan-formats strong {font-size:.92rem}
   .plan-formats span {font-size:.75rem}
 }
+
+/* Exactly one court per card. The untouched schematic remains printable. */
+cu-rally {display:block;position:relative;width:100%;aspect-ratio:440/518}
+.thumbnail cu-rally {height:100%;aspect-ratio:auto}
+cu-rally .drill-still {height:100%;object-fit:contain}
+@media screen {
+  cu-rally:not(.unavailable) ~ :is(svg,figcaption), cu-rally.unavailable {display:none}
+}
+@media print {cu-rally {display:none!important}}
+.preset-card li cu-rally {max-width:210px;margin:0 auto 12px}
+.preset-card li cu-rally img {float:none;width:100%;margin:0}
+.inline-steps summary {font-weight:bold;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.inline-steps .written-instructions {padding-block:12px;font-size:.94rem}
+.inline-steps .variations {grid-template-columns:1fr}
+.activity-card:has(.inline-steps[open]) {align-self:start}
+.activity-grid:has(.inline-steps[open]) {align-items:start}
