@@ -16,10 +16,24 @@ let courtsideIndex = null;
 let printDetails = [], previousCourtside = null;
 const page = document.body.dataset.page;
 // Only the regular website opts in. Native PDF preparation below always uses printReport.
-let browserPlan;
-export function enableBrowserPlan(plan, isPublic) {
-  browserPlan = { ...plan, isPublic };
-  if (session?.blocks.length && isPublic()) plan.warm(session);
+let browserPlan, browserReady;
+export function enableBrowserPlan(module, isPublic) {
+  browserReady = module.then(plan => {
+    browserPlan = { ...plan, isPublic };
+    if (session?.blocks.length && isPublic()) plan.warm(session);
+  }).catch(()=>{}); // The original report works without the optional layout.
+}
+async function printWhenReady(button) {
+  button.disabled = true;
+  let timer;
+  try {
+    const ready = browserReady?.then(()=>browserPlan?.isPublic() && browserPlan.readyForPrint(session));
+    if (ready) await Promise.race([ready, new Promise(resolve=>{timer=setTimeout(resolve,2200)})]).catch(()=>{});
+    if (button.isConnected && document.documentElement.dataset.cuNativePdf !== '1') window.print();
+  } finally {
+    clearTimeout(timer);
+    button.disabled = false;
+  }
 }
 function notice(message, actions = []) {
   const node = $('#planner-notice') || $('#library-notice');
@@ -211,13 +225,19 @@ document.addEventListener('click',async event => {
   if (button.hasAttribute('data-next')) { courtsideIndex++; renderPlan(); $('[data-next]').focus(); return; }
   if (button.hasAttribute('data-previous')) { courtsideIndex--; renderPlan(); $('[data-previous]').focus(); return; }
   if (button.hasAttribute('data-print')) {
-    if (document.documentElement.dataset.cuNativePdf !== '1') { window.print(); return; }
+    if (document.documentElement.dataset.cuNativePdf !== '1') { await printWhenReady(button); return; }
     try {
       const prepared = document.createElement('template');
       prepared.innerHTML = printReport(session);
       const report = prepared.content.firstElementChild;
       document.body.append(report);
-      try { await saveEmbeddedPdf(report); } finally { report.remove(); }
+      try {
+        const captured = { ...session, blocks: session.blocks.map(block => ({ ...block })) };
+        await saveEmbeddedPdf(report, { preparePractice: async imageData => {
+          const {practiceDefinition} = await import('./native-plan.mjs');
+          return practiceDefinition(captured,report,imageData);
+        }});
+      } finally { report.remove(); }
     } catch { announce('Could not prepare the practice plan PDF. Try again.'); }
     return;
   }

@@ -19,9 +19,7 @@ if(['planner','library','activity','players'].includes(kind)){
   document.body.dataset.practiceReady='true';
   const publicPlanner = () => publicView() && !document.documentElement.dataset.cuNativePng;
   if (kind === 'planner' && publicPlanner()) {
-    import('./browser-plan.mjs').then(plan => app.enableBrowserPlan(plan, publicPlanner)).catch(() => {
-      // The original printable report remains available if the optional layout fails to load.
-    });
+    app.enableBrowserPlan(import('./browser-plan.mjs'), publicPlanner);
   }
 }
 if(['scoreboard','helper','result','quiz','rotation','checklist','kit','rules','score-sheet'].includes(kind) && !(kind==='scoreboard' && document.documentElement.dataset.cuApp==='1'))await import('../tools/app.mjs');

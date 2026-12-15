@@ -1,3 +1,4 @@
+import { illustrations, openingPath } from './illustrations.mjs';
 import { getClubLogo } from '../tools/club-logo.mjs';
 import { brand } from '../tools/brand.mjs';
 import { byId } from './catalogue.mjs';
@@ -5,17 +6,17 @@ import { activityLabel, total } from './core.mjs';
 import { court, escape as e } from './render.mjs';
 
 // The first approved coaching panel of each handout. Never load the animation player to print.
-const openings = new Map([
-  ['crosscourt-rally', 'A feeds diagonally to B'],
-  ['doubles-serve-return', 'A serves to C in the diagonal box'],
-]);
 const images = new Map();
 const style = document.createElement('link');
 style.rel = 'stylesheet';
 style.href = new URL('./browser-plan.css', import.meta.url).href;
 let layoutReady = false;
-style.addEventListener('load', () => {
-  layoutReady = true;
+const styled = new Promise((resolve) => {
+  style.onload = () => {
+    layoutReady = true;
+    resolve();
+  };
+  style.onerror = resolve;
 });
 document.head.append(style);
 
@@ -23,17 +24,23 @@ document.head.append(style);
 // is unavailable or still downloading, and the original report if CSS isn't ready.
 export function warm(session) {
   for (const { id } of session.blocks) {
-    if (!openings.has(id) || images.has(id)) continue;
+    if (!illustrations.has(id) || images.has(id)) continue;
     const image = new Image();
-    image.src = `/assets/practice-plans/${id}-opening.png`;
+    image.src = openingPath(id);
     images.set(id, image);
   }
+}
+
+export async function readyForPrint(session) {
+  warm(session);
+  const pending = session.blocks.map(({ id }) => images.get(id)).filter(Boolean);
+  await Promise.all([styled, ...pending.map((image) => image.decode().catch(() => {}))]);
 }
 
 function diagram(a) {
   const panel = images.get(a.id);
   if (!panel?.naturalWidth) return court(a);
-  return `<figure class="court-figure"><img src="${panel.src}" alt="${openings.get(a.id)}">
+  return `<figure class="court-figure"><img src="${panel.src}" alt="${illustrations.get(a.id)}">
     <figcaption>Arrow = ball path · Ring = bounce</figcaption></figure>`;
 }
 
