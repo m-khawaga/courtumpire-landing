@@ -8,6 +8,27 @@ export const illustrations = new Map([
   ['team-consistency', 'A and B face C and D at the baselines, with A feeding gently to C.'],
   ['net-baseline-teams', 'C feeds from the far baseline to A, with A and B just inside their service line.'],
   ['doubles-partner-rotation', 'A serves with B at net against C receiving and D at net in round one.'],
+  [
+    'approach-and-first-volley',
+    'B prepares a short feed to A with the first-volley target in the far central backcourt.',
+  ],
+  ['serve-plus-one-decision', 'A serves diagonally to B, with the opposite far half marked for A’s next shot.'],
+  [
+    'paired-approach-transition',
+    'C prepares a short feed to A while B covers the other near half and D defends deep.',
+  ],
+  [
+    'doubles-lob-switch-point',
+    'C prepares to lob over A at near-left net while B covers from the right baseline.',
+  ],
+  [
+    'middle-then-wide-doubles',
+    'Both pairs cover the baselines with narrow deep targets on either side of the centre line.',
+  ],
+  [
+    'pressure-point-team-budget',
+    'A and B plan a bonus point before A serves from deuce to C with D covering the net.',
+  ],
 ]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';
