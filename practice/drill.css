@@ -1,0 +1,135 @@
+.drill-demo {
+  min-width: 0;
+  width: 100%;
+  max-width: 380px;
+  margin-inline: auto;
+  scroll-margin-top: calc(var(--drill-header, 0px) + 8px);
+}
+.drill-options,
+.drill-track,
+.drill-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drill-options {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.drill-options .button,
+.drill-options .text-link {
+  font-size: 0.92rem;
+  padding: 10px 6px;
+  min-height: 44px;
+}
+.drill-options .button {
+  padding-inline: 14px;
+}
+.drill-demo :focus-visible {
+  outline: 3px solid #ffad57;
+  outline-offset: 3px;
+}
+.drill-status:not(:empty) {
+  margin-bottom: 12px;
+}
+.drill-player {
+  display: none;
+}
+@media screen {
+  .show-player > .court-figure {
+    display: none;
+  }
+  .show-player > .drill-player {
+    display: block;
+  }
+}
+.drill-player svg {
+  display: block;
+  width: 100%;
+  max-height: clamp(220px, 100svh - var(--drill-header) - 320px, 49svh);
+  background: #10254a;
+  border-radius: 16px;
+  font:
+    bold 15px 'DejaVu Sans',
+    sans-serif;
+}
+.drill-track {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #c5d3e2;
+}
+.drill-track input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--green);
+  padding: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.drill-player button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid #647c98;
+  border-radius: 10px;
+  color: var(--white);
+  background: var(--navy);
+  font:
+    bold 0.84rem/1.2 Arial,
+    sans-serif;
+  padding: 6px 3px;
+}
+.drill-controls button:first-child {
+  background: var(--green);
+  color: var(--ink);
+  border-color: transparent;
+}
+.drill-player button:hover,
+.drill-player [aria-pressed='true'] {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--navy-light);
+}
+.drill-player [aria-pressed='true'] {
+  box-shadow: inset 0 -3px var(--green);
+}
+.drill-cue {
+  margin: 12px 0 8px;
+  min-height: 9.6em;
+  font-size: 0.94rem;
+  line-height: 1.42;
+  color: #cfdae8;
+}
+.drill-cue strong {
+  display: block;
+  font-size: 1.12rem;
+  color: var(--white);
+  margin: 3px 0;
+}
+.drill-cue small {
+  color: var(--green);
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.drill-chapters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.drill-player > small {
+  color: #b5c1cf;
+}
+@media print {
+  .drill-demo {
+    display: contents;
+  }
+  .drill-options,
+  .drill-player,
+  .drill-status {
+    display: none !important;
+  }
+}

@@ -2,7 +2,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname,'..');
-const mime = { '.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'text/javascript', '.mjs':'text/javascript', '.svg':'image/svg+xml', '.xml':'application/xml', '.json':'application/json', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.vtt':'text/vtt', '.mp4':'video/mp4', '.webm':'video/webm' };
+const mime = { '.pdf':'application/pdf', '.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'text/javascript', '.mjs':'text/javascript', '.svg':'image/svg+xml', '.xml':'application/xml', '.json':'application/json', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.vtt':'text/vtt', '.mp4':'video/mp4', '.webm':'video/webm' };
 const server = http.createServer((req,res) => {
   let url; try { url = new URL(req.url,'http://localhost'); } catch { res.writeHead(400); return res.end(); }
   let pathname; try { pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); }
