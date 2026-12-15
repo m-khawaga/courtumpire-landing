@@ -41,6 +41,47 @@ const original = read('index.html');
 const header = original.match(/<header class="site-header">[\s\S]*?<\/header>/)[0];
 const footer = footerMarkup();
 const routes = [];
+const matchInvites = {
+  'score-sheet': 'Use the sheet for a paper record, or keep score live during a singles match with CourtUmpire for Android.',
+  helper: 'Playing singles? CourtUmpire for Android tracks who serves next as you keep score.',
+  result: 'For your next singles match, keep score from the first point with CourtUmpire for Android.',
+  rotation: 'Once the courts are assigned, use CourtUmpire for Android to score an individual singles match.',
+  planner: 'Playing a singles match after practice? Keep score with CourtUmpire for Android.'
+};
+
+function matchInvite(kind) {
+  const copy = matchInvites[kind];
+  if (!copy) return '';
+  return `<aside class="match-invite" hidden><span>${copy}</span> <a class="text-link" href="${playUrl}" data-play-placement="download_section" target="_blank" rel="noopener noreferrer">Get CourtUmpire on Google Play</a></aside>`;
+}
+
+function fourPlayerChoices() {
+  const choices = [
+    ['team-consistency', 'Build a rally together', 'Aim for eight returns with all four players touching the ball.'],
+    ['doubles-serve-return', 'Practise the first two shots', 'Alternate deuce and ad serves for four points before changing server.'],
+    ['doubles-partner-rotation', 'Try every partnership', 'Change partners after each six-point round.']
+  ];
+  return `<h2>Which practice game fits your group?</h2><ul class="practice-choices">${choices.map(([id, aim, tip]) => {
+    const a = activities.find(item => item.id === id);
+    return `<li><strong>${aim}</strong> · <a class="text-link" href="/tennis-drills/${a.slug}/">${escape(a.title)}</a> (${a.level}, ${a.suggested} min). ${tip}</li>`;
+  }).join('')}</ul>`;
+}
+
+const drillIntroductions = {
+  'crosscourt-rally': {
+    description: 'Try a 12-minute crosscourt tennis drill for two beginners. Count five returns together, alternate feeds and switch diagonals after five rallies.',
+    lead: 'Work together to keep a diagonal rally going. B’s first return counts as shot one. Keep playing past five if you can.'
+  },
+  'doubles-serve-return': {
+    description: 'Practise doubles serves and returns with four players on one court. Play four-point rounds, alternate serving sides and rotate the server.',
+    lead: 'A and B play C and D. A serves to C on deuce, then to D on ad. After the return, play the point freely. The volley exchange is one example.'
+  }
+};
+function drillDescription(a) {
+  const players = a.players.join(' or ') + (a.players.length === 1 && a.players[0] === 1 ? ' player' : ' players');
+  return drillIntroductions[a.id]?.description ?? `${a.description} Illustrated instructions for ${players}, with scoring, rotations and variations.`;
+}
+
 function page(route, title, description, body, kind) {
   if(kind==='planner')body+=`<section class="tool-explanation">
 <h2>How this tennis practice planner works</h2>
@@ -55,8 +96,10 @@ function page(route, title, description, body, kind) {
 <li><strong>19–30 min:</strong> <a href="/tennis-drills/down-the-line-target/">Down-the-line target challenge</a>. Build a straight rally before aiming deep.</li>
 </ol>
 <p>Add the drills from their activity pages to assemble this example, or generate a plan above. Adjust the minutes and order in your session, then choose <strong>Print / Save PDF</strong> (or <strong>Save PDF</strong> in the app) for the illustrated instructions. This sample has yet to be tested on court.</p>
+<p>Four on one court? Choose from <a href="/tennis-drills/4-players/">tennis drills for 4 players</a> to combine a cooperative rally with doubles serve and return.</p>
 <p>This planner builds a practice for a group sharing one court. The <a href="/clubs-coaches/rotation-planner/">social tennis rotation planner</a> assigns players to courts, rounds and rest slots.</p>
 </section>`;
+  body += matchInvite(kind);
   routes.push(route);
   const definition=routeByPath.get(route);
   if(!definition) throw new Error('Register route before generating: '+route);
@@ -93,12 +136,12 @@ page('/practice-planner/','Build your next tennis practice','A free tennis pract
 page('/tennis-drills/','Tennis games and drills for 1–4 players',`Find ${activities.length} illustrated tennis drills and practice games. Filter by players, level, focus and activity type, then add them to your practice plan.`,
   intro('Less searching. More playing.','Tennis games and drills<br><span>for 1–4 players</span>','Find a rally, rotation or challenge that fits the people on your court. Every activity includes a diagram, practical instructions and ways to adjust it.')+
   `<form class="filters" id="library-filters"><label>Search activities<input name="search" type="search" placeholder="Try serve, volley or wall"></label><label>Players<select name="players"><option value="">Any players</option>${[1,2,3,4].map(n=>`<option value="${n}">${n} player${n>1?'s':''}</option>`).join('')}</select></label><label>Activity type<select name="type">${options(['Cooperative drill','Competitive game','Match format'],'Any type')}</select></label><label>Focus<select name="focus">${options(focuses,'Any focus')}</select></label><label>Level<select name="level">${options(['Beginner','Intermediate','Advanced','Mixed'],'Any level')}</select></label></form><div class="filter-bottom"><h2 id="result-count" class="library-results-heading" role="status">${activities.length} activities</h2><button class="secondary" type="button" id="reset-filters" hidden>Clear filters</button></div><div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid" id="results">${activities.map(card).join('')}</div>${appInvite()}`,'library');
-for (const p of playerPages) page(`/tennis-drills/${p.slug}/`,`Tennis games and drills for ${p.count} player${p.count>1?'s':''}`,p.intro,
+for (const p of playerPages) page(`/tennis-drills/${p.slug}/`,`Tennis games and drills for ${p.count} player${p.count>1?'s':''}`,p.count === 4 ? 'Choose tennis drills and practice games for 4 players on one court. Compare cooperative rallies, doubles serve and return, and partner rotations by level and time.' : p.intro,
   intro(`On court with ${p.count}`,`Tennis drills for ${p.count} player${p.count>1?'s':''}<br><span>Make every minute count.</span>`,p.intro)+
-  `<section class="practice-banner" id="player-introduction"><h2>${p.count === 3 ? 'A turn for everyone.' : 'Before your first ball.'}</h2><p>${p.advice}</p><a class="button" href="/practice-planner/?players=${p.count}">Plan a ${p.count}-player session</a></section><h2>Activities for ${p.count === 1 ? 'solo practice' : `${p.count} players`}</h2><div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid">${activities.filter(a=>a.players.includes(p.count)).map(card).join('')}</div>${appInvite()}`,'players');
+  `<section class="practice-banner" id="player-introduction">${p.count === 4 ? fourPlayerChoices() : `<h2>${p.count === 3 ? 'A turn for everyone.' : 'Before your first ball.'}</h2>`}<p>${p.advice}</p><a class="button" href="/practice-planner/?players=${p.count}">Plan a ${p.count}-player session</a></section><h2>Activities for ${p.count === 1 ? 'solo practice' : `${p.count} players`}</h2><div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid">${activities.filter(a=>a.players.includes(p.count)).map(card).join('')}</div>${appInvite()}`,'players');
 const illustratedDrills = new Set(['crosscourt-rally', 'doubles-serve-return']);
-for (const a of activities) page(`/tennis-drills/${a.slug}/`,a.title,`${a.description} Illustrated instructions for ${a.players.join(' or ')} players, with scoring, rotations and variations.`,
-  intro(`${a.players.join(' / ')} player${a.players[0]>1?'s':''} · ${a.level} · ${a.suggested} minutes`,escape(a.title),escape(a.description))+
+for (const a of activities) page(`/tennis-drills/${a.slug}/`,a.title,drillDescription(a),
+  intro(`${a.players.join(' / ')} player${a.players[0]>1?'s':''} · ${a.level} · ${a.suggested} minutes`,escape(a.title),escape(drillIntroductions[a.id]?.lead ?? a.description))+
   `<p class="tags">${a.type} · ${a.focus.join(' · ')} · Minimum ${a.minimum} minutes${a.facilities.includes('wall')?' · Practice wall required':''}</p><dl class="activity-requirements"><div><dt>Equipment</dt><dd>${a.equipment.map(escape).join(', ')}${!a.equipment.includes('balls')?' (no ball used)':''}</dd></div><div><dt>Space</dt><dd>${a.facilities.includes('wall')?'Permitted practice wall and clear rebound area':'One tennis court with clear run-off space'}</dd></div><div><dt>Suggested block</dt><dd>${a.suggested} minutes; allow at least ${a.minimum}</dd></div></dl><div class="plan-toolbar"><button class="button" data-add="${a.id}" type="button" hidden>Add to my session</button><a class="text-link" href="/practice-planner/">Open practice planner →</a></div><div id="library-notice" class="notice" role="status" tabindex="-1"></div><section id="complete-instructions"><h2>Drill instructions</h2><div class="detail-grid"${illustratedDrills.has(a.id) ? ` data-drill="${a.id}"` : ''}>${court(a)}${instructions(a)}</div>${video(a)}${editorial(a)}</section><section class="related"><h2>Keep the session going.</h2><div class="activity-grid">${activities.filter(b=>b.id!==a.id && b.players.some(n=>a.players.includes(n))).sort((x,y)=>Number(y.focus.some(f=>a.focus.includes(f)))-Number(x.focus.some(f=>a.focus.includes(f)))||x.id.localeCompare(y.id)).slice(0,3).map(card).join('')}</div></section>${appInvite()}`,'activity');
 page('/tools/','Free tennis practice tools','Free tennis practice planner, illustrated drill instructions and printable session plans for one to four players.',
   intro('Your existing link still works','Practice resources<br><span>have a new home.</span>','The planner, drill library and player-count collections now belong together in Practice.')+`<p><a class="button" href="/practice/">Go to Practice</a></p><p class="muted">This older resources URL stays available for bookmarks. Club and coach guidance is in <a href="/clubs-coaches/">Clubs & Coaches</a>.</p>`,'tools');

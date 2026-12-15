@@ -156,3 +156,11 @@ body[data-page="planner"] .planner-layout {margin-top:12px}
 .planner-form > button {width:100%;min-height:48px}
 
 body[data-page="clubs"] .task-card .card-actions > .button {display:inline-flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;min-height:48px;max-width:100%;padding:10px 16px;line-height:1.25;white-space:normal}
+
+.practice-choices { padding-left:1.2em; }
+.practice-choices li { margin-bottom:.65em; color:#c5d3e2; }
+.practice-choices strong { color:var(--white); }
+.match-invite { margin:28px 0 0; padding:18px 0; border-top:1px solid var(--line); color:#c5d3e2; }
+.match-invite .text-link { display:inline-block; padding:10px 0; margin-right:6px; color:var(--green); }
+.courtside .match-invite, [data-cu-app] .match-invite, [data-cu-native-pdf] .match-invite, [data-cu-native-png] .match-invite { display:none !important; }
+@media print { .match-invite { display:none !important; } }

@@ -30,3 +30,5 @@ if(drillGrid && publicView()) {
     // This optional enhancement must never prevent the original instructions from working.
   });
 }
+const matchInvite = document.querySelector('main > .match-invite');
+if (matchInvite && publicView()) matchInvite.hidden = false;
