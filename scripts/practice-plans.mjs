@@ -181,7 +181,7 @@ function card(plan) {
     })
     .join('');
   const gaps = plan.blocks.length - 1;
-  return `<article id="${plan.id}" class="preset-card">
+  return `<article id="${plan.id}" class="preset-card" tabindex="-1">
   <div class="preset-head"><h3><span aria-hidden="true">${plan.players === 2 ? 'Singles' : 'Doubles'}</span><span class="sr-only">${escape(plan.title)}</span></h3><strong>${plan.duration} min</strong></div>
   <p class="plan-facts">${plan.players} players · ${plan.blocks.length} drills · Intermediate</p>
   <p class="plan-objective">${escape(plan.objective)}</p>
@@ -197,6 +197,10 @@ function card(plan) {
 export function readyPlans() {
   return `<section class="ready-plans practice-shortcut" id="ready-made-plans" aria-labelledby="plans-heading">
   <div class="quick-top"><div><p class="eyebrow">Ready-made tennis practice plans</p><h2 id="plans-heading">Quick Practice</h2></div><a class="secondary" href="#build-your-own">Build my own practice ↓</a></div>
+  <div class="plan-formats" role="group" aria-label="Jump to a practice format">
+    <a href="#singles-60"><strong>Singles</strong><span>2 players</span><small>60 &amp; 90 min ↓</small></a>
+    <a href="#doubles-60"><strong>Doubles</strong><span>4 players</span><small>60 &amp; 90 min ↓</small></a>
+  </div>
   <div class="preset-grid">${plans.map(card).join('')}</div>
   <p>Bring a racket each and tennis balls for one court. View drills for timing and level options. Swap activities or add one from the <a href="/tennis-drills/">drill library</a>. Browse <a href="/tennis-drills/2-players/">two-player drills</a> or <a href="/tennis-drills/4-players/">four-player games</a> for alternatives.</p>
  </section>`;

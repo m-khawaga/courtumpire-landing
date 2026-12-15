@@ -20,6 +20,7 @@ function luminance(rgb){const c=rgb.match(/[\d.]+/g).slice(0,3).map(Number).map(
    await page.setViewportSize({width,height:1000});const suffix=width===390?'mobile':'desktop';
    await open('/');check(await page.locator('#practice-resources').count()===1,'single homepage practice section');check(await page.locator('.feature-grid').count()===1,'single app feature grid');
    check(await page.locator('nav').getByText('Play & Score',{exact:true}).count()===1,'implemented score tools available');check(await page.locator('nav').getByText('Shop',{exact:true}).count()===0,'shop hidden');
+   if(width===390)await page.locator('.menu-toggle').click();
    const practice=page.locator('.nav-group').filter({has:page.getByText('Practice',{exact:true})});
    await practice.locator('summary').focus();await page.keyboard.press('Enter');check(await practice.locator('a').first().isVisible(),'hierarchy opens with keyboard');
    await page.keyboard.press('Escape');check(await practice.evaluate(n=>!n.open),'Escape closes menu');
@@ -36,6 +37,7 @@ function luminance(rgb){const c=rgb.match(/[\d.]+/g).slice(0,3).map(Number).map(
    await open('/practice/');
    const actions=await page.locator('.task-card .card-actions').evaluateAll(ns=>ns.map(n=>n.getBoundingClientRect().top));if(width===1440)check(Math.abs(actions[0]-actions[1])<1,'desktop card actions aligned');
    await open('/tennis-drills/');const rows=await page.locator('.activity-card .card-actions').evaluateAll(ns=>ns.slice(0,3).map(n=>n.getBoundingClientRect().top));if(width===1440)check(Math.max(...rows)-Math.min(...rows)<1,'drill actions aligned');
+   if(width===390)await page.locator('.menu-toggle').click();
    await page.locator('.site-header .nav-group').first().locator('summary').click();await shot('navigation-'+suffix);
   }
   const {generate,defaults}=await import('../practice/core.mjs');
