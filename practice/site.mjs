@@ -38,7 +38,21 @@ if(drillGrid) {
   });
 }
 const matchInvite = document.querySelector('main > .match-invite');
-if (matchInvite && publicView()) matchInvite.hidden = false;
+if (matchInvite) {
+  const wide = window.matchMedia?.('(min-width: 681px)');
+  const shot = matchInvite.querySelector('template');
+  const syncInvite = () => {
+    matchInvite.hidden = !publicView();
+    const image = matchInvite.querySelector('img');
+    if (matchInvite.hidden || !wide?.matches) image?.remove();
+    else if (!image && shot) matchInvite.append(shot.content.cloneNode(true));
+  };
+  syncInvite();
+  wide?.addEventListener?.('change', syncInvite);
+  new MutationObserver(syncInvite).observe(document.documentElement, {
+    attributes:true, attributeFilter:['data-cu-app','data-cu-native-pdf','data-cu-native-png']
+  });
+}
 
 // Static cards may also be inserted after filtering or editing a session.
 function fallbackStill(image) {

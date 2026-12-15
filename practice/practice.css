@@ -160,8 +160,20 @@ body[data-page="clubs"] .task-card .card-actions > .button {display:inline-flex;
 .practice-choices { padding-left:1.2em; }
 .practice-choices li { margin-bottom:.65em; color:#c5d3e2; }
 .practice-choices strong { color:var(--white); }
-.match-invite { margin:28px 0 0; padding:18px 0; border-top:1px solid var(--line); color:#c5d3e2; }
-.match-invite .text-link { display:inline-block; padding:10px 0; margin-right:6px; color:var(--green); }
+.match-invite:not([hidden]) {
+  display:flex; align-items:center; justify-content:space-between; gap:24px;
+  padding:clamp(18px,3vw,32px); margin:32px 0; border:1px solid var(--line); border-radius:20px; background:var(--navy);
+}
+.match-invite h2 {margin:0 0 8px; font-size:clamp(1.3rem,2vw,1.8rem); line-height:1.2}
+.match-invite p {margin:0 0 16px; max-width:60ch; color:#c5d3e2}
+.match-invite img {width:min(32%,310px); height:auto; border-radius:14px}
+.match-invite img[width="454"] {max-width:146px;border-radius:50%}
+.match-invite .button {white-space:normal; text-align:center; font-size:.94rem; padding:12px 18px}
+@media(max-width:680px) {
+  .match-invite:not([hidden]) {display:block}
+  .match-invite img {display:none}
+  .match-invite .button {font-size:.88rem;padding:12px}
+}
 .courtside .match-invite, [data-cu-app] .match-invite, [data-cu-native-pdf] .match-invite, [data-cu-native-png] .match-invite { display:none !important; }
 @media print { .match-invite { display:none !important; } }
 

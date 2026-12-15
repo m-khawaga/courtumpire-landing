@@ -2,19 +2,32 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const server = require('../scripts/preview.cjs');
+const placements = [
+  'practice_plan',
+  'score_sheet',
+  'rotation_tool',
+  'tiebreak_tool',
+  'result_card',
+  'drill_end',
+  'practice_hub',
+  'scoreboard_tool',
+];
 const destinations = {
   '/practice-planner/': '/tennis-drills/4-players/',
   '/clubs-coaches/match-score-sheet/': '/play-score/result-card/',
   '/clubs-coaches/rotation-planner/': '/practice-planner/',
   '/play-score/tiebreak-calculator/': '/play-score/scoreboard/',
   '/play-score/result-card/': '/play-score/scoreboard/',
+  '/tennis-drills/crosscourt-rally/': '/practice-planner/',
+  '/practice/': '/practice-planner/#ready-made-plans',
+  '/play-score/scoreboard/': null,
 };
 (async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
   try {
-    for (const width of [360, 390, 1366]) {
+    for (const width of [320, 360, 390, 1366]) {
       const context = await browser.newContext({
         viewport: { width, height: 844 },
         isMobile: width < 500,
@@ -23,9 +36,13 @@ const destinations = {
         reducedMotion: 'reduce',
       });
       const unexpected = [];
+      let pilot = false;
       await context.route('**/*', (route) => {
         const url = new URL(route.request().url());
-        if (url.origin !== origin || /\/practice\/drill|\/assets\/drills\//.test(url.pathname)) {
+        if (
+          url.origin !== origin ||
+          (!pilot && /\/practice\/drill|\/assets\/drills\/(?![a-z-]+-preview\.webp$)/.test(url.pathname))
+        ) {
           unexpected.push(url.href);
           return route.abort();
         }
@@ -45,7 +62,8 @@ const destinations = {
         await settings.click();
         await p.locator('[data-choice=' + choice + ']').click();
       };
-      for (const [path, related] of Object.entries(destinations)) {
+      for (const [index, [path, related]] of Object.entries(destinations).entries()) {
+        pilot = path.includes('/crosscourt-rally/');
         await p.goto(origin + path + '?analytics_debug=1');
         await link.waitFor();
         assert.equal(await link.count(), 1);
@@ -53,7 +71,7 @@ const destinations = {
           await link.getAttribute('href'),
           'https://play.google.com/store/apps/details?id=com.mahmoud.courtvoice',
         );
-        assert(await p.locator('main a[href="' + related + '"]').count());
+        if (related) assert(await p.locator('main a[href="' + related + '"]').count());
         assert(
           await link.evaluate(
             (a) => !a.closest('form,#session-area,#print-report,#rotation-output,#sheet-preview,canvas'),
@@ -69,7 +87,7 @@ const destinations = {
         assert.deepEqual(await clicks(), []);
         await choose('accepted');
         await link.press('Enter');
-        assert.deepEqual(await clicks(), ['download_section']);
+        assert.deepEqual(await clicks(), [placements[index]]);
         await choose('rejected');
         // Withdrawal clears the local debug buffer.
         await link.press('Enter');
@@ -99,7 +117,7 @@ const destinations = {
       assert.deepEqual(unexpected, []);
       console.log(
         width,
-        'passed all five destinations, keyboard, consent states, print, embedded themes and deep privacy checks',
+        'passed all eight placements, keyboard, consent states, print, embedded themes and deep privacy checks',
       );
       await context.close();
     }

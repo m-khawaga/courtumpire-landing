@@ -5,7 +5,7 @@ export const illustrations = new Map([
 ]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';
-  return `<img class="drill-still" src="/assets/drills/${id}-preview.webp" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? '' : 'loading="lazy"'}>`;
+  return `<img class="drill-still" src="/assets/drills/${id}-preview.webp" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
 }
 
 export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png`;

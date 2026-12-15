@@ -1,6 +1,5 @@
 import { preview } from './illustrations.mjs';
 import { sources } from './catalogue.mjs';
-import { playUrl } from './site-config.mjs';
 import { escape } from './html.mjs';
 export { escape } from './html.mjs';
 let diagramId = 0;
@@ -38,4 +37,3 @@ export function video(a) {
 export function editorial(a) {
   return `<details class="editorial"><summary>Sources & editorial status</summary><p>${escape(a.review)} These are optional practice rules, not official competition rules. References support general tennis guidance; they do not endorse this format.</p><ul>${a.sources.map(key => `<li><a href="${sources[key].url}" rel="noopener noreferrer">${escape(sources[key].title)}</a> — ${escape(sources[key].note)}</li>`).join('')}</ul></details>`;
 }
-export function appInvite() { return `<aside class="app-invite"><div><p class="eyebrow">Taking it into a match?</p><h3>Keep score. Stay in the match.</h3><p>For a regular tennis match, CourtUmpire handles scoring on Android and a connected Wear OS watch. These practice games use their own written scoring rules.</p></div><a class="button" href="${playUrl}" target="_blank" rel="noopener noreferrer">Get CourtUmpire</a></aside>`; }
