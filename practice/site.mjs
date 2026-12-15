@@ -80,7 +80,7 @@ installCompactMenu(document.querySelector('.site-header nav'));
 if(document.querySelector('[data-product-gallery]')) await import('../assets/gallery/gallery.mjs');
 const kind=document.body.dataset.page;
 if(['planner','library','activity','players'].includes(kind)){
-  const app = await import('./app.mjs');
+  const app = await import('./app.mjs?v=inline1');
   document.body.dataset.practiceReady='true';
   const publicPlanner = () => publicView() && !document.documentElement.dataset.cuNativePng;
   if (kind === 'planner' && publicPlanner()) {
@@ -98,7 +98,7 @@ function publicView() {
 }
 const drillGrid=document.querySelector('#complete-instructions .detail-grid[data-drill]');
 if(drillGrid) {
-  import('./drill-launcher.mjs').then(({offerDrill})=>offerDrill(drillGrid,publicView)).catch(()=>{
+  import('./drill-launcher.mjs?v=inline1').then(({offerDrill})=>offerDrill(drillGrid,publicView)).catch(()=>{
     // This optional enhancement must never prevent the original instructions from working.
   });
 }
