@@ -1,0 +1,85 @@
+@media screen {
+  #practice-picker {
+    --panel:#0b1e34; --edge:#274359; --action:#dfff00; --on-action:#07172c;
+    --cue:#83e5da; --muted:#b7c9dc; --text:#f7faff;
+    line-height:1.35; color:var(--text); margin:0 auto 24px; max-width:1100px;
+    scroll-margin-top:94px; overflow-wrap:anywhere;
+  }
+  html[data-cu-app] #practice-picker {scroll-margin-top:12px}
+  html[data-cu-theme=light] #practice-picker {
+    --panel:white; --edge:#cfdeed; --action:#0b2444; --on-action:white;
+    --cue:#075d60; --muted:#495d73; --text:#07182f;
+  }
+  #practice-picker [hidden], .courtside #practice-picker,
+  body:has(#pick-review:not([hidden])) :is(.practice-help,.practice-collections,.planner-layout,#planner-notice,.match-invite) {display:none!important}
+  #pick-form {display:grid; gap:17px; margin:0; align-items:start}
+  #pick-form > div {min-width:0}
+  #pick-form h1, #pick-review h2 {margin:6px 0 14px; color:inherit; font-size:clamp(1.8rem,3vw,2.5rem); letter-spacing:-.045em; line-height:1.12}
+  #pick-time {font-size:1.05rem; line-height:1.25; margin:17px 0 9px; color:inherit; letter-spacing:-.025em}
+  #pick-form label {display:block; position:relative; margin:0; min-width:0; color:inherit; font-size:.875rem; font-weight:600}
+  .pick-choices,.pick-fields {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px}
+  .pick-choices label {cursor:pointer}
+  #pick-form .pick-choices input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer}
+  .pick-choices span,#pick-form select,#practice-picker button {
+    background:var(--panel); color:inherit; border:1px solid var(--edge);
+    border-radius:12px; font:inherit; min-height:45px; width:100%;
+  }
+  .pick-choices span {display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; height:100%; padding:6px 2px}
+  .pick-choices b {font-size:1.5rem; line-height:1.25}
+  #pick-group + div span {font-weight:500; font-size:.825rem; min-height:65px}
+  #pick-form input:checked + span,#practice-picker button:last-child {color:var(--on-action); background:var(--action); border-color:var(--action)}
+  #practice-picker :is(a,select,button):focus-visible,#pick-form input:focus-visible + span {outline:3px solid var(--cue); outline-offset:2px}
+  .pick-fields {margin-top:16px; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+  #pick-form select {display:block; font-size:.94rem; font-weight:500; margin:6px 0 0; padding:6px 8px; text-overflow:ellipsis}
+  #pick-form .pick-wall {display:flex; flex-direction:row; align-items:center; gap:9px; min-height:44px; margin:6px 0 -7px}
+  #pick-form .pick-wall input {flex-shrink:0;width:22px; height:22px; margin:0; accent-color:var(--cue)}
+  #pick-form .pick-card {background:#10254a; color:white; padding:16px; border-radius:19px; margin:0; font-size:.84rem}
+  .pick-card [role=status] {display:grid; grid-template-columns:minmax(0,1fr) 33%; gap:10px; align-items:center}
+  #pick-form .pick-card strong,#pick-review > strong {color:#dfff00; font-size:.71rem; text-transform:uppercase; letter-spacing:.075em}
+  #pick-form .pick-card h2 {color:white; font-size:1.32rem; margin:6px 0 4px; line-height:1.2; letter-spacing:-.035em}
+  #pick-form .pick-card p {margin:10px 0 0; font-size:.91rem; line-height:1.36; color:inherit}
+  #practice-picker .pick-art :is(img,figure,svg) {display:block; width:100%; height:auto; padding:0; margin:0; border:0; border-radius:9px}
+  #practice-picker button {cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; min-height:47px; font-size:.94rem; font-weight:700}
+  #pick-form .pick-card button {margin-top:16px}
+  html[data-cu-theme=light] #pick-form .pick-card button {background:#071831; border-color:#829dbd}
+  #practice-picker button:hover,.pick-choices label:hover span {border-color:var(--cue)}
+  .pick-links {margin-top:8px}
+  #pick-form .pick-links a {color:inherit; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; min-height:46px; text-decoration:none; font-size:.93rem; font-weight:650}
+  .pick-links a + a {border-top:1px solid var(--edge)}
+  #pick-form .pick-links a:hover {color:var(--cue)}
+  .pick-links svg:first-child {color:var(--cue)}
+  .pick-links svg:last-child {color:var(--muted)}
+  #pick-note {color:var(--muted); font-size:.835rem; margin:8px 0 0; line-height:1.45}
+  #pick-review {max-width:570px; margin:auto}
+  #pick-review > strong {color:var(--cue)}
+  #pick-review h2 {font-size:1.6rem; margin-bottom:6px}
+  #pick-review p {margin:6px 0 12px; font-size:.94rem}
+  .pick-total {border-radius:11px; background:var(--cu-selected,#19324c); color:var(--text); padding:11px; font-size:.9rem; font-weight:600}
+  #pick-review ol {list-style:none; margin:12px 0; padding:0 12px; background:var(--panel); border:1px solid var(--edge); border-radius:16px}
+  #pick-review li {display:grid; grid-template-columns:1.2ch 36px 1fr auto; gap:10px; align-items:center; font-size:.875rem; padding:9px 0; margin:0}
+  #pick-review li + li {border-top:1px solid var(--edge)}
+  #pick-review a {display:flex; align-items:center; min-height:44px; font-weight:650; color:inherit; text-decoration:none}
+  #pick-review a:hover {text-decoration:underline}
+  .pick-actions {display:flex; gap:10px; margin-top:14px}
+  .practice-help {padding:15px 0; border-block:1px solid var(--line); margin-bottom:24px}
+  .practice-help > summary {cursor:pointer; font-weight:600}
+  /* Keep the brand and app link separate at large mobile text sizes. */
+  @media(max-width:480px) {
+    .compact-navigation body:has(#practice-picker) .header-inner .brand {font-size:min(1rem,4.35vw)}
+    .compact-navigation body:has(#practice-picker) .header-inner nav > .button {font-size:min(.86rem,3.8vw); padding-inline:10px}
+  }
+  @media(min-width:850px) {
+    #pick-form {grid-template-columns:repeat(2,minmax(0,1fr)); gap:5%; align-items:center}
+    #pick-form .pick-card {padding:22px}
+    #pick-form .pick-card h2 {font-size:1.55rem}
+    #pick-form .pick-card p {font-size:1rem}
+    #pick-group + div span {min-height:80px}
+    .pick-choices b {font-size:1.8rem}
+    #pick-time {margin-top:24px; font-size:1.2rem}
+    #pick-form .pick-links a {min-height:50px}
+  }
+}
+@media (scripting:none) {
+  #pick-form > div:first-child > :not(h1), #pick-form .pick-card, #pick-form [data-match] {display:none}
+}
+@media print {#practice-picker,.practice-help {display:none!important}}
