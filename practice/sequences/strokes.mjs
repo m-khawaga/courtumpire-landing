@@ -3,8 +3,8 @@
 import { ease, lerp } from '../drill-motion.mjs?v=advanced1';
 
 const ready = { 0: [269, 506, 0.196], 3: [264, 489, 0.16] };
-function stroke({ base, hit, soles, strings, scales, transitions, tilt, height, reach, poseTurn = {} }) {
-  const [x, y, z] = ready[base];
+export function stroke({ base, anchor = ready[base], hit, soles, strings, scales, transitions, tilt, height, reach, poseTurn = {} }) {
+  const [x, y, z] = anchor;
   const unit = (id) => 1.17 * (id === base ? z : scales[id]);
   const rx = (soles[base][0] - x) * unit(base),
     ry = (soles[base][1] - y) * unit(base);

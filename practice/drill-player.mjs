@@ -1,5 +1,5 @@
-import { loadDrill } from './drill-loader.mjs?v=advanced2';
-import { makeScene } from './drill-scene.mjs?v=advanced2';
+import { loadDrill } from './drill-loader.mjs?v=lanes1';
+import { makeScene } from './drill-scene.mjs?v=lanes1';
 
 export async function prepare(root, id, signal) {
   const drill = await loadDrill(id),

@@ -80,11 +80,11 @@ installCompactMenu(document.querySelector('.site-header nav'));
 if(document.querySelector('[data-product-gallery]')) await import('../assets/gallery/gallery.mjs');
 const kind=document.body.dataset.page;
 if(['planner','library','activity','players'].includes(kind)){
-  const app = await import('./app.mjs?v=advanced1');
+  const app = await import('./app.mjs?v=lanes1');
   document.body.dataset.practiceReady='true';
   const publicPlanner = () => publicView() && !document.documentElement.dataset.cuNativePng;
   if (kind === 'planner' && publicPlanner()) {
-    app.enableBrowserPlan(import('./browser-plan.mjs?v=advanced1'), publicPlanner);
+    app.enableBrowserPlan(import('./browser-plan.mjs?v=lanes1'), publicPlanner);
   }
 }
 if(['scoreboard','helper','result','quiz','rotation','checklist','kit','rules','score-sheet'].includes(kind) && !(kind==='scoreboard' && document.documentElement.dataset.cuApp==='1'))await import('../tools/app.mjs');
@@ -98,7 +98,7 @@ function publicView() {
 }
 const drillGrid=document.querySelector('#complete-instructions .detail-grid[data-drill]');
 if(drillGrid) {
-  import('./drill-launcher.mjs?v=advanced2').then(({offerDrill})=>offerDrill(drillGrid,publicView)).catch(()=>{
+  import('./drill-launcher.mjs?v=lanes1').then(({offerDrill})=>offerDrill(drillGrid,publicView)).catch(()=>{
     // This optional enhancement must never prevent the original instructions from working.
   });
 }

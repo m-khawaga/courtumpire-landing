@@ -143,9 +143,9 @@ function page(route, title, description, body, kind) {
   let output = html;
   if (hasPreviews || body.includes('class="activity-card"') || body.includes('class="drill-still"')) {
     output = output.replace('/practice/practice.css"', '/practice/practice.css?v=quick3"')
-      .replace('/practice/site.mjs"', '/practice/site.mjs?v=advanced2"');
+      .replace('/practice/site.mjs"', '/practice/site.mjs?v=lanes1"');
   }
-  if (hasPreviews) output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=advanced2"></script></head>');
+  if (hasPreviews) output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=lanes1"></script></head>');
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=inline1">':'')+'</head>'));
 }
 const intro = (eyebrow,title,description) => `<div class="practice-intro"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="lead">${description}</p></div>`;
@@ -185,9 +185,16 @@ function drillDemo(a) {
     <div class="drill-status" role="status"></div>
   </div>`;
 }
+// Offer the two-lane alternative beside the corresponding one-ball pattern.
+function relatedDrills(a) {
+  const preferred = a.id === 'four-corner-one-ball' ? 'parallel-lane-pairs' : null;
+  const rank = b => b.id === preferred ? 2 : Number(b.focus.some(f => a.focus.includes(f)));
+  return activities.filter(b => b.id !== a.id && b.players.some(n => a.players.includes(n)))
+    .sort((x,y) => rank(y) - rank(x) || x.id.localeCompare(y.id)).slice(0,3);
+}
 for (const a of activities) page(`/tennis-drills/${a.slug}/`,a.title,drillDescription(a),
   intro(`${a.players.join(' / ')} player${a.players[0]>1?'s':''} · ${a.level} · ${a.suggested} minutes`,escape(a.title),escape(drillIntroductions[a.id]?.lead ?? a.description))+
-  `<p class="tags">${a.type} · ${a.focus.join(' · ')} · Minimum ${a.minimum} minutes${a.facilities.includes('wall')?' · Practice wall required':''}</p><dl class="activity-requirements"><div><dt>Equipment</dt><dd>${a.equipment.map(escape).join(', ')}${!a.equipment.includes('balls')?' (no ball used)':''}</dd></div><div><dt>Space</dt><dd>${a.facilities.includes('wall')?'Permitted practice wall and clear rebound area':'One tennis court with clear run-off space'}</dd></div><div><dt>Suggested block</dt><dd>${a.suggested} minutes; allow at least ${a.minimum}</dd></div></dl><div class="plan-toolbar"><button class="button" data-add="${a.id}" type="button" hidden>Add to my session</button><a class="text-link" href="/practice-planner/">Open practice planner →</a></div><div id="library-notice" class="notice" role="status" tabindex="-1"></div><section id="complete-instructions"><h2>Drill instructions</h2><div class="detail-grid"${illustrations.has(a.id) ? ` data-drill="${a.id}"` : ''}>${drillDemo(a)}${instructions(a)}</div>${illustrations.has(a.id)?'':video(a)}${editorial(a)}</section><section class="related"><h2>Keep the session going.</h2><div class="activity-grid">${activities.filter(b=>b.id!==a.id && b.players.some(n=>a.players.includes(n))).sort((x,y)=>Number(y.focus.some(f=>a.focus.includes(f)))-Number(x.focus.some(f=>a.focus.includes(f)))||x.id.localeCompare(y.id)).slice(0,3).map(card).join('')}</div></section>`,'activity');
+  `<p class="tags">${a.type} · ${a.focus.join(' · ')} · Minimum ${a.minimum} minutes${a.facilities.includes('wall')?' · Practice wall required':''}</p><dl class="activity-requirements"><div><dt>Equipment</dt><dd>${a.equipment.map(escape).join(', ')}${!a.equipment.includes('balls')?' (no ball used)':''}</dd></div><div><dt>Space</dt><dd>${a.facilities.includes('wall')?'Permitted practice wall and clear rebound area':'One tennis court with clear run-off space'}</dd></div><div><dt>Suggested block</dt><dd>${a.suggested} minutes; allow at least ${a.minimum}</dd></div></dl><div class="plan-toolbar"><button class="button" data-add="${a.id}" type="button" hidden>Add to my session</button><a class="text-link" href="/practice-planner/">Open practice planner →</a></div><div id="library-notice" class="notice" role="status" tabindex="-1"></div><section id="complete-instructions"><h2>Drill instructions</h2><div class="detail-grid"${illustrations.has(a.id) ? ` data-drill="${a.id}"` : ''}>${drillDemo(a)}${instructions(a)}</div>${illustrations.has(a.id)?'':video(a)}${editorial(a)}</section><section class="related"><h2>Keep the session going.</h2><div class="activity-grid">${relatedDrills(a).map(card).join('')}</div></section>`,'activity');
 page('/tools/','Free tennis practice tools','Free tennis practice planner, illustrated drill instructions and printable session plans for one to four players.',
   intro('Your existing link still works','Practice resources<br><span>have a new home.</span>','The planner, drill library and player-count collections now belong together in Practice.')+`<p><a class="button" href="/practice/">Go to Practice</a></p><p class="muted">This older resources URL stays available for bookmarks. Club and coach guidance is in <a href="/clubs-coaches/">Clubs & Coaches</a>.</p>`,'tools');
 buildToolPages({page,intro,taskCard,playerCards});

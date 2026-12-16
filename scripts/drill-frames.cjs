@@ -52,7 +52,12 @@ fs.mkdirSync(dir, { recursive: true });
           for (const e of s.querySelectorAll('.roster, [fill="#102843"]')) e.setAttribute('fill', 'white');
           for (const e of s.querySelectorAll('[stroke="#b1d0d5"]')) e.setAttribute('stroke', navy);
           for (const e of s.querySelectorAll('path[fill="#fff"]')) e.setAttribute('fill', navy);
-          s.querySelector('circle[r="8.5"]').parentNode.parentNode.remove();
+          const counters = s.querySelectorAll('[data-counter]');
+          for (const tile of counters) {
+            tile.querySelector('rect').setAttribute('fill', '#e4f2f1');
+            for (const text of tile.querySelectorAll('text')) text.setAttribute('fill', navy);
+          }
+          for (const ball of s.querySelectorAll('circle[r="8.5"]')) ball.parentNode.parentNode.remove();
           for (const e of s.querySelectorAll(
             'g[letter-spacing], :scope > circle, :scope > ellipse, circle[r="8.5"]',
           ))
@@ -66,52 +71,79 @@ fs.mkdirSync(dir, { recursive: true });
             if (e.getAttribute('fill') !== '#fff') e.setAttribute('fill', '#acebe3');
             e.nextElementSibling.setAttribute('font-size', 19);
           }
-          const i = shotAt(d.shots, t),
-            [start, who, a, k, , arc] = d.shots[i],
-            next = d.shots[i + 1];
-          const ring = (x, y) => {
-            ink('ellipse', { cx: x, cy: y, rx: 16, ry: 8, fill: 'white', stroke: navy, 'stroke-width': 3 });
-            ink('circle', { cx: x, cy: y, r: 3, fill: navy });
+          const drawPath = ({ shots, position = pos }, index) => {
+            const i = shotAt(shots, t),
+              [start, who, a, k, , arc] = shots[i],
+              next = shots[i + 1];
+            const ring = (x, y) => {
+              ink('ellipse', { cx: x, cy: y, rx: 16, ry: 8, fill: 'white', stroke: navy, 'stroke-width': 3 });
+              ink('circle', { cx: x, cy: y, r: 3, fill: navy });
+            };
+            // For the initial print panel show the balls at rest, before either feed.
+            if (d.ballTracks && t < start) {
+              const p = position(shots, i, t);
+              ink('circle', {
+                cx: p.x,
+                cy: p.y - p.h,
+                r: 10,
+                stroke: navy,
+                'stroke-width': 3,
+                fill: '#f0ff47',
+              });
+            } else if (who && next) {
+              const b = next[2],
+                x = a[0],
+                y = a[1] - a[2],
+                u = b[0],
+                v = b[1] - b[2];
+              const land = k && position(shots, i, start + (next[0] - start) * k);
+              const bend = x > 220 ? x + 90 : x - 90;
+              const via = land && k !== 1 ? 'L' + land.x + ' ' + land.y : '';
+              const path =
+                'M' +
+                x +
+                ' ' +
+                y +
+                (arc > 80 ? 'Q' + bend + ' 75 ' + land.x + ' ' + land.y : via) +
+                'L' +
+                u +
+                ' ' +
+                v;
+              for (const [w, color] of [
+                [9, '#fff'],
+                [4.4, navy],
+              ])
+                ink('path', {
+                  d: path,
+                  stroke: color,
+                  'stroke-width': w,
+                  fill: 'none',
+                  ...(index && color === navy ? { 'stroke-dasharray': '11 6' } : {}),
+                });
+              // A short service-box lane can put the receiving racket right on
+              // the bounce ring in projection. Point along the incoming segment.
+              const lane = d.ballTracks && land;
+              const tipX = lane ? x + (land.x - x) * 0.4 : u;
+              const tipY = lane ? y + (land.y - y) * 0.4 : v;
+              const angle =
+                (Math.atan2(tipY - (!lane && via ? land.y : y), tipX - (!lane && via ? land.x : x)) * 180) /
+                Math.PI;
+              ink('path', {
+                d: 'M0 0L-24 -10L-18 0L-24 10Z',
+                transform: `translate(${tipX} ${tipY}) rotate(${angle})`,
+                fill: navy,
+              });
+              ink('circle', { cx: x, cy: y, r: 10, stroke: navy, 'stroke-width': 2, fill: '#f0ff47' });
+              if (k) {
+                ring(land.x, land.y);
+              }
+              if (!next[1] && k !== 1) ring(u, v);
+            } else if (!who && t - start < 1) ring(a[0], a[1]);
           };
-          if (who && next) {
-            const b = next[2],
-              x = a[0],
-              y = a[1] - a[2],
-              u = b[0],
-              v = b[1] - b[2];
-            const land = k && pos(d.shots, i, start + (next[0] - start) * k);
-            const bend = x > 220 ? x + 90 : x - 90;
-            const via = land && k !== 1 ? 'L' + land.x + ' ' + land.y : '';
-            const path =
-              'M' +
-              x +
-              ' ' +
-              y +
-              (arc > 80 ? 'Q' + bend + ' 75 ' + land.x + ' ' + land.y : via) +
-              'L' +
-              u +
-              ' ' +
-              v;
-            for (const [w, color] of [
-              [9, '#fff'],
-              [4.4, navy],
-            ])
-              ink('path', { d: path, stroke: color, 'stroke-width': w, fill: 'none' });
-            const angle = (Math.atan2(v - (via ? land.y : y), u - (via ? land.x : x)) * 180) / Math.PI;
-            ink('path', {
-              d: 'M0 0L-24 -10L-18 0L-24 10Z',
-              transform: `translate(${u} ${v}) rotate(${angle})`,
-              fill: navy,
-            });
-            ink('circle', { cx: x, cy: y, r: 10, stroke: navy, 'stroke-width': 2, fill: '#f0ff47' });
-            if (k) {
-              ring(land.x, land.y);
-            }
-            if (!next[1] && k !== 1) ring(u, v);
-          } else if (!who && t - start < 1) ring(a[0], a[1]);
+          (d.ballTracks || [d]).forEach(drawPath);
           document.body.replaceChildren(s);
         };
-        return d.panels && { panels: d.panels, summary: d.summary, note: d.note };
+        return d.panels && { panels: d.panels, summary: d.summary, note: d.note, printKey: d.printKey };
       }, id);
       if (metadata) {
         const frame = await sharp(await page.screenshot())

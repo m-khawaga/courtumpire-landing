@@ -42,11 +42,11 @@ const sizes = [
   assert.equal(byId.size, 50);
   assert.deepEqual(
     new Set(illustrations.keys()),
-    new Set(['crosscourt-rally', 'doubles-serve-return', ...Object.keys(order)]),
+    new Set(['parallel-lane-pairs', 'crosscourt-rally', 'doubles-serve-return', ...Object.keys(order)]),
   );
   assert.deepEqual(
     new Set(plans.flatMap((p) => sessionFor(p).blocks.map((b) => b.id))),
-    new Set([...illustrations.keys()].filter((id) => !Object.hasOwn(advanced, id))),
+    new Set([...illustrations.keys()].filter((id) => id !== 'parallel-lane-pairs' && !Object.hasOwn(advanced, id))),
   );
   assert.deepEqual(
     plans.map((p) => total(sessionFor(p))),

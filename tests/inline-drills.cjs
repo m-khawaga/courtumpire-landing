@@ -194,9 +194,7 @@ async function interactionEdges(browser, origin) {
           u.search !==
             (u.pathname.endsWith('.css')
               ? '?v=quick3'
-              : /\/(?:app|render|browser-plan|print-plan)\.mjs$/.test(u.pathname)
-                ? '?v=advanced1'
-                : '?v=advanced2')
+              : '?v=lanes1')
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && !u.search) return r.abort();
@@ -228,7 +226,7 @@ async function interactionEdges(browser, origin) {
         ),
       );
       const cards = all.filter({ has: p.locator('cu-rally') });
-      assert.equal(await cards.count(), 17);
+      assert.equal(await cards.count(), 18);
       const pilots = cards.filter({
         has: p.locator('cu-rally[data-id="crosscourt-rally"],cu-rally[data-id="doubles-serve-return"]'),
       });
@@ -245,7 +243,7 @@ async function interactionEdges(browser, origin) {
         if (!mobile) await court.hover();
         await p.waitForTimeout(360);
         assert.equal(await time(court), at);
-        assert.equal(await p.getByText('Resume previews', { exact: true }).count(), 17);
+        assert.equal(await p.getByText('Resume previews', { exact: true }).count(), 18);
         await activate(card.locator('.preview-toggle'));
         await activate(card.locator('summary'));
         assert(await card.locator('.written-instructions').isVisible());

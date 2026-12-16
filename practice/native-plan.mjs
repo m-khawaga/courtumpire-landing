@@ -1,6 +1,6 @@
 import { byId } from './catalogue.mjs?v=advanced1';
 import { activityLabel, total } from './core.mjs?v=advanced1';
-import { illustrations, openingPath } from './illustrations.mjs?v=advanced1';
+import { illustrations, openingPath } from './illustrations.mjs?v=lanes1';
 
 const navy = '#112952',
   teal = '#00766e',
