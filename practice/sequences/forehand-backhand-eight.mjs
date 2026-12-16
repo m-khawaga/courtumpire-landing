@@ -1,5 +1,5 @@
 import { define } from './define.mjs?v=advanced1';
-import { tealBackhand, blueBackhand } from './strokes.mjs?v=advanced1';
+import { tealBackhand, blueBackhand } from './strokes.mjs?v=advanced2';
 
 export default define({
   duration: 38.8,

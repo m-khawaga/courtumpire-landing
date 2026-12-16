@@ -36,10 +36,32 @@ const actions = {
     await page.route('**/*', (r) =>
       new URL(r.request().url()).origin === origin ? r.continue() : r.abort(),
     );
+    // Each changed import must have a fresh URL, even with cached parents.
+    const requests = new Set();
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      requests.add(url.pathname + url.search);
+    });
     for (const [id, contacts] of Object.entries(actions)) {
       await page.goto(origin + '/tennis-drills/' + id + '/?cu-app=1&cu-theme=dark');
       await page.locator('.drill-demo').scrollIntoViewIfNeeded();
       await page.locator('.show-player').waitFor();
+      for (const name of [
+        'site',
+        'drill-launcher',
+        'drill-player',
+        'drill-loader',
+        'drill-scene',
+        'sequences/' + id,
+        'sequences/strokes',
+      ]) {
+        assert(requests.has('/practice/' + name + '.mjs?v=advanced2'), name + ' release URL');
+      }
+      if (id === 'slice-low-lane') {
+        const png = require('node:fs').readFileSync('assets/drills/poses/p27.png');
+        const version = require('node:crypto').createHash('sha256').update(png).digest('hex').slice(0, 12);
+        assert(requests.has('/assets/drills/poses/p27.png?v=' + version), 'half-lunge release URL');
+      }
       const result = await page.locator('.drill-demo').evaluate((demo, contacts) => {
         const bar = demo.querySelector('input'),
           svg = demo.querySelector('.drill-player svg');

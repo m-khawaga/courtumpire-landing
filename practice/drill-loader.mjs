@@ -6,5 +6,5 @@ export async function loadDrill(id) {
   if (id === 'crosscourt-rally' || id === 'doubles-serve-return') {
     return (await import('./drill-sequences.mjs?v=advanced1')).drills[id];
   }
-  return (await import(`./sequences/${id}.mjs?v=advanced1`)).default;
+  return (await import(`./sequences/${id}.mjs?v=advanced2`)).default;
 }

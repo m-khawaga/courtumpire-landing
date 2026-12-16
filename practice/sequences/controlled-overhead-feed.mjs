@@ -1,5 +1,5 @@
 import { define } from './define.mjs?v=advanced1';
-import { tealOverhead } from './strokes.mjs?v=advanced1';
+import { tealOverhead } from './strokes.mjs?v=advanced2';
 
 export default define({
   duration: 23.8,

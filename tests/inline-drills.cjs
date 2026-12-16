@@ -188,10 +188,15 @@ async function interactionEdges(browser, origin) {
         const u = new URL(r.request().url());
         if (u.origin !== origin) return r.abort();
         if (
-          /^\/practice\/(?:practice\.css|(?:site|app|inline-drills|render|browser-plan|print-plan)\.mjs)$/.test(
+          /^\/practice\/(?:practice\.css|(?:site|app|inline-drills|render|browser-plan|print-plan|drill-launcher|drill-player|drill-loader|drill-scene)\.mjs)$/.test(
             u.pathname,
           ) &&
-          u.search !== (u.pathname.endsWith('.css') ? '?v=quick3' : '?v=advanced1')
+          u.search !==
+            (u.pathname.endsWith('.css')
+              ? '?v=quick3'
+              : /\/(?:app|render|browser-plan|print-plan)\.mjs$/.test(u.pathname)
+                ? '?v=advanced1'
+                : '?v=advanced2')
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && !u.search) return r.abort();

@@ -98,7 +98,7 @@ function publicView() {
 }
 const drillGrid=document.querySelector('#complete-instructions .detail-grid[data-drill]');
 if(drillGrid) {
-  import('./drill-launcher.mjs?v=advanced1').then(({offerDrill})=>offerDrill(drillGrid,publicView)).catch(()=>{
+  import('./drill-launcher.mjs?v=advanced2').then(({offerDrill})=>offerDrill(drillGrid,publicView)).catch(()=>{
     // This optional enhancement must never prevent the original instructions from working.
   });
 }

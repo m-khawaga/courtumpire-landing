@@ -168,7 +168,7 @@ function poseBlob(id) {
   if (!poses.has(id))
     poses.set(
       id,
-      fetch('/assets/drills/poses/p' + id + '.png')
+      fetch('/assets/drills/poses/p' + id + '.png' + (id === 27 ? '?v=b5aa59d3956d' : ''))
         .then((response) => {
           if (!response.ok) throw new Error('Missing drill illustration');
           return response.blob();

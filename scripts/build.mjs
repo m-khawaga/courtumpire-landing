@@ -143,9 +143,9 @@ function page(route, title, description, body, kind) {
   let output = html;
   if (hasPreviews || body.includes('class="activity-card"') || body.includes('class="drill-still"')) {
     output = output.replace('/practice/practice.css"', '/practice/practice.css?v=quick3"')
-      .replace('/practice/site.mjs"', '/practice/site.mjs?v=advanced1"');
+      .replace('/practice/site.mjs"', '/practice/site.mjs?v=advanced2"');
   }
-  if (hasPreviews) output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=advanced1"></script></head>');
+  if (hasPreviews) output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=advanced2"></script></head>');
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=inline1">':'')+'</head>'));
 }
 const intro = (eyebrow,title,description) => `<div class="practice-intro"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="lead">${description}</p></div>`;
