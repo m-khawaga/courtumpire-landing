@@ -32,6 +32,7 @@ export const illustrations = new Map([
   ['forehand-backhand-eight','A starts behind the near right baseline to feed diagonally to B, who returns straight.'],
   ['controlled-overhead-feed','B prepares to lob to A near the service line, away from the shaded far right target.'],
   ['slice-low-lane','A and B face each other across the net in the left singles half with the far lane shaded.'],
+  ['parallel-lane-pairs','A faces C on the left and B faces D on the right, with a ball for each straight rally.'],
 ]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';
