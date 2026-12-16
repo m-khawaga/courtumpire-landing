@@ -95,7 +95,8 @@ function makePlayer(parent, letter) {
     });
     sprite(old, state.previous, 1 - state.alpha, state.placement);
     sprite(current, state.pose, state.alpha, state.placement);
-    attrs(badge, { transform: translate(x + side * 49, y - 48) });
+    const custom = Array.isArray(side);
+    attrs(badge, { transform: translate(x + (custom ? side[0] : side * 49), y + (custom ? side[1] : -48)) });
     attrs(disc, { fill: active ? lime : white });
   };
 }
@@ -184,7 +185,7 @@ function poseBlob(id) {
   return poses.get(id);
 }
 export async function makeScene(svg, drill, signal) {
-  const { shots } = drill;
+  const tracks = drill.ballTracks ?? [drill];
   svg.innerHTML = court;
   const defs = svg.querySelector('defs');
   await Promise.all(
@@ -219,20 +220,61 @@ export async function makeScene(svg, drill, signal) {
     'stroke-linecap': 'round',
     'stroke-linejoin': 'round',
   });
-  const rings = [0, 1].map(() => add(svg, 'ellipse', { stroke: lime, 'stroke-width': 2.5, fill: 'none' }));
-  function ring(index, p, r, opacity) {
-    attrs(rings[index], { cx: p.x, cy: p.y, rx: r, ry: r * 0.49, opacity });
+
+  // Ground marks sit behind all players. Ball faces and short trails sit above them.
+  const markers = tracks.map(() =>
+    [0, 1].map(() => add(svg, 'ellipse', { stroke: lime, 'stroke-width': 2.5, fill: 'none' })),
+  );
+  if (drill.ballTracks) {
+    attrs(box, { display: 'none' });
+    attrs(steps, { display: 'none' });
   }
   const players = Object.keys(drill.roles)
     .reverse()
     .map((letter) => [letter, makePlayer(svg, letter)]);
+
+  const flights = tracks.map((track, i) => makeFlight(svg, track, markers[i], drill, box, steps));
+  const scoreboard = drill.ballTracks && makeCounters(svg, drill);
+  const label = add(svg, 'g', { 'font-size': drill.ballTracks ? 16 : 12, 'letter-spacing': 1 });
+  const status = add(label, 'text', { x: 17, y: 506, fill: '#caf3e9', 'text-anchor': 'start' });
+  const score = add(label, 'text', { x: 423, y: 506, fill: lime, 'text-anchor': 'end' });
+  return (t) => {
+    updateGuides?.(t);
+    const frames = flights.map((draw) => draw(t));
+    const i = frames[0].i;
+    let name = drill.status?.(t) ?? frames[0].name;
+    const positions = drill.positions(t);
+    const stopped = drill.stopped?.(t);
+    for (const [letter, draw] of players)
+      draw(player(drill, t, letter), positions[letter], !stopped && frames.some((f) => f.active === letter));
+    scoreboard?.(t, stopped);
+    // Both players hold this frame before looping. Make the cut to the
+    // opening setup explicit, even on a silent card with no caption.
+    if (drill.endLabel && t === drill.duration) name = drill.endLabel;
+    if (status.textContent !== name.toUpperCase()) status.textContent = name.toUpperCase();
+    const result = drill.score(t, i);
+    if (score.textContent !== result) score.textContent = result;
+  };
+}
+
+function makeFlight(svg, track, rings, drill, box, steps) {
+  const { shots, position = pos } = track;
+  function ring(index, p, r, opacity) {
+    attrs(rings[index], { cx: p.x, cy: p.y, rx: r, ry: r * 0.49, opacity });
+  }
   const trail = Array.from({ length: 12 }, (_, i) =>
     add(svg, 'circle', { r: 5 - 0.25 * (12 - i), fill: lime }),
   );
   const ball = add(svg, 'g'),
     shadow = add(ball, 'ellipse', { rx: 7, ry: 3.8, fill: '#001d2f', opacity: 0.58 });
   const face = add(ball, 'g');
-  add(face, 'circle', { r: 8.5, fill: lime, stroke: '#243d1d', 'stroke-width': 1.6 });
+  if (track.key) attrs(ball, { 'data-ball': track.key });
+  add(face, 'circle', {
+    r: 8.5,
+    fill: lime,
+    stroke: track.outline || '#243d1d',
+    'stroke-width': track.outline ? 2.3 : 1.6,
+  });
   add(face, 'path', {
     d: 'M-6 -1q6 -1 7 -6',
     fill: 'none',
@@ -240,26 +282,24 @@ export async function makeScene(svg, drill, signal) {
     'stroke-linecap': 'round',
     'stroke-width': 1.8,
   });
-  const label = add(svg, 'g', { 'font-size': 12, 'letter-spacing': 1 });
-  const status = add(label, 'text', { x: 17, y: 506, fill: '#caf3e9', 'text-anchor': 'start' });
-  const score = add(label, 'text', { x: 423, y: 506, fill: lime, 'text-anchor': 'end' });
   return (t) => {
     const i = shotAt(shots, t),
       [start, who, , k, type] = shots[i],
       next = shots[i + 1],
-      p = pos(shots, i, t),
+      p = position(shots, i, t),
       dt = t - start;
-    updateGuides?.(t);
     let name = shots[i][5] > 80 ? 'Lob' : 'In flight';
-    attrs(steps, { display: drill.footwork?.(t) ? 'inline' : 'none' });
-    attrs(box, { display: type === 'serve' ? 'inline' : 'none' });
-    if (type === 'serve') attrs(box, { transform: translate(drill.serviceBox(t), 0) });
+    if (!drill.ballTracks) {
+      attrs(steps, { display: drill.footwork?.(t) ? 'inline' : 'none' });
+      attrs(box, { display: type === 'serve' ? 'inline' : 'none' });
+      if (type === 'serve') attrs(box, { transform: translate(drill.serviceBox(t), 0) });
+    }
     for (const node of rings) attrs(node, { opacity: 0 });
     // Wait until the volley contact has cleared to mark the next landing.
     const volley = shots[i - 1]?.[3] === 0;
-    if (k && next && !(volley && dt < 0.22)) {
+    if (k && next && (!track.key || dt >= 0) && !(volley && dt < 0.22)) {
       const bounce = mix(start, next[0], k),
-        land = pos(shots, i, bounce),
+        land = position(shots, i, bounce),
         w = clip((t - bounce) / 0.45);
       ring(0, land, 19, 0.62 * (1 - w));
       if (w > 0 && w < 1) {
@@ -283,9 +323,6 @@ export async function makeScene(svg, drill, signal) {
     } else if (dt < 0.22) name = volley ? 'Volley' : 'Contact';
     else if (next?.[1] && next[0] - t < 0.39) name = next[1] + ' to hit';
     const active = who && next?.[1] && t > next[0] - 0.36 ? next[1] : who;
-    const positions = drill.positions(t);
-    for (const [letter, draw] of players)
-      draw(player(drill, t, letter), positions[letter], letter === active);
     trail.forEach((node, index) => {
       const j = 12 - index,
         back = t - j * 0.013;
@@ -293,17 +330,33 @@ export async function makeScene(svg, drill, signal) {
         attrs(node, { opacity: 0 });
         return;
       }
-      const old = pos(shots, i, back);
+      const old = position(shots, i, back);
       attrs(node, { cx: old.x, cy: old.y - old.h, opacity: 0.83 - 0.06 * j });
     });
-    attrs(ball, { display: who || dt < 0.9 ? 'inline' : 'none' });
+    attrs(ball, { display: who || dt < (track.hold?.(start) ?? 0.9) ? 'inline' : 'none' });
     attrs(shadow, { cx: p.x, cy: p.y });
     attrs(face, { transform: translate(p.x, p.y - p.h) });
-    // Both players hold this frame before looping. Make the cut to the
-    // opening setup explicit, even on a silent card with no caption.
-    if (drill.endLabel && t === drill.duration) name = drill.endLabel;
-    if (status.textContent !== name.toUpperCase()) status.textContent = name.toUpperCase();
-    const result = drill.score(t, i);
-    if (score.textContent !== result) score.textContent = result;
+
+    return { i, name, active };
+  };
+}
+
+function makeCounters(svg, drill) {
+  const tiles = drill.ballTracks.map((track, i) => {
+    const group = add(svg, 'g', { transform: translate(12 + i * 212, 10), 'data-counter': track.key });
+    add(group, 'rect', { width: 204, height: 46, rx: 10, fill: '#193962' });
+    add(group, 'text', { x: 12, y: 29, fill: white, 'font-size': 17 }).textContent = track.label;
+    return add(group, 'text', { x: 191, y: 31, 'text-anchor': 'end', fill: lime, 'font-size': 22 });
+  });
+  const stop = add(svg, 'g', { 'data-stop': '' });
+  add(stop, 'rect', { x: 12, y: 10, width: 416, height: 46, rx: 10, fill: '#ffde88' });
+  add(stop, 'text', { x: 220, y: 41, 'text-anchor': 'middle', fill: navy, 'font-size': 24 }).textContent =
+    'STOP · BOTH LANES';
+  return (t, stopped) => {
+    attrs(stop, { display: stopped ? 'inline' : 'none' });
+    tiles.forEach((tile, i) => {
+      const result = drill.ballTracks[i].count(t) + ' / ' + drill.goal;
+      if (tile.textContent !== result) tile.textContent = result;
+    });
   };
 }
