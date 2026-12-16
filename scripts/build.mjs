@@ -149,13 +149,13 @@ function page(route, title, description, body, kind) {
   }
   if (['practice','planner','library','activity','players'].includes(kind)) {
     output = output.replace('<title>', practiceHead(kind)+'<title>')
-      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=ux4a2');
+      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=ux4b1');
   }
   if (['practice','planner','library'].includes(kind)) {
     // Home uses only the embedded rules from weekly.css. Request them directly
     // and preload the shared practice entry without raising its priority.
     if (kind === 'practice') output = output.replace('/weekly/weekly.css','/weekly/embedded.css')
-      .replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux4a2"></head>');
+      .replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux4b1"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
 #library-filters[data-pending-fields] ~ :is(.filter-bottom,#results) {display:none}
 #library-filters[data-pending-fields] ~ #library-notice {display:block}
@@ -163,11 +163,14 @@ function page(route, title, description, body, kind) {
 </style></head>`);
     if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux4a2"></head>');
   }
+  if (['library','players','activity','planner'].includes(kind)) {
+    output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=ux4b1" media="screen"></head>');
+  }
   if (hasPreviews) {
     const control = '<button class="preview-toggle" type="button" hidden>Pause previews</button>';
     const slot = kind === 'planner' ? '<!-- preview preference -->' : '<div class="activity-grid"';
     output = kind === 'library'
-      ? output.replace('<button class="secondary" type="button" id="reset-filters"', control+'<button class="secondary" type="button" id="reset-filters"')
+      ? output.replace('<!-- preview preference -->', control)
       : output.replace(slot, control+slot);
     output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=session1"></script></head>');
   }
@@ -199,11 +202,33 @@ page('/practice-planner/','Build your next tennis practice','Choose a 60-minute 
   `<template id="group-picker">${picker(null)}</template>${initialChoices}<div class="practice-intro"><h1>Tennis practice planner <span>for 1–4 players.</span></h1><p class="lead">Start with a plan or choose your own drills.</p></div>`+
   `${readyPlans(practiceNav(true))}<div class="notice" id="planner-notice" role="status" tabindex="-1"></div><div class="planner-layout" id="build-your-own"><form id="planner-form" class="planner-form"><h2>Build a Practice</h2><div class="planner-pair"><label>Players<select name="players">${[1,2,3,4].map(n=>`<option value="${n}" ${n===2?'selected':''}>${n} player${n>1?'s':''}</option>`).join('')}</select></label><label>Duration<select name="duration">${[30,45,60,90].map(n=>`<option value="${n}" ${n===60?'selected':''}>${n} minutes</option>`).join('')}<option value="custom">Custom</option></select></label><label id="custom-duration-label" hidden>Custom minutes (15–180)<input type="number" name="custom" min="15" max="180" step="1" value="60"></label></div><label>Activities in plan<select name="activityCount" aria-describedby="planner-activity-count-help">${activityCounts.map(count=>`<option value="${count}">${count}</option>`).join('')}</select></label><p id="planner-activity-count-help">Includes drills and games. One-minute transitions between activities fit within your chosen session time.</p><div class="planner-pair"><label>Level<select name="level">${options(levels)}</select></label><label>Goal<select name="goal" aria-describedby="planner-priorities">${options(goals)}</select></label></div><label>Focus (optional)<select name="focus" aria-describedby="planner-priorities">${options(focuses,'Any focus')}</select></label><p id="planner-priorities">Goal sets the overall emphasis. Focus gives matching activities extra priority within a varied plan.</p><fieldset><legend>Court &amp; equipment</legend><p>One court, rackets and balls. No basket or markers needed. Activity time includes ball retrieval and short pauses.</p><label class="check-label"><input type="checkbox" name="wall">Permitted practice wall available</label></fieldset><p>Advanced uses harder variations. Mixed uses each activity’s mixed-level guidance.</p><p>Saved locally on this device. No account needed.</p><button class="button" type="submit" disabled>Generate my plan</button></form>${initialFields}<section id="session-area" aria-label="Your practice plan"><div id="session-summary"></div><div id="session-controls" class="plan-toolbar"></div><div class="print-heading"><h2>CourtUmpire practice plan</h2><p id="print-summary"></p></div><div id="session-blocks"><div class="empty"><p class="eyebrow">Make time for a good hit</p><h2>Your next practice, mapped out.</h2><p>Generate a plan with an introductory activity, main practice and a finish. One-minute transitions between activities fit within your session time.</p><p>Use the library to add your own choices, then adjust, swap or reorder.</p></div></div></section></div>`,'planner');
 page('/tennis-drills/','Tennis games and drills for 1–4 players',`Find ${activities.length} illustrated tennis drills and practice games. Filter by players, level, focus and activity type, then add them to your practice plan.`,
-  intro('Less searching. More playing.','Tennis games and drills<br><span>for 1–4 players</span>','Search by player count or focus. Each drill includes instructions and variations.')+
-  `${practiceNav()}<form class="filters" id="library-filters"><label>Search activities<input name="search" type="search" placeholder="Serve, volley…"></label><label>Players<select name="players"><option value="">Any players</option>${[1,2,3,4].map(n=>`<option value="${n}">${n} player${n>1?'s':''}</option>`).join('')}</select></label><details class="filter-options"><summary>More filters<span></span></summary><div><label>Activity type<select name="type">${options(['Cooperative drill','Competitive game','Match format'],'Any type')}</select></label><label>Focus<select name="focus">${options(focuses,'Any focus')}</select></label><label>Drill difficulty<select name="level">${options(['Beginner','Intermediate'],'Any difficulty')}</select></label></div></details></form>${initialFields}<div class="filter-bottom"><h2 id="result-count" class="library-results-heading" role="status">${activities.length} activities</h2><button class="secondary" type="button" id="reset-filters" hidden>Clear filters</button></div><div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid" id="results">${activities.map(card).join('')}</div>`,'library');
+  `<div class="library-title"><h1>Drill library</h1><button type="button" id="view-switch" hidden></button></div>
+  <form class="filters" id="library-filters" autocomplete="off">
+    <input name="search" type="search" aria-label="Search activities" placeholder="Search drills or skills">
+    ${segments('players','Players', ['',1,2,3,4], '', ['All','Solo','2','3','4'])}
+    <select name="focus" aria-label="Skill focus">${options(focuses,'All skills')}</select>
+    <select name="level" aria-label="Exact drill difficulty">${options(['Beginner','Intermediate'],'All difficulties')}</select>
+    <details class="filter-options"><summary>Filters<span></span></summary><div>
+      <label>Guide<select name="guide"><option value="">All guides</option><option value="animated">Animated</option><option value="static">Static</option></select></label>
+      <label>Equipment<select name="equipment"><option value="">Any equipment</option><option value="balls">Rackets and balls</option><option value="none">No ball needed</option><option value="pair">Two balls required</option></select></label>
+      <label>Facility<select name="wall"><option value="">Any facility</option><option value="exclude">No wall needed</option><option value="required">Wall required</option></select></label>
+      <label>Drill type<select name="type">${options(['Cooperative drill','Competitive game','Match format'],'Any type')}</select></label>
+    </div><p>Difficulty matches the drill exactly. Practice level can include easier drills.</p></details>
+    <!-- preview preference -->
+  </form>${initialFields}
+  <div class="filter-bottom"><h2 id="result-count" class="library-results-heading" role="status">${activities.length} drills</h2><button class="secondary" type="button" id="reset-filters" hidden>Clear filters</button></div>
+  <div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid" id="results">${activities.map(card).join('')}</div>
+  <section class="library-more"><h2>Tennis games and drills for 1–4 players</h2><p>Search by player count or focus. Each drill includes instructions and variations.</p>${practiceNav()}${playerCards()}</section>`,'library');
+
+function segments(name, label, values, active, labels) {
+  return `<div class="segments" role="group" aria-label="${label}">
+    <select aria-label="${label}" name="${name}">${values.map((n,i)=>`<option value="${n}" ${active===n?'selected':''}>${labels[i]}</option>`).join('')}</select>
+    ${values.map((n,i)=>`<button type="button" data-choice-value="${n}" aria-label="${name==='players' && n ? n+' player'+(n===1?'':'s'):labels[i]}" aria-pressed="${active===n}">${labels[i]}</button>`).join('')}
+  </div>`;
+}
 for (const p of playerPages) page(`/tennis-drills/${p.slug}/`,`Tennis games and drills for ${p.count} player${p.count>1?'s':''}`,p.count === 4 ? 'Choose tennis drills and practice games for 4 players on one court. Compare cooperative rallies, doubles serve and return, and partner rotations by level and time.' : p.intro,
   intro(`On court with ${p.count}`,`Tennis drills for ${p.count} player${p.count>1?'s':''}<br><span>Make every minute count.</span>`,p.intro)+
-  `${practiceNav()}<section class="practice-banner" id="player-introduction">${p.count === 4 ? fourPlayerChoices() : `<h2>${p.count === 3 ? 'A turn for everyone.' : 'Before your first ball.'}</h2>`}<p>${p.advice}</p><a class="button" href="/practice-planner/?players=${p.count}">Plan a ${p.count}-player session</a>${planLinks(p.count)}</section><h2>Activities for ${p.count === 1 ? 'solo practice' : `${p.count} players`}</h2><div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid">${activities.filter(a=>a.players.includes(p.count)).map(card).join('')}</div>`,'players');
+  `${practiceNav()}<section class="practice-banner" id="player-introduction">${p.count === 4 ? fourPlayerChoices() : `<h2>${p.count === 3 ? 'A turn for everyone.' : 'Before your first ball.'}</h2>`}<p>${p.advice}</p><a class="button" href="/practice-planner/?players=${p.count}">Plan a ${p.count}-player session</a><a class="text-link" href="/tennis-drills/?players=${p.count}">Filter these drills →</a>${planLinks(p.count)}</section><h2>Activities for ${p.count === 1 ? 'solo practice' : `${p.count} players`}</h2><div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid">${activities.filter(a=>a.players.includes(p.count)).map(card).join('')}</div>`,'players');
 const drills = Object.fromEntries(await Promise.all([...illustrations.keys()].map(async id => [id,await loadDrill(id)])));
 function drillDemo(a) {
   if (!illustrations.has(a.id)) return court(a);

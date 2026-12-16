@@ -17,7 +17,7 @@
 html[data-cu-app="1"] :is(.site-header,.breadcrumbs,.app-invite,.match-invite,.footer-columns) {display:none!important}
 html[data-cu-app="1"] {background:#05111b}
 html[data-cu-app="1"][data-cu-theme="light"] {background:#fafbfd}
-</style><title>Tennis Practice Planner for 1–4 Players | CourtUmpire</title><meta name="description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><link rel="canonical" href="https://courtumpire.com/practice-planner/"><meta property="og:type" content="website"><meta property="og:site_name" content="CourtUmpire"><meta property="og:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta property="og:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta property="og:url" content="https://courtumpire.com/practice-planner/"><meta property="og:image" content="https://courtumpire.com/assets/social-card.jpg"><meta property="og:image:alt" content="CourtUmpire tennis app icon"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta name="twitter:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta name="twitter:image" content="https://courtumpire.com/assets/social-card.jpg"><meta name="twitter:image:alt" content="CourtUmpire tennis app icon"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="/assets/favicon-32.png"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/weekly/weekly.css"><link rel="stylesheet" href="/practice/practice.css?v=ux2"><link rel="stylesheet" href="/tools/tools.css"><script src="/analytics.js" defer></script><script type="module" src="/practice/site.mjs?v=ux4a2"></script><link rel="stylesheet" href="/practice/practice-home.css?v=ux4a2"><script type="module" src="/practice/inline-drills.mjs?v=session1"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://courtumpire.com/"},{"@type":"ListItem","position":2,"name":"Practice","item":"https://courtumpire.com/practice/"},{"@type":"ListItem","position":3,"name":"Build a practice","item":"https://courtumpire.com/practice-planner/"}]}</script></head>
+</style><title>Tennis Practice Planner for 1–4 Players | CourtUmpire</title><meta name="description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><link rel="canonical" href="https://courtumpire.com/practice-planner/"><meta property="og:type" content="website"><meta property="og:site_name" content="CourtUmpire"><meta property="og:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta property="og:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta property="og:url" content="https://courtumpire.com/practice-planner/"><meta property="og:image" content="https://courtumpire.com/assets/social-card.jpg"><meta property="og:image:alt" content="CourtUmpire tennis app icon"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta name="twitter:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta name="twitter:image" content="https://courtumpire.com/assets/social-card.jpg"><meta name="twitter:image:alt" content="CourtUmpire tennis app icon"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="/assets/favicon-32.png"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/weekly/weekly.css"><link rel="stylesheet" href="/practice/practice.css?v=ux2"><link rel="stylesheet" href="/tools/tools.css"><script src="/analytics.js" defer></script><script type="module" src="/practice/site.mjs?v=ux4b1"></script><link rel="stylesheet" href="/practice/practice-home.css?v=ux4a2"><link rel="stylesheet" href="/practice/discovery.css?v=ux4b1" media="screen"><script type="module" src="/practice/inline-drills.mjs?v=session1"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://courtumpire.com/"},{"@type":"ListItem","position":2,"name":"Practice","item":"https://courtumpire.com/practice/"},{"@type":"ListItem","position":3,"name":"Build a practice","item":"https://courtumpire.com/practice-planner/"}]}</script></head>
 <body data-page="planner" data-section="practice"><a class="skip-link" href="#main-content">Skip to content</a><header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="/" aria-label="CourtUmpire home"><img src="/assets/app-icon-256.webp" alt="CourtUmpire app icon" width="42" height="42"><span>Court<span class="accent-text">Umpire</span></span></a>
@@ -194,8 +194,15 @@ html[data-cu-app="1"][data-cu-theme="light"] {background:#fafbfd}
   const back = performance.getEntriesByType('navigation')[0]?.type==='back_forward';
   const restored = library && back && history.state?.drillReturn;
   const values = restored?.filters || Object.fromEntries(query);
+  if (library) {
+    if (matchMedia('(max-width:760px)').matches) document.body.dataset.layout = 'list';
+    try {
+      const mode = restored?.layout || sessionStorage.getItem('cu.drillLayout');
+      if (['list','grid'].includes(mode)) document.body.dataset.layout = mode;
+    } catch { /* Default responsive layout. */ }
+  }
   if (!library && !(location.hash==='#build-your-own' && values.players && values.duration)) return;
-  if (library && !['players','focus','type','level','search','wall'].some(k=>values[k])) return;
+  if (library && !['players','focus','type','level','search','wall','guide','equipment'].some(k=>values[k])) return;
   for (const control of form.elements) {
     const value = values[control.name];
     if (!value) continue;
@@ -203,7 +210,10 @@ html[data-cu-app="1"][data-cu-theme="light"] {background:#fafbfd}
     else if (control.type==='search' || (control.options && [...control.options].some(o=>o.value===value))) control.value = value;
   }
   if (library) {
-    form.querySelector('details').open = restored?.moreFilters ?? !!(values.focus || values.level || values.type || values.wall);
+    form.querySelector('details').open = restored?.moreFilters ?? !!(values.guide || values.equipment || values.type || values.wall);
+  }
+  for (const button of form.querySelectorAll('[data-choice-value]')) {
+    button.setAttribute('aria-pressed',button.dataset.choiceValue === button.parentElement.querySelector('select').value);
   }
   form.inert = true;
   form.dataset.pendingFields = '';

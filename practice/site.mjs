@@ -86,7 +86,7 @@ if(['practice','planner','library','activity','players'].includes(kind)){
   if (kind==='practice') import('./practice-home.mjs?v=ux4a2').catch(()=>{});
   let app;
   try {
-    [app] = await Promise.all([import('./app.mjs?v=ux4a2'),presentation]);
+    [app] = await Promise.all([import('./app.mjs?v=ux4b1'),presentation]);
   } finally {
     const form = document.querySelector('form[data-pending-fields]');
     if (form) {

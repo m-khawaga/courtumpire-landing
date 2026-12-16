@@ -3,7 +3,8 @@ import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs?v=ux2';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=advanced1';
 import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs?v=advanced1';
-import { card, linkedPreview, instructions, escape } from './render.mjs?v=ux2';
+import { illustrations } from './illustrations.mjs?v=lanes1';
+import { linkedPreview, instructions, escape } from './render.mjs?v=ux2';
 import { hydrateVideos } from './video.mjs';
 import { printReport } from './print-plan.mjs?v=ux2';
 import { adMode } from './ads-config.mjs';
@@ -232,6 +233,7 @@ document.addEventListener('click', event => {
   if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const form = document.querySelector('#library-filters');
   const drillReturn = {
+    layout: document.body.dataset.layout,
     moreFilters: form?.querySelector('details').open,
     filters: form && Object.fromEntries(new FormData(form)),
     expanded: [...document.querySelectorAll('.preset-card details[open]')].map(details => details.closest('.preset-card').id),
@@ -243,19 +245,16 @@ document.addEventListener('click', event => {
 function restorePreviewPosition() {
   const state = history.state?.drillReturn;
   if (!state || performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return;
-  const form = document.querySelector('#library-filters');
-  if (form && state.filters) {
-    for (const [key,value] of Object.entries(state.filters)) form.elements.namedItem(key).value = value;
-    form.querySelector('details').open = !!state.moreFilters;
-    form.dispatchEvent(new Event('input'));
-  }
   for (const id of state.expanded) {
     const details = document.getElementById(id)?.querySelector('details');
     if (details) details.open = true;
   }
   requestAnimationFrame(() => {
     const link = document.querySelectorAll('.drill-link, .activity-card a, .preset-card li a')[state.index];
-    if (link?.pathname === state.path) window.scrollBy({top:link.getBoundingClientRect().top-state.top,behavior:'instant'});
+    if (link?.pathname === state.path) {
+      link.focus({preventScroll:true});
+      window.scrollBy({top:link.getBoundingClientRect().top-state.top,behavior:'instant'});
+    }
   });
 }
 const params = new URLSearchParams(location.search);
@@ -301,6 +300,21 @@ if (page === 'practice' || (groupEntry && !location.hash)) {
     }
   });
 }
+// Keep a single native form value for deep links, restoration and submission.
+for (const group of document.querySelectorAll('.segments')) {
+  const field = group.querySelector('select');
+  const choices = group.querySelectorAll('button');
+  const reflect = () => {
+    for (const b of choices) b.setAttribute('aria-pressed', b.dataset.choiceValue === field.value);
+  };
+  field.form.addEventListener('input',reflect);
+  field.form.addEventListener('change',reflect);
+  for (const b of choices) b.onclick = () => {
+    field.value = b.dataset.choiceValue;
+    for (const type of ['input','change']) field.dispatchEvent(new Event(type,{bubbles:true}));
+  };
+  reflect();
+}
 if (page === 'library') {
   const form = $('#library-filters');
   // Older URLs used Advanced and Mixed for adaptations, not catalogue levels.
@@ -308,31 +322,64 @@ if (page === 'library') {
     const level = params.get('level');
     form.elements.level.add(new Option(level+' adaptations (all levels)',level));
   }
-  if (params.get('wall') === 'exclude') {
-    form.querySelector('.filter-options div').insertAdjacentHTML('beforeend',
-      '<label>Equipment<select name="wall"><option value="">Any equipment</option><option value="exclude">No wall needed</option></select></label>');
+  const restored = performance.getEntriesByType('navigation')[0]?.type === 'back_forward' && history.state?.drillReturn;
+  for (const [key,value] of Object.entries(restored?.filters || Object.fromEntries(params))) {
+    const field = form.elements.namedItem(key);
+    if (field && field.name && 'value' in field) field.value = value;
   }
-  for (const key of ['players','focus','type','level','search','wall']) { const control = form.elements.namedItem(key); if (control && params.has(key)) control.value = params.get(key); }
+  form.dispatchEvent(new Event('input'));
   const options = form.querySelector('.filter-options');
   const extraCount = () => [...options.querySelectorAll('select')].filter(s=>s.value).length;
-  options.open = extraCount() > 0;
+  options.open = restored?.moreFilters ?? (extraCount() > 0);
+  const grid = $('#results');
+  const mode = $('#view-switch');
+  const compact = matchMedia('(max-width:760px)');
+  let chosen = restored?.layout;
+  try { chosen ||= sessionStorage.getItem('cu.drillLayout'); } catch { /* Optional. */ }
+  function layout() {
+    const list = (chosen || (compact.matches?'list':'grid')) === 'list';
+    document.body.dataset.layout = list ? 'list' : 'grid';
+    mode.textContent = list ? 'Grid' : 'List';
+    mode.setAttribute('aria-label',list ? 'Grid view' : 'List view');
+    mode.hidden = false;
+  }
+  layout();
+  compact.addEventListener?.('change',layout);
+  mode.onclick = () => {
+    chosen = document.body.dataset.layout === 'grid' ? 'list' : 'grid';
+    try { sessionStorage.setItem('cu.drillLayout',chosen); } catch { /* Per-page layout. */ }
+    layout();
+  };
+
   function filter() {
     options.querySelector('summary span').textContent = extraCount() ? ' ('+extraCount()+')' : '';
-    const data = new FormData(form), search = String(data.get('search')).trim().toLocaleLowerCase();
-    const filtered = activities.filter(a => (!data.get('players') || a.players.includes(Number(data.get('players')))) &&
-      (data.get('wall') !== 'exclude' || !a.facilities.includes('wall')) &&
-      (!data.get('type') || a.type === data.get('type')) && (!data.get('focus') || a.focus.includes(data.get('focus'))) &&
-      (!data.get('level') || ['Advanced','Mixed'].includes(data.get('level')) || a.level === data.get('level')) &&
-      `${a.title} ${a.description} ${a.focus.join(' ')} ${a.facilities.join(' ')}`.toLocaleLowerCase().includes(search));
-    $('#result-count').textContent = `${filtered.length} activit${filtered.length===1?'y':'ies'}${['Advanced','Mixed'].includes(data.get('level')) ? ' · use the listed level adaptations' : ''}`;
-    $('#results').innerHTML = filtered.length ? filtered.map(card).join('') : `<div class="empty"><h2>No activities match yet.</h2><p>Try fewer filters or clear them to explore all ${activities.length} activities.</p></div>`;
+    const data = Object.fromEntries(new FormData(form));
+    const search = data.search.trim().toLowerCase();
+    const filtered = activities.filter(a =>
+      (!data.players || a.players.includes(Number(data.players))) &&
+      (!data.wall || a.facilities.includes('wall') === (data.wall === 'required')) &&
+      (!data.guide || illustrations.has(a.id) === (data.guide === 'animated')) &&
+      (!data.equipment || (data.equipment === 'pair' ? a.id === 'parallel-lane-pairs' :
+        a.equipment.includes('balls') === (data.equipment === 'balls'))) &&
+      (!data.type || a.type === data.type) && (!data.focus || a.focus.includes(data.focus)) &&
+      (!data.level || ['Advanced','Mixed'].includes(data.level) || a.level === data.level) &&
+      `${a.title} ${a.description} ${a.focus.join(' ')} ${a.facilities.join(' ')}`.toLowerCase().includes(search));
+    $('#result-count').textContent = `${filtered.length} ${filtered.length===1?'drill':filtered.length?'drills':'activities'}${['Advanced','Mixed'].includes(data.level) ? ' · use the listed level adaptations' : ''}`;
+    // Keep the original SVG nodes, detaching non-matches so preview observers stop.
+    grid.replaceChildren(...filtered.map(a=>cards.get(a.id)));
+    if (!filtered.length) grid.innerHTML = '<div class="empty"><h2>No activities match yet.</h2><p>Try fewer filters or clear them to explore all '+activities.length+' activities.</p></div>';
     exposeAdd(); mountAds();
   }
-  form.addEventListener('input',filter); form.addEventListener('submit',event => event.preventDefault());
+  const cards = new Map([...grid.querySelectorAll('.activity-card')].map(card=>[card.querySelector('[data-add]').dataset.add,card]));
+  form.addEventListener('input',filter);
+  form.onsubmit = event => event.preventDefault();
   $('#reset-filters').hidden = false;
-  $('#reset-filters').addEventListener('click',() => { form.reset(); filter(); form.elements.search.focus(); });
-  // The unfiltered HTML already contains the full catalogue. Keep its images,
-  // preview observers and any expanded instructions intact on first load.
+  $('#reset-filters').onclick = () => {
+    form.reset();
+    options.open = false;
+    form.dispatchEvent(new Event('input'));
+    form.elements.search.focus();
+  };
   if ([...new FormData(form).values()].some(Boolean)) filter();
 }
 if (page === 'planner') {

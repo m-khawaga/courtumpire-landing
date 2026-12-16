@@ -39,9 +39,12 @@ export function card(a) {
     a.id === 'parallel-lane-pairs' ? 'Two balls required' : '';
   return `<article class="activity-card">
     <div class="card-heading"><h3><a href="/tennis-drills/${a.slug}/">${title}</a></h3>
-      <p class="eyebrow">${a.players.join(' / ')} player${a.players[0] === 1 ? '' : 's'} · ${escape(a.level)} · ${a.suggested} min</p></div>
+      <p class="eyebrow">${a.players.join(' / ')} player${a.players[0] === 1 ? '' : 's'} · ${a.suggested} min</p>
+      <span>${escape(a.level)} · ${escape(a.focus[0])}</span>
+      <span>${setup || 'Rackets &amp; balls'}</span>
+      ${illustrations.has(a.id)?'<strong class="animated-mark">Animated</strong>':''}</div>
     ${drillLink(a,court(a,true,true))}
-    <div class="card-copy"><p>${escape(a.description)}</p>${setup ? `<small>${setup}</small>` : ''}
+    <div class="card-copy"><p>${escape(a.description)}</p>
       <div class="card-actions">
         <button type="button" class="button" data-add="${a.id}" aria-label="Add to session: ${title}" hidden>Add to session</button>
         <div class="drill-links"><a href="/tennis-drills/${a.slug}/" aria-label="View drill: ${title}">View drill<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
