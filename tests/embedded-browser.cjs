@@ -26,7 +26,21 @@ const origin='http://127.0.0.1:4187',output='.local-review/embedded';
           const palette=await page.evaluate(()=>({theme:document.documentElement.dataset.cuTheme,bg:getComputedStyle(document.body).backgroundColor}));
           check(palette.theme===theme,'explicit app appearance');
           check(palette.bg===(theme==='light'?'rgb(250, 251, 253)':'rgb(5, 17, 27)'),'resolved background palette');
-          check(await page.locator('.site-footer').getByRole('link',{name:'Privacy Policy',exact:true}).isVisible(),'privacy access retained');
+          const legal=page.locator('.site-footer details.cu-legal');
+          const disclosure=legal.locator('summary');
+          check(await disclosure.isVisible() && await disclosure.innerText()==='Privacy & legal','legal disclosure is discoverable');
+          await disclosure.click();
+          const policy=legal.getByRole('link',{name:'Privacy Policy',exact:true});
+          check(await policy.isVisible(),'privacy access retained');
+          const target=new URL(await policy.getAttribute('href'),origin);
+          check(target.origin===origin && target.pathname==='/privacy.html' && target.searchParams.get('cu-app')==='1' &&
+            target.searchParams.get('cu-theme')===theme,'privacy stays in the same embedded theme');
+          if (route==='/practice-planner/') {
+            await policy.click();
+            await page.waitForURL(url=>url.pathname==='/privacy.html');
+            check(await page.getByRole('heading',{name:'Privacy Policy',exact:true,level:1}).isVisible(),'privacy destination opens');
+            check(await page.evaluate(()=>document.documentElement.dataset.cuTheme)===theme,'privacy page retains theme');
+          } else await disclosure.click();
           if(route==='/demo/'&&width===390)await page.screenshot({path:output+'/article-'+theme+'.png'});
         }
       }
