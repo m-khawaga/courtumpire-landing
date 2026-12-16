@@ -1,10 +1,11 @@
+import { mountOverview } from './session-overview.mjs?v=session2';
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=advanced1';
 import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs?v=advanced1';
-import { card, linkedPreview, instructions, escape } from './render.mjs?v=lanes1';
+import { card, linkedPreview, instructions, escape } from './render.mjs?v=session1';
 import { hydrateVideos } from './video.mjs';
-import { printReport } from './print-plan.mjs?v=lanes1';
+import { printReport } from './print-plan.mjs?v=session1';
 import { adMode } from './ads-config.mjs';
 // No advertising renderer/provider script is fetched in off mode.
 const mountAds = adMode(location) === 'preview' ? (await import('./ads.mjs')).mountAds : () => {};
@@ -12,6 +13,7 @@ const $ = selector => document.querySelector(selector);
 const storage = { getItem:key => localStorage.getItem(key), setItem:(key,value) => localStorage.setItem(key,value) };
 const loaded = load(storage);
 let session = loaded.session;
+let savedHere = !!session;
 let courtsideIndex = null;
 let printDetails = [], previousCourtside = null;
 const page = document.body.dataset.page;
@@ -35,6 +37,59 @@ async function printWhenReady(button) {
     button.disabled = false;
   }
 }
+let overviewPrinting = false;
+async function exportPractice(button) {
+  if (!session?.blocks.length) return;
+  if (document.documentElement.dataset.cuNativePdf !== '1') { await printWhenReady(button); return; }
+  try {
+    const prepared = document.createElement('template');
+    prepared.innerHTML = printReport(session);
+    const report = prepared.content.firstElementChild;
+    document.body.append(report);
+    try {
+      const captured = { ...session, blocks: session.blocks.map(block => ({ ...block })) };
+      await saveEmbeddedPdf(report, { preparePractice: async imageData => {
+        const {practiceDefinition} = await import('./native-plan.mjs?v=lanes1');
+        return practiceDefinition(captured,report,imageData);
+      }});
+    } finally { report.remove(); }
+  } catch { announce('Could not prepare the practice plan PDF. Try again.'); }
+  return;
+}
+function visit(mode) {
+  if (!session?.blocks.length) return;
+  if (page !== 'planner') {
+    if (!savedHere) {
+      overview.notify('Storage unavailable. Export your session here before leaving this page.');
+      return;
+    }
+    const url = new URL('/practice-planner/', location.origin);
+    if (document.documentElement.dataset.cuApp === '1') {
+      url.searchParams.set('cu-app','1');
+      url.searchParams.set('cu-theme',document.documentElement.dataset.cuTheme || 'dark');
+    }
+    url.hash = mode === 'start' ? 'courtside' : 'session-area';
+    location.assign(url.href);
+  } else if (mode === 'start') {
+    $('[data-start]').click();
+  } else {
+    const area = $('#session-area');
+    area.tabIndex = -1;
+    area.focus({preventScroll:true});
+    area.scrollIntoView({block:'start',behavior:'instant'});
+  }
+}
+
+const overview = mountOverview({
+  read:()=>session, visit, remove, move, undo, clear, setMinutes,
+  async print(button) {
+    if (!browserReady && !document.documentElement.dataset.cuApp) {
+      enableBrowserPlan(import('./browser-plan.mjs?v=session1'), () => !document.documentElement.dataset.cuApp);
+    }
+    overviewPrinting = document.documentElement.dataset.cuNativePdf !== '1';
+    await exportPractice(button);
+  }
+});
 function notice(message, actions = []) {
   const node = $('#planner-notice') || $('#library-notice');
   if (!node) return;
@@ -46,27 +101,114 @@ function notice(message, actions = []) {
   }
   node.focus();
 }
-function persist() {
+// Undo keeps only removed blocks, never a competing session. Any other edit,
+// including a cross-tab replacement, retires the stack.
+const removals = [];
+let expiry;
+function forgetRemovals() {
+  clearTimeout(expiry);
+  removals.length = 0;
+  overview.offerUndo(null);
+}
+function showLatest() {
+  clearTimeout(expiry);
+  const last = removals.at(-1);
+  overview.offerUndo(last && byId.get(last.block.id).title);
+  if (last) expiry = setTimeout(forgetRemovals, Math.max(0,last.until-Date.now()));
+}
+function remove(index) {
+  if (!session?.blocks[index]) return;
+  const [block] = session.blocks.splice(index,1);
+  removals.push({block,index,edited:session.edited,until:Date.now()+8000});
+  session.edited = true;
+  renderPlan();
+  persist(true);
+  showLatest();
+}
+function undo() {
+  const last = removals.at(-1);
+  if (!last || !session || last.until <= Date.now()) return forgetRemovals();
+  removals.pop();
+  session.blocks.splice(last.index,0,last.block);
+  session.edited = last.edited;
+  renderPlan();
+  persist(true);
+  showLatest();
+  return last.index;
+}
+function move(from,to) {
+  if (from===to || !session?.blocks[from] || !session.blocks[to]) return;
+  const [block] = session.blocks.splice(from,1);
+  session.blocks.splice(to,0,block);
+  session.edited = true;
+  renderPlan();
+  persist();
+}
+function clear() {
+  forgetRemovals();
+  let cleared = false;
+  try { localStorage.removeItem(SESSION_KEY); cleared = localStorage.getItem(SESSION_KEY)===null; }
+  catch { /* Report the persistence failure. */ }
+  session = null;
+  courtsideIndex = null;
+  renderPlan();
+  refreshSession();
+  overview.notify(cleared ? 'Session cleared.' : 'Cleared for this visit. A saved session may return after reloading.');
+}
+function persist(keepUndo = false) {
+  if (!keepUndo) forgetRemovals();
+  refreshSession();
+  return saveSession();
+}
+function saveSession() {
   const saved = save(storage,session);
-  if (!saved) notice('Your plan works for this visit, but local storage is unavailable. Copy or print it before leaving.');
+  savedHere = saved;
+  if (!saved) {
+    const warning = 'Your plan works for this visit, but local storage is unavailable. Copy or print it before leaving.';
+    announce(warning);
+    overview.notify(warning);
+  }
   return saved;
 }
 function announce(message) {
   const node = $('#planner-notice') || $('#library-notice'); if (node) node.textContent = message;
 }
-function exposeAdd() { document.querySelectorAll('[data-add]').forEach(button => { button.hidden = false; }); }
+function refreshSession() {
+  overview.refresh();
+  exposeAdd();
+}
+// Derive card membership from the same blocks as the overview, including
+// deliberate repeats. Filtering can replace the cards without changing a plan.
+function exposeAdd() {
+  const counts = new Map();
+  for (const {id} of session?.blocks || []) counts.set(id,(counts.get(id) || 0)+1);
+  for (const button of document.querySelectorAll('[data-add]')) {
+    button.hidden = false;
+    if (!button.closest('.activity-card')) continue;
+    const id = button.dataset.add;
+    const count = counts.get(id) || 0;
+    const label = count ? (count > 1 ? count+' in session' : 'In session')+' · Add again' : 'Add to session';
+    if (button.textContent !== label) {
+      button.textContent = label;
+      button.setAttribute('aria-label',label+': '+byId.get(id).title);
+      button.toggleAttribute('data-in-session',count > 0);
+    }
+  }
+}
 exposeAdd();
 document.addEventListener('click',event => {
   const button = event.target.closest('[data-add]');
   if (!button) return;
   const a = byId.get(button.dataset.add);
   if (!a) return;
-  const current = session || { version:1, settings:structuredClone(defaults), blocks:[], edited:false };
+  const compatible = () => ({ version:1, settings:{ ...structuredClone(defaults), players:a.players[0], facilities:[...a.facilities] }, blocks:[], edited:false });
+  if (!session && load(storage).invalid && !confirm('This device has a saved practice that cannot be read. Replace it?')) return;
+  const current = session || compatible();
   const issues = conflicts(a,current.settings);
   if (issues.length) {
     notice(issues.join(' ')+' Start a new compatible session to add it. This replaces your current saved plan.',[
       { label:'Start new compatible session', run:() => {
-        session = add({ version:1, settings:{ ...structuredClone(defaults), players:a.players[0], facilities:[...a.facilities] }, blocks:[], edited:false },a.id);
+        session = add(compatible(),a.id);
         added(a,persist());
       } }, { label:'Keep my current session', run:() => announce('Your current session is unchanged.') }
     ]);
@@ -77,9 +219,10 @@ document.addEventListener('click',event => {
 });
 function added(a,stored) {
   track('drill_used',{player_count:String(a.players[0]),source_context:page});
-  notice(`${a.title} added. Your session now has ${activityLabel(session.blocks.length)}, ${total(session)} planned / ${session.settings.duration} target minutes.${stored?'':' Local storage is unavailable. Copy or print your plan before leaving.'}`);
-  const n = $('#library-notice');
-  if (n) { const link = document.createElement('a'); link.href = '/practice-planner/'; link.className = 'text-link'; link.textContent = 'Open my session →'; n.append(link); }
+  if (stored) {
+    announce('');
+    overview.notify(a.title+' added.');
+  }
   if (page === 'planner') renderPlan();
 }
 // Some WebViews rebuild the document on Back. Keep UI state on this history
@@ -216,12 +359,11 @@ function renderPlan() {
   if (!session?.blocks.length) {
     $('#session-summary').innerHTML = '<h2>A plan that fits your court.</h2><p class="muted">Choose a time and activity count to generate a session, or add activities from the library.</p>';
     $('#session-controls').innerHTML = '<a class="secondary" href="/tennis-drills/">Browse games & drills</a>';
-    if (session) $('#session-controls').insertAdjacentHTML('beforeend','<button class="secondary" type="button" data-clear>Clear saved session</button>');
     $('#session-blocks').innerHTML = ''; $('#print-summary').textContent = ''; return;
   }
   const planned = total(session), target = session.settings.duration;
   $('#session-summary').innerHTML = `<h2>Your practice, ready to play.</h2><p class="plan-total ${planned!==target?'over-target':''}">${planned} planned / ${target} target minutes</p><p class="muted">${session.settings.players} player${session.settings.players>1?'s':''} · ${escape(session.settings.level)} · ${escape(session.settings.goal)} · ${activityLabel(session.blocks.length)}${session.edited?' · Edited plan':''}<br>Includes ${Math.max(0,session.blocks.length-1)} one-minute transitions for retrieval, water and role changes. Pause longer if you need to.</p>${planned!==target?'<p class="notice">Your edited plan differs from the target. Adjust block minutes, remove activities or regenerate to match it.</p>':''}`;
-  $('#session-controls').innerHTML = '<button class="button" type="button" data-start>Start session</button><button class="secondary" type="button" data-print>Print / Save PDF</button><button class="secondary" type="button" data-copy>Copy session summary</button><a class="secondary" href="/tennis-drills/">Add activities</a><button class="secondary" type="button" data-clear>Clear saved session</button>';
+  $('#session-controls').innerHTML = '<button class="button" type="button" data-start>Start session</button><button class="secondary" type="button" data-print>Print / Save PDF</button><button class="secondary" type="button" data-copy>Copy session summary</button><a class="secondary" href="/tennis-drills/">Add activities</a>';
   $('#print-summary').textContent = `${session.settings.players} players · ${session.settings.level} · ${activityLabel(session.blocks.length)} · ${planned} planned / ${target} target minutes · Includes one-minute transitions.`;
   if (active) {
     courtsideIndex = Math.max(0,Math.min(courtsideIndex,session.blocks.length-1));
@@ -237,42 +379,35 @@ function focusControl(attribute,index) {
   if (node && !node.disabled) node.focus();
   else ($(`[data-minutes="${index}"]`) || $('[data-start]') || $('#planner-form button[type=submit]'))?.focus();
 }
+// Both editors change one block by position, never the catalogue suggestion.
+function setMinutes(index,minutes) {
+  const block = session?.blocks[index];
+  if (!block || !Number.isInteger(minutes) || minutes < byId.get(block.id).minimum || minutes > 180) return false;
+  if (block.minutes === minutes) return true;
+  block.minutes = minutes;
+  session.edited = true;
+  forgetRemovals();
+  renderPlan();
+  overview.refreshTotals();
+  saveSession();
+  return true;
+}
 document.addEventListener('change',event => {
   const node = event.target.closest('[data-minutes]'); if (!node || !session) return;
   const index = Number(node.dataset.minutes), minutes = Number(node.value), minimum = byId.get(session.blocks[index].id).minimum;
-  if (!Number.isInteger(minutes) || minutes < minimum || minutes > 180) { node.value = session.blocks[index].minutes; notice(`Choose a whole duration from ${minimum} to 180 minutes for this activity.`); return; }
-  session.blocks[index].minutes = minutes; session.edited = true; renderPlan(); persist(); focusControl('data-minutes',index);
+  if (!setMinutes(index,minutes)) { node.value = session.blocks[index].minutes; notice(`Choose a whole duration from ${minimum} to 180 minutes for this activity.`); return; }
+  focusControl('data-minutes',index);
 });
 document.addEventListener('click',async event => {
   if (page !== 'planner') return;
   const button = event.target.closest('button'); if (!button) return;
-  if (button.hasAttribute('data-clear')) {
-    if (!confirm('Clear the saved practice session from this device?')) return;
-    let cleared = false;
-    try { localStorage.removeItem(SESSION_KEY); cleared = localStorage.getItem(SESSION_KEY)===null; } catch { /* Report the persistence failure. */ }
-    session = null; courtsideIndex = null; renderPlan(); announce(cleared?'Saved session cleared.':'Session cleared for this visit. Local storage could not be cleared; a previous saved session may return after reloading.'); return;
-  }
   if (!session?.blocks.length) return;
   if (button.hasAttribute('data-start')) { courtsideIndex = 0; renderPlan(); $('[data-exit]').focus(); return; }
   if (button.hasAttribute('data-exit')) { courtsideIndex = null; renderPlan(); $('[data-start]').focus(); return; }
   if (button.hasAttribute('data-next')) { courtsideIndex++; renderPlan(); $('[data-next]').focus(); return; }
   if (button.hasAttribute('data-previous')) { courtsideIndex--; renderPlan(); $('[data-previous]').focus(); return; }
   if (button.hasAttribute('data-print')) {
-    if (document.documentElement.dataset.cuNativePdf !== '1') { await printWhenReady(button); return; }
-    try {
-      const prepared = document.createElement('template');
-      prepared.innerHTML = printReport(session);
-      const report = prepared.content.firstElementChild;
-      document.body.append(report);
-      try {
-        const captured = { ...session, blocks: session.blocks.map(block => ({ ...block })) };
-        await saveEmbeddedPdf(report, { preparePractice: async imageData => {
-          const {practiceDefinition} = await import('./native-plan.mjs?v=lanes1');
-          return practiceDefinition(captured,report,imageData);
-        }});
-      } finally { report.remove(); }
-    } catch { announce('Could not prepare the practice plan PDF. Try again.'); }
-    return;
+    await exportPractice(button); return;
   }
   if (button.hasAttribute('data-copy')) {
     try { await navigator.clipboard.writeText(summary(session)); announce('Session summary copied.'); }
@@ -282,15 +417,27 @@ document.addEventListener('click',async event => {
     } return;
   }
   let index, focusAttribute;
-  if (button.hasAttribute('data-remove')) { index=Number(button.dataset.remove); session.blocks.splice(index,1); focusAttribute='data-remove'; }
-  else if (button.hasAttribute('data-up')) { index=Number(button.dataset.up); if (index===0) return; [session.blocks[index-1],session.blocks[index]]=[session.blocks[index],session.blocks[index-1]]; index--; focusAttribute='data-up'; }
-  else if (button.hasAttribute('data-down')) { index=Number(button.dataset.down); if (index>=session.blocks.length-1) return; [session.blocks[index+1],session.blocks[index]]=[session.blocks[index],session.blocks[index+1]]; index++; focusAttribute='data-down'; }
-  else if (button.hasAttribute('data-swap')) { index=Number(button.dataset.swap); const options = swapOptions(session,index); if (!options.length) return; session.blocks[index].id = options[0].id; announce(`Swapped to ${options[0].title}. Duration preserved.`); focusAttribute='data-swap'; }
+  if (button.hasAttribute('data-remove')) {
+    index=Number(button.dataset.remove);
+    remove(index);
+    if (session.blocks.length) focusControl('data-remove',Math.min(index,session.blocks.length-1));
+    else overview.focusUndo();
+    return;
+  }
+  if (button.hasAttribute('data-up') || button.hasAttribute('data-down')) {
+    const up = button.hasAttribute('data-up');
+    const from = Number(up ? button.dataset.up : button.dataset.down);
+    const to = from + (up ? -1 : 1);
+    move(from,to);
+    focusControl(up ? 'data-up' : 'data-down',to);
+    return;
+  }
+  if (button.hasAttribute('data-swap')) { index=Number(button.dataset.swap); const options = swapOptions(session,index); if (!options.length) return; session.blocks[index].id = options[0].id; announce(`Swapped to ${options[0].title}. Duration preserved.`); focusAttribute='data-swap'; }
   else return;
   session.edited = true; renderPlan(); persist(); focusControl(focusAttribute,Math.min(index,session.blocks.length-1));
 });
 window.addEventListener('beforeprint',() => {
-  if(page!=='planner')return;
+  if(page!=='planner' && !overviewPrinting)return;
   if(session?.blocks.length)track('print_requested',{document_type:'practice_plan'});
   previousCourtside = courtsideIndex;
   if (courtsideIndex !== null) { courtsideIndex = null; renderPlan(); }
@@ -303,13 +450,15 @@ window.addEventListener('beforeprint',() => {
   }
 });
 window.addEventListener('afterprint',() => {
+  overviewPrinting = false;
   document.getElementById('print-report')?.remove();
   printDetails.forEach(([node,wasOpen])=> { node.open = wasOpen; });
   if (previousCourtside !== null) { courtsideIndex = previousCourtside; renderPlan(); }
 });
 window.addEventListener('storage',event => {
-  if (event.key !== SESSION_KEY) return;
-  session = load(storage).session; courtsideIndex = null; renderPlan(); announce('Session updated from another tab. Reload before generating if you want its saved settings in the form.');
+  if (event.key !== null && event.key !== SESSION_KEY) return;
+  forgetRemovals();
+  session = load(storage).session; savedHere = !!session; courtsideIndex = null; refreshSession(); renderPlan(); announce('Session updated from another tab. Reload before generating if you want its saved settings in the form.');
 });
 // Reviewed local videos only; native controls, no autoplay, no remote embeds.
 hydrateVideos();
@@ -318,3 +467,19 @@ if (loaded.unavailable) announce('Local storage is unavailable. You can use the 
 mountAds();
 
 restorePreviewPosition();
+if (page === 'planner' && location.hash === '#courtside' && session?.blocks.length) {
+  history.replaceState(history.state,'','#session-area');
+  visit('start');
+}
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  const saved = load(storage);
+  if (!saved.unavailable && JSON.stringify(saved.session) !== JSON.stringify(session)) {
+    forgetRemovals();
+    session = saved.session;
+    savedHere = !!session;
+    courtsideIndex = null;
+    renderPlan();
+    refreshSession();
+  }
+});

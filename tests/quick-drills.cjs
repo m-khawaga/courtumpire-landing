@@ -396,10 +396,13 @@ const sizes = [
         if (width === 1366 || width === 390)
           await snap(width === 390 ? 'mobile' : 'desktop', width === 390 ? demo : p.locator('.detail-grid'));
       }
-      await demo.locator('.drill-options button').click();
+      assert.equal(await demo.locator('.drill-options button').count(),0);
+      await p.emulateMedia({media:'print'});
       assert(await demo.locator(':scope > .court-figure').isVisible());
       assert(await demo.locator('.drill-player').isHidden());
       await snap('schematic', demo.locator(':scope > .court-figure'));
+      await p.emulateMedia({media:'screen'});
+      assert(await demo.locator(':scope > .court-figure').isHidden());
       for (const theme of ['light', 'dark']) {
         await p.goto(origin + path + '?cu-app=1&cu-theme=' + theme);
         await demo.scrollIntoViewIfNeeded();

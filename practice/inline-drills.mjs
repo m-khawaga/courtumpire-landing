@@ -11,8 +11,12 @@ let hovered,
   away = false,
   paused = false;
 
+const toggle = document.querySelector('.preview-toggle');
+const preference = 'courtumpire.previews.paused';
+try { paused = localStorage.getItem(preference) === '1'; } catch { /* Per-page preference. */ }
+
 function candidate() {
-  if (paused || away || document.hidden || reduced.matches || !previews.size) return;
+  if (paused || document.querySelector("#session-sheet[open]") || away || document.hidden || reduced.matches || !previews.size) return;
   const top = Math.max(0, document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0);
   const visible = (box) => Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, top));
   if (main && visible(main.getBoundingClientRect())) return;
@@ -62,6 +66,7 @@ window.addEventListener('scroll', schedule, { passive: true });
 window.addEventListener('resize', schedule);
 document.addEventListener('toggle', schedule, true);
 document.addEventListener('visibilitychange', select);
+document.addEventListener('session-visibility', select);
 window.addEventListener('pagehide', () => {
   away = true;
   select();
@@ -71,18 +76,19 @@ window.addEventListener('pageshow', () => {
   select();
 });
 
-function syncToggle(button) {
-  button.hidden = reduced.matches;
-  button.textContent = paused ? 'Resume previews' : 'Pause previews';
-}
 function syncMotion() {
-  for (const court of previews) syncToggle(court.toggle);
+  if (toggle) {
+    toggle.hidden = reduced.matches || !previews.size;
+    toggle.classList.toggle('resume', paused);
+    toggle.textContent = paused ? 'Resume previews' : 'Pause previews';
+  }
   select();
 }
 reduced.addEventListener?.('change', syncMotion);
 document.addEventListener('click', (event) => {
   if (!event.target.closest('.preview-toggle')) return;
   paused = !paused;
+  try { localStorage.setItem(preference, paused ? '1' : '0'); } catch { /* Storage unavailable. */ }
   syncMotion();
 });
 
@@ -133,8 +139,6 @@ class InlineRally extends HTMLElement {
     </style>
     <slot></slot><svg hidden aria-hidden="true" viewBox="0 0 440 518"></svg>`;
     this.svg = root.querySelector('svg');
-    this.toggle = this.closest('.preview-panel,.activity-card')?.querySelector('.preview-toggle');
-    if (!this.toggle) return;
     this.at = 0;
     this.onpointerenter = (e) => {
       if (e.pointerType === 'touch' || (e.pointerType === 'pen' && e.buttons)) return;
@@ -155,7 +159,7 @@ class InlineRally extends HTMLElement {
       this.disable();
     };
     previews.add(this);
-    syncToggle(this.toggle);
+    if (previews.size === 1) syncMotion();
     viewport?.observe(this);
     this.classList.remove('unavailable');
     if (poster.complete && !poster.naturalWidth) poster.onerror();
@@ -214,13 +218,13 @@ class InlineRally extends HTMLElement {
     if (hovered === this) hovered = undefined;
     this.controller?.abort();
     this.draw = undefined;
-    this.toggle.hidden = true;
+    if (!previews.size) syncMotion();
     this.svg.setAttribute('hidden', '');
     this.shadowRoot.querySelector('slot').hidden = false;
     schedule();
   }
   disconnectedCallback() {
-    if (this.toggle) this.disable();
+    this.disable();
   }
 }
 customElements.define('cu-rally', InlineRally);

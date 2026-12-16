@@ -141,12 +141,19 @@ function page(route, title, description, body, kind) {
   // Update the complete preview import chain together, including pages with only schematic cards.
   const hasPreviews = body.includes('<cu-rally');
   let output = html;
-  if (hasPreviews || body.includes('class="activity-card"') || body.includes('class="drill-still"')) {
-    output = output.replace('/practice/practice.css"', '/practice/practice.css?v=quick3"')
-      .replace('/practice/site.mjs"', '/practice/site.mjs?v=lanes1"');
+  if (kind === 'practice' || hasPreviews || body.includes('class="activity-card"') || body.includes('class="drill-still"')) {
+    output = output.replace('/practice/practice.css"', '/practice/practice.css?v=session2"')
+      .replace('/practice/site.mjs"', '/practice/site.mjs?v=session2"');
   }
-  if (hasPreviews) output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=lanes1"></script></head>');
-  write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=inline1">':'')+'</head>'));
+  if (hasPreviews) {
+    const control = '<button class="preview-toggle" type="button" hidden>Pause previews</button>';
+    const slot = kind === 'planner' ? '<section class="ready-plans' : '<div class="activity-grid"';
+    output = kind === 'library'
+      ? output.replace('<button class="secondary" type="button" id="reset-filters"', control+'<button class="secondary" type="button" id="reset-filters"')
+      : output.replace(slot, control+slot);
+    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=session1"></script></head>');
+  }
+  write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=session1">':'')+'</head>'));
 }
 const intro = (eyebrow,title,description) => `<div class="practice-intro"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="lead">${description}</p></div>`;
 const taskCard=(number,title,copy,href,label)=>`<article class="task-card"><p class="eyebrow">${number}</p><h2>${title}</h2><p>${copy}</p><div class="card-actions"><a class="button" href="${href}">${label}</a></div></article>`;
@@ -180,7 +187,7 @@ function drillDemo(a) {
  <div class="drill-chapters" role="group" aria-label="Jump to a step">${chapters.map(([, label], i) => `<button type="button">0${i + 1} ${label}</button>`).join('')}</div>
  <small>Yellow badge = hitter · Ring = bounce${drill.footwork ? ' · Dashes = reset' : ''}</small>`;
   return `<div class="drill-demo">
-    <div class="drill-options"><button class="text-link" type="button" hidden>Show simple diagram</button><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf?v=advanced1">Download drill PDF</a></div>
+    <div class="drill-options"><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf?v=advanced1">Download drill PDF</a></div>
     ${preview(a.id,true)}<div class="drill-player">${shell}</div>${court(a)}
     <div class="drill-status" role="status"></div>
   </div>`;

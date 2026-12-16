@@ -80,9 +80,12 @@ const KEY = 'courtumpire.practice.v1';
     assert.deepEqual(await visibleIds(),activities.filter(a=>a.focus.includes('Down the line')).map(a=>a.id),'focus filter');
     // Library conflict is explicit; nothing is overwritten until resolution is selected.
     await page.getByRole('button',{name:'Clear filters'}).click();
+    await page.locator('[data-add=crosscourt-rally]').click();
+    const initial=await page.evaluate(key=>localStorage.getItem(key),KEY);
+    check(JSON.parse(initial).blocks[0].id==='crosscourt-rally','first addition sets compatible players');
     await page.locator('[data-add=solo-serve-targets]').click();
     check(await page.getByRole('button',{name:'Start new compatible session'}).isVisible(),'incompatible count resolution');
-    check(await page.evaluate(key=>localStorage.getItem(key),KEY)===null,'conflict does not silently persist incompatible session');
+    check(await page.evaluate(key=>localStorage.getItem(key),KEY)===initial,'conflict does not silently persist incompatible session');
     await page.getByRole('button',{name:'Start new compatible session'}).click();
     await open('/practice-planner/'); check(await page.locator('.session-block').count()===1,'library addition restores in planner');
     check((await page.locator('#session-summary').textContent()).includes('1 player'),'correct session count');
@@ -149,7 +152,11 @@ const KEY = 'courtumpire.practice.v1';
     await open('/practice-planner/?ads=preview'); check(await page.locator('[data-ad-slot]').count()===0,'no placements in planner');
     await page.getByRole('button',{name:'Start session',exact:true}).click(); check(await page.locator('[data-ad-slot]').count()===0,'no preview ads in active courtside');
     await page.getByRole('button',{name:'Back to plan'}).click();
-    await page.getByRole('button',{name:'Clear saved session'}).click(); check(await page.evaluate(key=>localStorage.getItem(key),KEY)===null,'clear persisted plan');
+    await page.click('#session-dock > button');
+    await page.click('[data-more]');
+    await page.click('[data-clear]');
+    await page.click('[data-confirm]');
+    await page.waitForFunction(k=>localStorage.getItem(k)===null,KEY); check(await page.evaluate(key=>localStorage.getItem(key),KEY)===null,'clear persisted plan');
     await page.evaluate(key=>localStorage.setItem(key,'{bad'),KEY); await page.reload(); await page.waitForFunction(()=>document.body.dataset.practiceReady==='true'); check((await page.locator('#planner-notice').textContent()).includes('invalid'),'invalid saved data handled');
     await page.getByRole('button',{name:'Generate my plan'}).click(); check(await page.locator('.session-block').count()===3,'usable after invalid storage');
     // Ready video controls and error fallback, using only an in-memory local fixture.

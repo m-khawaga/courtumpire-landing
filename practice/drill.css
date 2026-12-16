@@ -160,3 +160,7 @@ html[data-cu-app] .drill-demo .drill-cue small {color:var(--cu-action)}
   .drill-cue {min-height:11em}
   .drill-chapters button {font-size:.77rem}
 }
+@media screen and (scripting:enabled) {
+.drill-demo .drill-options {display:flex;justify-content:flex-end}
+.drill-options:not(:has(a:not([hidden]))) {display:none}
+}
