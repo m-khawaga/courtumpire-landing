@@ -720,8 +720,9 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
    remaining space, even with text scaling or an on-screen keyboard. */
 @media screen {
   #session-viewport.web-layer {
-    /* Bound the old inline height during the frame before visualViewport sync. */
-    max-height:100dvh;
+    /* Bound stale inline height to the fixed containing block on resize.
+       Some Android WebViews report a zero dynamic viewport height. */
+    max-height:100%;
     position:fixed; z-index:1000; display:flex; align-items:flex-end; justify-content:flex-end;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     overflow:hidden; background:rgb(2 10 24 / 42%); overscroll-behavior:contain;

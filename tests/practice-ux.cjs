@@ -45,7 +45,18 @@ function verifyActions(pdf, pages) {
           !el.matches(':modal') && document.querySelector('main').inert &&
           el.getBoundingClientRect().top>=-1 && el.querySelector('footer').getBoundingClientRect().bottom<=innerHeight+1));
         await p.locator('.session-duration').last().tap();
+        // Sample before the resize handler's next animation frame. A stale
+        // inline height can hide the whole editor even when it later settles.
+        await p.evaluate(()=> {
+          window.firstSessionResize = null;
+          window.addEventListener('resize',()=> {
+            const layer = document.querySelector('#session-viewport').getBoundingClientRect();
+            window.firstSessionResize = layer.height > 0 && layer.bottom <= innerHeight+1;
+          },{once:true});
+        });
         await p.setViewportSize({width,height:326});
+        await p.waitForFunction(()=>window.firstSessionResize !== null);
+        assert(await p.evaluate(()=>window.firstSessionResize),'sheet fits the first resize frame');
         await p.waitForFunction(()=>{
           const input=document.querySelector('.minute-editor input').getBoundingClientRect();
           const list=document.querySelector('#session-sheet ol').getBoundingClientRect();
