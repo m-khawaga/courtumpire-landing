@@ -32,8 +32,8 @@ body[data-page=library] #library-filters {margin-top:0}
   background-position:12px center;background-size:19px;background-repeat:no-repeat;
 }
 #library-filters input::placeholder {color:var(--quiet)}
-.segments {display:flex;grid-column:1/-1;gap:6px;min-width:0}
-#library-filters .segments button, #planner-form .segments button {flex:1;padding:6px 2px;font-weight:650;cursor:pointer}
+.segments {display:flex;flex-wrap:wrap;grid-column:1/-1;gap:6px;min-width:0}
+#library-filters .segments button, #planner-form .segments button {flex:1;min-width:max-content;padding:6px 2px;font-weight:650;cursor:pointer}
 :is(#library-filters,#planner-form) .segments button[aria-pressed=true] {background:var(--primary);color:var(--on-primary);border-color:transparent}
 .segments select {display:none}
 :is(#library-filters,.segments,.library-title,.filter-bottom,#planner-form,.guide-copy) :focus-visible {outline:3px solid var(--teal);outline-offset:2px}
@@ -43,7 +43,7 @@ body[data-page=library] #library-filters {margin-top:0}
 #library-filters .filter-options p {color:var(--quiet);font-size:.875rem;margin:10px 0}
 html body #library-filters button.preview-toggle:not([hidden]) {grid-row:4;grid-column:2;justify-self:end;
   margin:-8px 0 0;z-index:1;align-self:start;font-size:.85rem;position:static;white-space:normal}
-body[data-page=library] .filter-bottom {border-top:1px solid var(--stroke);margin:0 0 4px}
+body[data-page=library] .filter-bottom {min-height:45px;border-top:1px solid var(--stroke);margin:0 0 4px}
 #result-count {font-size:1rem;margin:0}
 .library-more {padding-top:2rem}
 @media(min-width:761px) {
@@ -106,14 +106,13 @@ body[data-page=activity] .practice-intro .lead {font-size:1rem;line-height:1.4;m
 #complete-instructions .detail-grid > .court-figure {background:#10254a;border-radius:16px;overflow:hidden}
 #complete-instructions .detail-grid > .court-figure svg {height:min(68vw,44vh,410px);width:100%}
 #complete-instructions figcaption {background:#091e39;padding:12px 14px;margin:0;color:#e3edf8;font-size:.88rem;line-height:1.45}
-#complete-instructions figcaption span {color:#e3edf8}
 #complete-instructions figcaption .diagram-legend {color:#b9cfdf}
-#complete-instructions .drill-demo {display:grid;grid-template-columns:minmax(0,1fr);margin-block:0}
+#complete-instructions .drill-demo {display:grid;grid-template-columns:minmax(0,1fr);margin-block:0;max-width:380px}
 #complete-instructions .drill-options {grid-row:3;min-height:0;margin:0}
 #complete-instructions .drill-status {grid-row:4}
 #complete-instructions .drill-demo > :is(.drill-player,.drill-still) {grid-area:1/1}
 #complete-instructions :is(.drill-player > svg,.drill-demo > .drill-still) {
-  width:100%;height:min(68vw,42vh,416px);border-radius:16px 16px 0 0;background:#10254a;object-fit:contain;
+  width:100%;height:auto;aspect-ratio:440/518;border-radius:16px 16px 0 0;background:#10254a;object-fit:contain;
 }
 #complete-instructions .drill-player {background:#091e39;border-radius:16px}
 #complete-instructions .drill-track {margin:0 14px;color:#edfafb;font-size:.83rem}
@@ -160,7 +159,7 @@ body:has(#builder-review:not([hidden])) :is(#planner-form,#session-area,#ready-m
 #planner-form .check-label {align-items:center;min-height:44px;display:flex}
 #planner-form .check-label input {width:22px;height:22px;accent-color:var(--teal)}
 #planner-form summary {min-height:44px;cursor:pointer;font-size:.94rem}
-#builder-feedback {background:var(--cu-selected,#19324c);border-radius:12px;padding:13px;font-size:.92rem;line-height:1.35}
+#builder-feedback {min-height:6.1em;background:var(--cu-selected,#19324c);border-radius:12px;padding:13px;font-size:.92rem;line-height:1.35}
 #builder-feedback p {margin-top:5px}
 #planner-form button[type=submit] {background:var(--primary);color:var(--on-primary);border-radius:12px;box-shadow:none}
 #planner-form button:disabled {opacity:.65;cursor:not-allowed}
@@ -171,3 +170,5 @@ body:has(#builder-review:not([hidden])) :is(#planner-form,#session-area,#ready-m
   #planner-form {padding:0;border:none;background:none;max-width:570px;margin:auto;width:100%}
   #build-your-own {grid-template-columns:minmax(0,1fr)}
 }
+
+#complete-instructions figcaption span:not(.diagram-legend) {color:#e3edf8}

@@ -80,7 +80,7 @@ export function showProposal(review, draft, {read, apply}, focus, confirm = fals
     <div class="pick-actions"><button type="button">Cancel</button><button type="button" data-use>${replacing?'Replace session':'Use this plan'}</button></div>`;
   if (focus) {
     review.querySelector('h2').focus({preventScroll:true});
-    review.scrollIntoView({block:'start',behavior:'instant'});
+    (review.closest('#practice-picker') || review).scrollIntoView({block:'start',behavior:'instant'});
   }
   review.querySelector('button').onclick = () => history.back();
   review.querySelector('[data-use]').onclick = () => {

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { activities } from '../practice/catalogue.mjs';
 import { card, court, editorial, video, escape } from '../practice/render.mjs';
 import { navigation, playerPages, playUrl } from '../practice/site-config.mjs';
-import { activityCounts, goals, levels, focuses } from '../practice/core.mjs';
+import { defaults, activityCounts, goals, levels, focuses } from '../practice/core.mjs';
 import { buildToolPages } from '../tools/pages.mjs';
 import { routeDefinitions, routeByPath, publicPaths, canonicalPaths, canonicalUrl, ancestors } from '../practice/routes.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,7 +20,7 @@ function navFor(section='',route='/') {
   return `<nav aria-label="Main navigation">${navigation.map(n => n.children ? `<details name="primary-navigation" class="nav-group ${section===n.section?'active':''}"><summary aria-expanded="false" aria-controls="menu-${n.section}"><span class="nav-indicator" aria-hidden="true">▸</span><span>${escape(n.label)}</span></summary><div class="nav-submenu" id="menu-${n.section}">${n.children.map(child=>`<a href="${child.href}" ${child.href===route?'aria-current="page" class="active"':''}>${escape(child.label)}</a>`).join('')}</div></details>` : `<a ${n.app ? 'class="button small-button" data-play-placement="header" target="_blank" rel="noopener noreferrer"' : ''} href="${n.href}">${escape(n.label)}</a>`).join('')}</nav>`;
 }
 function footerMarkup(){return `<footer class="site-footer"><div class="container footer-columns"><div><strong>Court<span class="accent-text">Umpire</span></strong><p>Practice, play and every point counted.</p></div>${navigation.filter(n=>n.children).map(n=>`<div><h2>${escape(n.label)}</h2><ul>${n.children.map(c=>`<li><a href="${c.href}">${escape(c.label)}</a></li>`).join('')}</ul></div>`).join('')}</div><div class="container footer-bottom"><div class="footer-links"><a href="/site-map/">Site map</a><a href="/privacy.html">Privacy Policy</a><a href="/impressum.html">Impressum / Legal Notice</a><a href="/contact.html">Contact</a><button type="button" class="analytics-settings" data-analytics-settings hidden>Analytics settings</button></div></div></footer>`;}
-const options = (values, any = '') => (any ? `<option value="">${any}</option>` : '') + values.map(v => `<option>${escape(v)}</option>`).join('');
+const options = (values, any = '', selected) => (any ? `<option value="">${any}</option>` : '') + values.map(v => `<option${v===selected?" selected":""}>${escape(v)}</option>`).join('');
 function playerCards(level=3) { return `<div class="player-grid">${playerPages.map(p => `<a class="player-card" href="/tennis-drills/${p.slug}/"><span class="player-number" aria-hidden="true">0${p.count}</span><h${level}>${p.title}</h${level}><p>${p.subtitle}</p></a>`).join('')}</div>`; }
 for (const name of ['index.html','contact.html','privacy.html','impressum.html']) {
   let html = read(name).replace(/<nav aria-label="Main navigation">[\s\S]*?<\/nav>/,navFor());
@@ -154,11 +154,12 @@ function page(route, title, description, body, kind) {
   if (['practice','planner','library'].includes(kind)) {
     // Home uses only the embedded rules from weekly.css. Request them directly
     // and preload the shared practice entry without raising its priority.
-    if (kind === 'practice') output = output.replace('/weekly/weekly.css','/weekly/embedded.css')
-      .replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux4b1"></head>');
+    if (kind === 'practice') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
+    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux4b1"></head>');
+    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=ux4b1"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
 #library-filters[data-pending-fields] ~ :is(.filter-bottom,#results) {display:none}
-#library-filters[data-pending-fields] ~ #library-notice {display:block}
+#library-filters[data-pending-fields] ~ #library-notice {display:block;margin-bottom:100vh}
 #library-filters[data-pending-fields] ~ #library-notice::before {content:"Finding matching drills…"}
 </style></head>`);
     if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux4b1"></head>');
@@ -215,7 +216,7 @@ page('/practice-planner/','Build your next tennis practice','Choose a 60-minute 
     </div>
     <p id="level-help">Practice level can include easier drills. Library difficulty matches the exact drill level.</p>
     <label>Skill focus<select name="focus" aria-describedby="planner-priorities">${options(focuses,'Any skill')}</select></label>
-    <label>Training goal<select name="goal" aria-describedby="planner-priorities">${options(goals)}</select></label>
+    <label>Training goal<select name="goal" aria-describedby="planner-priorities">${options(goals,'',defaults.goal)}</select></label>
     <label class="check-label"><input type="checkbox" name="wall" value="1">Permitted practice wall available</label>
     <div id="builder-feedback" role="status" aria-atomic="true"></div>
     <button id="adjust-plan" type="button" class="secondary" hidden></button>
@@ -249,7 +250,7 @@ page('/tennis-drills/','Tennis games and drills for 1–4 players',`Find ${activ
 function segments(name, label, values, active, labels) {
   return `<div class="segments" role="group" aria-label="${label}">
     <select aria-label="${label}" name="${name}">${values.map((n,i)=>`<option value="${n}" ${active===n?'selected':''}>${labels[i]}</option>`).join('')}</select>
-    ${values.map((n,i)=>`<button type="button" data-choice-value="${n}" aria-label="${name==='players' && n ? n+' player'+(n===1?'':'s'):labels[i]}" aria-pressed="${active===n}">${name==='players' && label==='Players in practice' ? `<b>${n}</b>${n===1?'Solo':'players'}` : labels[i]}</button>`).join('')}
+    ${values.map((n,i)=>`<button type="button" data-choice-value="${n}" aria-label="${name==='players' && n ? (n===1 ? (labels[i]==='Solo'?'Solo, 1 player':'1 Solo player') : n+' players') : labels[i]}" aria-pressed="${active===n}">${name==='players' && label==='Players in practice' ? `<b>${n}</b> ${n===1?'Solo':'players'}` : labels[i]}</button>`).join('')}
   </div>`;
 }
 for (const p of playerPages) page(`/tennis-drills/${p.slug}/`,`Tennis games and drills for ${p.count} player${p.count>1?'s':''}`,p.count === 4 ? 'Choose tennis drills and practice games for 4 players on one court. Compare cooperative rallies, doubles serve and return, and partner rotations by level and time.' : p.intro,
@@ -295,6 +296,7 @@ function coaching(a) {
 for (const a of activities) page(`/tennis-drills/${a.slug}/`,a.title,drillDescription(a),
   intro(`${a.players.join(' / ')} player${a.players[0]>1?'s':''} · ${a.level} · ${a.suggested} min suggested`,escape(a.title),escape(drillIntroductions[a.id]?.lead ?? a.description))+
   `<section id="complete-instructions" aria-label="Drill instructions">
+    <h2 class="drill-link-name">Drill instructions</h2>
     <div class="detail-grid"${illustrations.has(a.id) ? ` data-drill="${a.id}"` : ''}>
       ${drillDemo(a)}
       <div class="guide-copy">

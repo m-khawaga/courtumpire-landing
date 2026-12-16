@@ -177,7 +177,9 @@ const { createHash } = require('node:crypto');
         p.waitForFunction(() => document.querySelector('.drill-controls button').textContent === 'Pause');
       await started();
       await p.waitForTimeout(300);
-      await p.evaluate(() => scrollTo(0, 0));
+      // The guide is now above the fold. Prove that the actual court is offscreen.
+      await p.evaluate(() => scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+      assert(await stage.evaluate(n=>n.querySelector('.drill-player svg').getBoundingClientRect().bottom<=0));
       await p.waitForFunction(() => document.querySelector('.drill-controls button').textContent === 'Resume');
       const paused = await seek.inputValue();
       await p.waitForTimeout(200);
@@ -186,7 +188,9 @@ const { createHash } = require('node:crypto');
       await started();
       await play.click();
       const manual = await seek.inputValue();
-      await p.evaluate(() => scrollTo(0, 0));
+      // The guide is now above the fold. Prove that the actual court is offscreen.
+      await p.evaluate(() => scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+      assert(await stage.evaluate(n=>n.querySelector('.drill-player svg').getBoundingClientRect().bottom<=0));
       await p.waitForTimeout(150);
       await stage.evaluate((n) => n.scrollIntoView({ block: 'center' }));
       await p.waitForTimeout(250);

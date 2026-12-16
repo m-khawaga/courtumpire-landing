@@ -73,7 +73,9 @@ function verifyActions(pdf, pages) {
         assert.deepEqual(await read(p),practice(n));
       }
       await p.click('.filter-options summary');
-      await p.selectOption('[name=players]','4');
+      await p.getByRole('button',{name:'4 players',exact:true}).click();
+      assert.equal(await p.inputValue('#library-filters [name=players]'),'4');
+      assert.equal(await p.getAttribute('[data-choice-value="4"]','aria-pressed'),'true');
       await p.selectOption('[name=level]','Intermediate');
       await p.locator('.drill-links a').first().click();
       await p.goBack();

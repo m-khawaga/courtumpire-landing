@@ -192,7 +192,7 @@ async function interactionEdges(browser, origin) {
             u.pathname,
           ) &&
           u.search !==
-            (['/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) ? '?v=ux4a2' :
+            (['/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) ? '?v=ux4b1' :
               /drill-(player|loader|scene)\.mjs$/.test(u.pathname) ? '?v=lanes1' :
               ['/practice/practice.css','/practice/render.mjs','/practice/browser-plan.mjs','/practice/print-plan.mjs'].includes(u.pathname) ? '?v=ux2' : '?v=session1')
         )
@@ -282,7 +282,15 @@ async function interactionEdges(browser, origin) {
       );
       await p.reload();
       await session.waitFor();
+      // Wait until the browser has finished restoring the preceding scroll
+      // offset, then put the preview in view and check its actual visibility.
+      await p.waitForSelector('body[data-practice-ready]');
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
       await center(session);
+      assert(await session.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight;
+      }), 'restored session preview must fit the viewport');
       if (!mobile) await session.hover();
       await wait(p, session, 0.1);
       const saved = await p.evaluate((k) => localStorage.getItem(k), key);

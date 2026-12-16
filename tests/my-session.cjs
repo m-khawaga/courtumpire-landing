@@ -72,7 +72,9 @@ const dialog = (p,selector,accept=false) => {
       const twice=await read(q);
       assert.deepEqual(twice.blocks,[first.blocks[0],first.blocks[0]]);
       await membership(q,pairs,2);
-      await q.selectOption('select[name=players]','4');
+      await q.getByRole('button',{name:'4 players',exact:true}).click();
+      assert.equal(await q.inputValue('#library-filters [name=players]'),'4');
+      assert.equal(await q.getAttribute('[data-choice-value="4"]','aria-pressed'),'true');
       await membership(q,pairs,2);
       await q.reload();
       await membership(q,pairs,2);
