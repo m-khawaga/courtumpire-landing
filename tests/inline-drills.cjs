@@ -219,7 +219,7 @@ async function interactionEdges(browser, origin) {
               link.href === card.querySelector('h3 a').href &&
               link.href === view.href &&
               link.querySelector('figure') &&
-              view.textContent.trim() === 'View drill →' &&
+              view.textContent.trim() === 'View drill' && view.querySelector('svg[aria-hidden=true]') && getComputedStyle(view).textDecorationLine === 'none' &&
               card.querySelector('[data-add]').textContent === 'Add to session'
             );
           }),

@@ -439,10 +439,24 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
     }
   }
   @container (max-width: 280px) {
-    .activity-card .drill-links a span {display:none}
     .activity-card [data-in-session]::before {margin-right:2px}
   }
-  .activity-card .drill-links a {display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:.9rem}
+  .activity-card .drill-links a {
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    min-height:46px;padding:8px 11px;color:var(--cu-action,#d2e4fa);
+    font-size:.9rem;line-height:1.2;font-weight:650;white-space:nowrap;
+    border-radius:11px;border:1px solid var(--cu-action,#61819f);
+    text-decoration:none;background:transparent;
+  }
+  .activity-card .drill-links a:hover {background:var(--cu-selected,#193451)}
+  .activity-card .drill-links a:focus-visible {outline:3px solid currentColor;outline-offset:2px}
+  @container (max-width:320px) {
+    .activity-card .drill-links a {padding-inline:7px;gap:1px;font-size:.84rem}
+    .activity-card .card-actions {gap:8px}
+  }
+  @container (max-width:277px) {
+    .activity-card .drill-links a {padding-inline:5px;font-size:.8125rem}
+  }
   .filter-bottom {flex-wrap:wrap;gap:4px 12px}
   .filter-bottom h2 {margin-right:auto}
   html body .practice-page button.preview-toggle:not([hidden]) {
