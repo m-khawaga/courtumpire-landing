@@ -34,6 +34,7 @@ export const illustrations = new Map([
   ['slice-low-lane','A and B face each other across the net in the left singles half with the far lane shaded.'],
   ['parallel-lane-pairs','A faces C on the left and B faces D on the right, with a ball for each straight rally.'],
   ['solo-serve-targets','A starts behind the deuce baseline facing the wide half of the far left service box.'],
+  ['three-player-volley','Teal A faces Blue B and Pink C just inside the service lines, ready to feed to B.'],
 ]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';

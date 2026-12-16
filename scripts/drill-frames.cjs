@@ -141,9 +141,7 @@ fs.mkdirSync(dir, { recursive: true });
             } else if (!who && t - start < 1) ring(a[0], a[1]);
           };
           if (!d.ballFree) (d.ballTracks || [d]).forEach(drawPath);
-          if (d.ballFree) {
-            for (const e of s.querySelectorAll('path[fill="#fff"]')) e.setAttribute('fill',navy);
-          }
+          if (d.metrics) for (const e of s.querySelectorAll('text[fill="#fff"]')) e.setAttribute('fill',navy);
           document.body.replaceChildren(s);
         };
         return d.panels && { panels: d.panels, summary: d.summary, qr: !!d.metrics, ballFree: d.ballFree, note: d.note, printKey: d.printKey };
