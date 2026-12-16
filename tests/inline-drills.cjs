@@ -192,7 +192,7 @@ async function interactionEdges(browser, origin) {
             u.pathname,
           ) &&
           u.search !==
-            (['/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) ? '?v=ux4b1' :
+            (['/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) ? '?v=ux4b2' :
               /drill-(player|loader|scene)\.mjs$/.test(u.pathname) ? '?v=lanes1' :
               ['/practice/practice.css','/practice/render.mjs','/practice/browser-plan.mjs','/practice/print-plan.mjs'].includes(u.pathname) ? '?v=ux2' : '?v=session1')
         )

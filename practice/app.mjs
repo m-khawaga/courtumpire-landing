@@ -398,9 +398,19 @@ if (page === 'planner') {
     if (count) count.value = String(s.activityCount ?? defaults.activityCount);
     form.elements.duration.value = [30,45,60,90].includes(s.duration) ? String(s.duration) : 'custom';
     form.elements.custom.value = s.duration;
-    form.elements.wall.checked = s.facilities.includes('wall');
+    if (s.players === 1) form.elements.wall.checked = s.facilities.includes('wall');
     form.dispatchEvent(new Event('input'));
   }
+
+  // Hydrate the existing preset tab and saved plan in one render. Otherwise
+  // selecting the tab above an already visible fragment moves the form by two cards.
+  const [{showProposal,describe}, entry] = await Promise.all([
+    import('./practice-home.mjs?v=ux4b1'),
+    customEntry ? import('./recommend.mjs?v=ux4a') : null
+  ]);
+  const keepBuilder = location.hash === '#build-your-own' && !history.state?.drillReturn &&
+    !history.state?.reviewCustom && scrollY > 0;
+  const previousTop = keepBuilder ? form.getBoundingClientRect().top : null;
 
   // Use the same validated session, form controls and save/print path as a generated plan.
   const presets = $('#ready-made-plans');
@@ -459,8 +469,7 @@ if (page === 'planner') {
     }
   }
   if (customEntry) {
-    const {preferences} = await import('./recommend.mjs?v=ux4a');
-    fill(preferences(params));
+    fill(entry.preferences(params));
     if ([1,3].includes(desiredPlayers)) {
       const showPresets = () => { presets.hidden = location.hash === '#build-your-own'; };
       showPresets();
@@ -470,7 +479,6 @@ if (page === 'planner') {
     fill(groupEntry ? {...defaults, players:desiredPlayers} : session?.settings || defaults);
   }
 
-  const {showProposal,describe} = await import('./practice-home.mjs?v=ux4b1');
   const review = $('#builder-review');
   const adjust = $('#adjust-plan');
   const submit = form.querySelector('[type=submit]');
@@ -478,13 +486,18 @@ if (page === 'planner') {
   let committed = false;
 
   function proposal() {
+    // Wall availability is a solo preference. Keep its checkbox state on group
+    // switches, but never let an irrelevant facility affect the generator seed.
+    const solo = fields.players.value === '1';
+    fields.wall.disabled = !solo;
+    fields.wall.closest('label').hidden = !solo;
     const custom = fields.duration.value === 'custom';
     $('#custom-duration-label').hidden = !custom;
     fields.custom.disabled = !custom;
     const settings = {
       players:Number(fields.players.value), duration:Number(custom ? fields.custom.value : fields.duration.value),
       goal:fields.goal.value, level:fields.level.value, focus:fields.focus.value,
-      facilities:['court',...(fields.wall.checked?['wall']:[])], equipment:['rackets','balls'],
+      facilities:['court',...(solo && fields.wall.checked?['wall']:[])], equipment:['rackets','balls'],
       activityCount:Number(fields.activityCount.value)
     };
     const pool = compatible(settings);
@@ -536,7 +549,7 @@ if (page === 'planner') {
 
   function update() {
     const draft = proposal();
-    history.replaceState({...history.state,builderFields:Object.fromEntries(new FormData(form))},'');
+    history.replaceState({...history.state,builderFields:Object.fromEntries(new FormData(form)),soloWall:fields.wall.checked},'');
     return draft;
   }
   function display(draft, focus) {
@@ -571,7 +584,7 @@ if (page === 'planner') {
       const field = fields.namedItem(name);
       if (field && field.type !== 'checkbox') field.value = value;
     }
-    fields.wall.checked = stored.wall==='1';
+    fields.wall.checked = history.state.soloWall ?? (stored.players==='1' && stored.wall==='1');
   }
   form.addEventListener('input',update);
   form.dispatchEvent(new Event('input'));
@@ -593,6 +606,9 @@ if (page === 'planner') {
   });
   renderPlan();
   if (session && groupEntry && desiredPlayers !== session.settings.players && !$('#practice-picker')) announce(`Your saved ${session.settings.players}-player session is open. Use the form to create a ${desiredPlayers}-player plan.`);
+  if (previousTop !== null && previousTop >= 0 && previousTop < innerHeight) {
+    window.scrollBy({top:form.getBoundingClientRect().top-previousTop,behavior:'instant'});
+  }
 }
 function renderBlock(block,index,active=false) {
   const a = byId.get(block.id);

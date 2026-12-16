@@ -100,6 +100,48 @@ const {AxeBuilder} = require('@axe-core/playwright');
       const choose = value=>p.click('#planner-form [data-choice-value="'+value+'"]');
       const submit = '#planner-form [type=submit]';
       const use = '#builder-review [data-use]';
+      if (width===390) {
+        // Legacy multiplayer plans can contain wall. Reading or previewing one
+        // must never migrate it or leak the solo preference into a proposal.
+        const legacy = JSON.stringify(generate({...defaults,facilities:['court','wall']}));
+        await p.evaluate(([key,raw])=>localStorage.setItem(key,raw),[SESSION_KEY,legacy]);
+        await p.reload();
+        await ready();
+        const wall = p.locator('#planner-form [name=wall]');
+        const preview = async players=>{
+          await choose(players);
+          assert.equal(await wall.isVisible(),players===1);
+          assert.equal(await wall.isEnabled(),players===1);
+          await p.click(submit);
+          const blocks = await p.locator('#builder-review li').evaluateAll(rows=>rows.map(row=>({
+            id:row.querySelector('a').pathname.split('/')[2],minutes:parseInt(row.querySelector('b').textContent)
+          })));
+          await p.goBack();
+          await p.waitForSelector(submit);
+          assert.equal(await saved(),legacy);
+          return blocks;
+        };
+        await choose(1);
+        await wall.uncheck();
+        const without = await preview(1);
+        assert(without.every(x=>!activities.find(a=>a.slug===x.id).facilities.includes('wall')));
+        const groups = new Map();
+        for (const n of [2,3,4]) groups.set(n,await preview(n));
+        await choose(1);
+        await wall.check();
+        const withWall = await preview(1);
+        assert.deepEqual(withWall,generate({...defaults,players:1,duration:45,activityCount:4,
+          focus:'Movement',level:'Intermediate',facilities:['court','wall']}).blocks);
+        for (const n of [2,3,4]) {
+          assert.deepEqual(await preview(n),groups.get(n));
+          await choose(1);
+          assert(await wall.isChecked());
+        }
+        await choose(3);
+        await p.evaluate(([key,raw])=>localStorage.setItem(key,raw),[SESSION_KEY,old]);
+        await p.reload();
+        await ready();
+      }
       await choose('custom');
       await p.fill('[name=custom]','15');
       await p.selectOption('[name=activityCount]','8');

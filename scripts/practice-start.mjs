@@ -100,6 +100,10 @@ function presentFields() {
     if (control.type==='checkbox') control.checked = value==='1';
     else if (control.type==='search' || (control.options && [...control.options].some(o=>o.value===value))) control.value = value;
   }
+  if (!library && form.elements.players.value==='1') {
+    form.elements.wall.disabled = false;
+    form.elements.wall.closest('label').hidden = false;
+  }
   if (library) {
     form.querySelector('details').open = restored?.moreFilters ?? !!(values.guide || values.equipment || values.type || values.wall);
   }

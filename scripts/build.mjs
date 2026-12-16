@@ -149,13 +149,13 @@ function page(route, title, description, body, kind) {
   }
   if (['practice','planner','library','activity','players'].includes(kind)) {
     output = output.replace('<title>', practiceHead(kind)+'<title>')
-      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=ux4b1');
+      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=ux4b2');
   }
   if (['practice','planner','library'].includes(kind)) {
     // Home uses only the embedded rules from weekly.css. Request them directly
     // and preload the shared practice entry without raising its priority.
     if (kind === 'practice') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
-    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux4b1"></head>');
+    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux4b2"></head>');
     if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=ux4b1"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
 #library-filters[data-pending-fields] ~ :is(.filter-bottom,#results) {display:none}
@@ -165,7 +165,7 @@ function page(route, title, description, body, kind) {
     if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux4b1"></head>');
   }
   if (['library','players','activity','planner'].includes(kind)) {
-    output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=ux4b1" media="screen"></head>');
+    output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=ux4b2" media="screen"></head>');
   }
   if (hasPreviews) {
     const control = '<button class="preview-toggle" type="button" hidden>Pause previews</button>';
@@ -217,7 +217,7 @@ page('/practice-planner/','Build your next tennis practice','Choose a 60-minute 
     <p id="level-help">Practice level can include easier drills. Library difficulty matches the exact drill level.</p>
     <label>Skill focus<select name="focus" aria-describedby="planner-priorities">${options(focuses,'Any skill')}</select></label>
     <label>Training goal<select name="goal" aria-describedby="planner-priorities">${options(goals,'',defaults.goal)}</select></label>
-    <label class="check-label"><input type="checkbox" name="wall" value="1">Permitted practice wall available</label>
+    <label class="check-label" hidden><input type="checkbox" name="wall" disabled value="1">Permitted practice wall available</label>
     <div id="builder-feedback" role="status" aria-atomic="true"></div>
     <button id="adjust-plan" type="button" class="secondary" hidden></button>
     <button class="button" type="submit" disabled>Review practice</button>
