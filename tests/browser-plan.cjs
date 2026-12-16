@@ -82,7 +82,7 @@ const server = require('../scripts/preview.cjs');
         if (illustrated) {
           assert.equal(
             await figure.locator('img').getAttribute('src'),
-            origin + '/assets/practice-plans/' + b.id + '-opening.png?v=coach6',
+            origin + '/assets/practice-plans/' + b.id + '-opening.png?v=advanced1',
           );
           await figure.locator('img').evaluate((img) => img.decode());
         } else assert.equal(await figure.locator('svg circle').count(), a.diagram.players.length);

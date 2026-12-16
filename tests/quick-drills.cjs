@@ -5,7 +5,13 @@ const fs = require('node:fs');
 const server = require('../scripts/preview.cjs');
 const proof = process.env.DRILL_PROOF;
 // Independent shot lists. A dash is a dead ball, not another stroke.
+const advanced = {
+  'forehand-backhand-eight': 'ABABABABA-ABA-',
+  'controlled-overhead-feed': 'BA-BA-',
+  'slice-low-lane': 'ABABABA-BAB-',
+};
 const order = {
+  ...advanced,
   'mini-court-depth-ladder': 'ABABABA-BA',
   'serve-return-target': 'AB-AB-',
   'crosscourt-change-line': 'ABABABAB-BA',
@@ -40,7 +46,7 @@ const sizes = [
   );
   assert.deepEqual(
     new Set(plans.flatMap((p) => sessionFor(p).blocks.map((b) => b.id))),
-    new Set(illustrations.keys()),
+    new Set([...illustrations.keys()].filter((id) => !Object.hasOwn(advanced, id))),
   );
   assert.deepEqual(
     plans.map((p) => total(sessionFor(p))),
@@ -56,6 +62,8 @@ const sizes = [
     );
     if (
       [
+        'slice-low-lane',
+        'controlled-overhead-feed',
         'serve-return-target',
         'serve-plus-one-decision',
         'approach-and-first-volley',
@@ -122,6 +130,24 @@ const sizes = [
         if (arc > 80) assert(pos(d.shots, i, (at + bounce) / 2).h > 145, 'high lob');
         landings.push([b.x, b.y]);
         samples.add(Math.round(bounce * 100) / 100);
+      }
+      if (id === 'forehand-backhand-eight') {
+        assert.deepEqual(landings.map(([x]) => (x < 220 ? 'L' : 'R')).join(''), 'LLRRLLRRLRLL');
+        assert.equal(d.score(13.1), '1 PATTERN');
+        assert.equal(d.score(23), '2 PATTERNS');
+      }
+      if (id === 'controlled-overhead-feed') {
+        const target = ([x, y]) => x >= 236 && x <= 325 && y >= 104 && y <= 172;
+        assert(target(landings[1]) && !target(landings[3]));
+        assert.deepEqual(
+          [6.4, 16.4].map((t) => d.score(t)),
+          ['2 POINTS', '1 POINT'],
+        );
+      }
+      if (id === 'slice-low-lane') {
+        assert(landings.slice(0, 7).every(([x]) => x < 220));
+        assert(landings[7][0] > 220 && landings[8][0] > 220 && landings[9][0] < 220);
+        assert.equal(d.score(30.7), 'WRONG LANE');
       }
       if (id === 'middle-then-wide-doubles') {
         assert(landings.slice(1, 5).every(([x]) => Math.abs(x - 220) < 21));
@@ -201,7 +227,10 @@ const sizes = [
           positions = d.positions(t);
         for (const [i, l] of letters.entries()) {
           const [x, y, side] = positions[l];
-          assert(x + side * 49 >= 13 && x + side * 49 <= 427 && y > 65 && y < 490, id + ' visible badge ' + t);
+          assert(
+            x + side * 49 >= 13 && x + side * 49 <= 427 && y > 65 && y < 490,
+            id + ' visible badge ' + t,
+          );
           if (!d.rounds.some(([from, to]) => t >= from && t < to))
             assert.equal(y > 280, ['near', 'net'].includes(d.roles[l]), id + ' side ' + t);
           for (const other of letters.slice(i + 1)) {
@@ -253,7 +282,7 @@ const sizes = [
       await p.locator('.show-player').waitFor();
       assert.equal(await p.locator('.drill-track input').inputValue(), '0');
       const href = await demo.locator('a[download]').getAttribute('href');
-      assert.equal(new URL(href, origin).href, origin + '/assets/drills/' + id + '.pdf?v=coach6');
+      assert.equal(new URL(href, origin).href, origin + '/assets/drills/' + id + '.pdf?v=advanced1');
       const pdf = await ctx.request.get(new URL(href, origin).href);
       assert.equal(pdf.headers()['content-type'], 'application/pdf');
       assert((await pdf.body()).subarray(0, 5).equals(Buffer.from('%PDF-')));
