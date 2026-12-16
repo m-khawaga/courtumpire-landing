@@ -443,3 +443,96 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
     .activity-card .card-copy {padding:12px}
   }
 }
+
+/* This surface never participates in a printed coaching report. */
+@media print {
+  #session-dock, #session-sheet {display:none!important}
+}
+@media screen {
+  :root {--session-edge:calc(10px + env(safe-area-inset-bottom, 0px))}
+  html:has(body.has-session:not(.courtside)) {scroll-padding-bottom:calc(76px + var(--session-edge))}
+  body.has-session:not(.courtside) {padding-bottom:calc(76px + var(--session-edge))}
+  #session-dock, #session-sheet {
+    --accent:var(--cu-action,var(--green)); --surface:var(--navy);
+    --action:var(--cu-button,var(--green)); --on-action:#07172b;
+    --tint:#172f46; --muted:var(--grey);
+    color:var(--white); font-variant-numeric:tabular-nums; line-height:1.35;
+  }
+  html[data-cu-app] :is(#session-dock,#session-sheet) {--on-action:white;--tint:var(--cu-selected)}
+  html[data-cu-theme="light"] #session-sheet {--surface:#fbfcff;--muted:#465469}
+  #session-dock [hidden],#session-sheet [hidden],.courtside #session-dock,
+  body:has(.consent-panel:focus-within, #mobile-navigation:not([hidden])) #session-dock {display:none}
+  #session-dock {
+    position:fixed; z-index:9; bottom:var(--session-edge);
+    right:max(14px,env(safe-area-inset-right)); width:min(312px,calc(100% - 28px));
+  }
+  #session-dock button,#session-sheet button {
+    background:none; color:inherit; border:0; border-radius:10px; padding:0;
+    font:inherit; font-weight:650; line-height:1.25; min-height:44px;
+    display:inline-flex; gap:8px; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  #session-dock > button {
+    width:100%; min-height:60px; padding:8px 16px; gap:14px; text-align:left;
+    background:#102a49; color:white; border:1px solid #45607e; border-radius:16px;
+    box-shadow:0 3px 14px #0002;
+  }
+  #session-dock span {flex:1; font-size:1.0625rem}
+  #session-dock small {display:block; font-size:.875rem; font-weight:400; margin-top:2px;color:#e3eefa}
+  #session-dock svg:first-child {width:26px;height:26px;color:var(--green)}
+  html[data-cu-app] #session-dock svg:first-child {color:white}
+  html:has(#session-sheet[open]) {overflow:hidden}
+  #session-sheet::backdrop {background:rgb(2 10 24 / 42%)}
+  #session-sheet {
+    position:fixed; inset:0 0 0 auto; margin:0; width:min(465px,100%); max-width:none;
+    height:100%; max-height:100dvh; padding:18px 18px var(--session-edge);
+    background:var(--surface); border:1px solid var(--line); border-radius:20px 0 0 20px;
+    overscroll-behavior:contain;
+  }
+  #session-sheet[open] {display:flex;flex-direction:column}
+  #session-sheet header {position:relative;padding-right:44px; margin-bottom:12px}
+  #session-sheet #session-title {font-size:1.45rem;font-weight:750;letter-spacing:-.03em}
+  #session-sheet .session-meta {color:var(--muted);font-size:.96rem}
+  #session-sheet .session-time {
+    display:flex;align-items:center;gap:10px;padding:10px 12px;
+    font-size:.92rem;font-weight:600;white-space:pre-wrap;
+    color:var(--accent);border-radius:11px;background:var(--tint);
+  }
+  #session-sheet ol {
+    flex:auto; min-height:80px; list-style:none; margin:6px -6px 0;
+    padding:0 6px; overflow:auto; overscroll-behavior:contain;
+  }
+  #session-sheet li {
+    display:flex; align-items:center; gap:9px; min-height:68px; padding:6px 0;
+    border-bottom:1px solid var(--line); font-size:.95rem;
+  }
+  .session-number {min-width:1.15em;text-align:center;font-weight:650}
+  .session-name {flex:1;min-width:0;font-weight:650;overflow-wrap:anywhere}
+  .session-duration {color:var(--muted);white-space:nowrap;font-size:.88rem}
+  .session-thumb {
+    display:grid;place-items:center;flex:none;width:62px;height:54px;
+    border-radius:9px;overflow:hidden;background:#10254a;
+  }
+  #session-sheet .session-thumb :is(img,figure,svg) {width:100%;height:54px;object-fit:contain;margin:0;padding:0;border-radius:0}
+  #session-sheet footer {border-top:1px solid var(--line);padding-top:6px}
+  #session-sheet .session-pdf {color:var(--accent);margin-bottom:6px;padding:0 4px}
+  #session-sheet .session-actions {display:grid;grid-template-columns:1fr 1.15fr;gap:8px}
+  #session-sheet .session-actions button {color:var(--accent);min-height:48px;border:1px solid;padding:7px 3px}
+  #session-sheet button.primary {color:var(--on-action);background:var(--action);border-color:var(--action)}
+  #session-sheet button:hover:not(:disabled) {background-color:var(--tint)}
+  #session-sheet button.primary:hover:not(:disabled) {background:var(--action);filter:brightness(.95)}
+  :is(#session-dock,#session-sheet) :focus-visible {outline:3px solid var(--accent);outline-offset:-3px}
+  #session-dock>button:focus-visible {outline-color:white}
+  @media(max-width:760px) {
+    #session-dock {left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));width:auto}
+    body:has(input:not([type=range]):focus,textarea:focus) #session-dock {display:none}
+    #session-sheet {
+      inset:auto 0 0; width:100%; height:auto; max-height:90vh; max-height:90dvh;
+      padding:14px 14px var(--session-edge); border-radius:22px 22px 0 0;
+    }
+    #session-sheet ol {min-height:72px}
+    #session-sheet li {gap:6px; font-size:.9rem}
+    .session-thumb {width:52px}
+    #session-sheet .session-actions button {font-size:.94rem}
+  }
+}

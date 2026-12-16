@@ -1,3 +1,4 @@
+import { mountOverview } from './session-overview.mjs?v=session1';
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=advanced1';
@@ -35,6 +36,56 @@ async function printWhenReady(button) {
     button.disabled = false;
   }
 }
+let overviewPrinting = false;
+async function exportPractice(button) {
+  if (!session?.blocks.length) return;
+  if (document.documentElement.dataset.cuNativePdf !== '1') { await printWhenReady(button); return; }
+  try {
+    const prepared = document.createElement('template');
+    prepared.innerHTML = printReport(session);
+    const report = prepared.content.firstElementChild;
+    document.body.append(report);
+    try {
+      const captured = { ...session, blocks: session.blocks.map(block => ({ ...block })) };
+      await saveEmbeddedPdf(report, { preparePractice: async imageData => {
+        const {practiceDefinition} = await import('./native-plan.mjs?v=lanes1');
+        return practiceDefinition(captured,report,imageData);
+      }});
+    } finally { report.remove(); }
+  } catch { announce('Could not prepare the practice plan PDF. Try again.'); }
+  return;
+}
+function visit(mode) {
+  if (!session?.blocks.length) return;
+  if (page !== 'planner') {
+    const url = new URL('/practice-planner/', location.origin);
+    if (document.documentElement.dataset.cuApp === '1') {
+      url.searchParams.set('cu-app','1');
+      url.searchParams.set('cu-theme',document.documentElement.dataset.cuTheme || 'dark');
+    }
+    url.hash = mode === 'start' ? 'courtside' : 'session-area';
+    location.assign(url.href);
+  } else if (mode === 'start') {
+    $('[data-start]').click();
+  } else {
+    const area = $('#session-area');
+    area.tabIndex = -1;
+    area.focus({preventScroll:true});
+    area.scrollIntoView({block:'start',behavior:'instant'});
+  }
+}
+
+const overview = mountOverview({
+  read:()=>session, visit,
+  async print(button) {
+    if (!browserReady && !document.documentElement.dataset.cuApp) {
+      enableBrowserPlan(import('./browser-plan.mjs?v=session1'), () => !document.documentElement.dataset.cuApp);
+    }
+    overviewPrinting = true;
+    try { await exportPractice(button); }
+    finally { overviewPrinting = false; }
+  }
+});
 function notice(message, actions = []) {
   const node = $('#planner-notice') || $('#library-notice');
   if (!node) return;
@@ -47,6 +98,7 @@ function notice(message, actions = []) {
   node.focus();
 }
 function persist() {
+  overview.refresh();
   const saved = save(storage,session);
   if (!saved) notice('Your plan works for this visit, but local storage is unavailable. Copy or print it before leaving.');
   return saved;
@@ -250,7 +302,7 @@ document.addEventListener('click',async event => {
     if (!confirm('Clear the saved practice session from this device?')) return;
     let cleared = false;
     try { localStorage.removeItem(SESSION_KEY); cleared = localStorage.getItem(SESSION_KEY)===null; } catch { /* Report the persistence failure. */ }
-    session = null; courtsideIndex = null; renderPlan(); announce(cleared?'Saved session cleared.':'Session cleared for this visit. Local storage could not be cleared; a previous saved session may return after reloading.'); return;
+    session = null; courtsideIndex = null; overview.refresh(); renderPlan(); announce(cleared?'Saved session cleared.':'Session cleared for this visit. Local storage could not be cleared; a previous saved session may return after reloading.'); return;
   }
   if (!session?.blocks.length) return;
   if (button.hasAttribute('data-start')) { courtsideIndex = 0; renderPlan(); $('[data-exit]').focus(); return; }
@@ -258,21 +310,7 @@ document.addEventListener('click',async event => {
   if (button.hasAttribute('data-next')) { courtsideIndex++; renderPlan(); $('[data-next]').focus(); return; }
   if (button.hasAttribute('data-previous')) { courtsideIndex--; renderPlan(); $('[data-previous]').focus(); return; }
   if (button.hasAttribute('data-print')) {
-    if (document.documentElement.dataset.cuNativePdf !== '1') { await printWhenReady(button); return; }
-    try {
-      const prepared = document.createElement('template');
-      prepared.innerHTML = printReport(session);
-      const report = prepared.content.firstElementChild;
-      document.body.append(report);
-      try {
-        const captured = { ...session, blocks: session.blocks.map(block => ({ ...block })) };
-        await saveEmbeddedPdf(report, { preparePractice: async imageData => {
-          const {practiceDefinition} = await import('./native-plan.mjs?v=lanes1');
-          return practiceDefinition(captured,report,imageData);
-        }});
-      } finally { report.remove(); }
-    } catch { announce('Could not prepare the practice plan PDF. Try again.'); }
-    return;
+    await exportPractice(button); return;
   }
   if (button.hasAttribute('data-copy')) {
     try { await navigator.clipboard.writeText(summary(session)); announce('Session summary copied.'); }
@@ -290,7 +328,7 @@ document.addEventListener('click',async event => {
   session.edited = true; renderPlan(); persist(); focusControl(focusAttribute,Math.min(index,session.blocks.length-1));
 });
 window.addEventListener('beforeprint',() => {
-  if(page!=='planner')return;
+  if(page!=='planner' && !overviewPrinting)return;
   if(session?.blocks.length)track('print_requested',{document_type:'practice_plan'});
   previousCourtside = courtsideIndex;
   if (courtsideIndex !== null) { courtsideIndex = null; renderPlan(); }
@@ -309,7 +347,7 @@ window.addEventListener('afterprint',() => {
 });
 window.addEventListener('storage',event => {
   if (event.key !== SESSION_KEY) return;
-  session = load(storage).session; courtsideIndex = null; renderPlan(); announce('Session updated from another tab. Reload before generating if you want its saved settings in the form.');
+  session = load(storage).session; courtsideIndex = null; overview.refresh(); renderPlan(); announce('Session updated from another tab. Reload before generating if you want its saved settings in the form.');
 });
 // Reviewed local videos only; native controls, no autoplay, no remote embeds.
 hydrateVideos();
@@ -318,3 +356,17 @@ if (loaded.unavailable) announce('Local storage is unavailable. You can use the 
 mountAds();
 
 restorePreviewPosition();
+if (page === 'planner' && location.hash === '#courtside' && session?.blocks.length) {
+  history.replaceState(history.state,'','#session-area');
+  visit('start');
+}
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  const saved = load(storage);
+  if (!saved.unavailable && JSON.stringify(saved.session) !== JSON.stringify(session)) {
+    session = saved.session;
+    courtsideIndex = null;
+    renderPlan();
+    overview.refresh();
+  }
+});
