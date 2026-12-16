@@ -139,7 +139,10 @@ function guides(svg, drill) {
   for (const [start, end, heading, teams, order] of drill.rounds) {
     const group = layer(start, end);
     add(group, 'rect', { width: 440, height: 490, fill: navy, class: 'roster' });
-    add(group, 'rect', {
+    const card = drill.roundCardOffsetY
+      ? add(group, 'g', { transform: translate(0, drill.roundCardOffsetY) })
+      : group;
+    add(card, 'rect', {
       x: 48,
       y: 210,
       width: 344,
@@ -154,7 +157,7 @@ function guides(svg, drill) {
       [277, teams, 27, white],
       [309, order, 16, lime],
     ])
-      add(group, 'text', { x: 220, y, 'text-anchor': 'middle', 'font-size': size, fill }).textContent = text;
+      add(card, 'text', { x: 220, y, 'text-anchor': 'middle', 'font-size': size, fill }).textContent = text;
   }
   return (t) => {
     for (const [start, end, node] of ranges)

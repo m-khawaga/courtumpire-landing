@@ -33,6 +33,7 @@ export default define({
     [1, 3, 179, 428, 209, 445],
     [11, 13, 179, 428, 205, 441],
   ],
+  roundCardOffsetY: -35,
   rounds: [[20, 23.9, 'AFTER 5 PLAYABLE FEEDS', 'Swap jobs', 'A feeds · B hits']],
   summary: 'Turn, set and reach up. Place the overhead deep, well away from B.',
   note: 'Two attempts with the optional bounce. A short landing earns no target point. The closing card skips to the role change.',

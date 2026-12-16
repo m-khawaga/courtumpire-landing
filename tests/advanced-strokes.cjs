@@ -72,6 +72,22 @@ const actions = {
         const xy = (el, x, y) =>
           new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse().multiply(el.getScreenCTM()));
         const error = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+        if (location.pathname.endsWith('/controlled-overhead-feed/')) {
+          for (const t of [20, 22, 23.8]) {
+            set(t);
+            const panel = svg.querySelector('rect[rx="14"]');
+            const top = xy(panel, 0, +panel.getAttribute('y')).y;
+            const bottom = top + +panel.getAttribute('height');
+            // Visible edges in the ready artwork (512-unit canvas), excluding transparent padding.
+            const shoes = xy(svg.querySelector('use[href="#drill-p3"]:last-child'), 0, 490).y;
+            const hair = xy(svg.querySelector('use[href="#drill-p0"]:last-child'), 0, 144).y;
+            if (top - shoes < 6 || hair - bottom < 6) throw Error('Swap card clearance at ' + t);
+            for (const badge of svg.querySelectorAll('circle[r="13.2"]')) {
+              const y = xy(badge, 0, 0).y;
+              if (y > top - 15 && y < bottom + 15) throw Error('Badge overlaps swap card');
+            }
+          }
+        }
         // [string centre, ready support, impact support]
         const marks = {
           19: [
