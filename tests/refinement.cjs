@@ -35,6 +35,7 @@ function luminance(rgb){const c=rgb.match(/[\d.]+/g).slice(0,3).map(Number).map(
    await shot('home-'+suffix);await page.screenshot({path:path.join(output,'home-intro-'+suffix+'.png'),fullPage:false});
    for(const [route,name] of [['/practice/','practice'],['/clubs-coaches/','clubs'],['/site-map/','site-map']]){await open(route);await shot(name+'-'+suffix);check(!(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),'no section overflow');}
    await open('/practice/');
+   await page.locator('.practice-help > summary').click();
    const actions=await page.locator('.task-card .card-actions').evaluateAll(ns=>ns.map(n=>n.getBoundingClientRect().top));if(width===1440)check(Math.abs(actions[0]-actions[1])<1,'desktop card actions aligned');
    await open('/tennis-drills/');const rows=await page.locator('.activity-card .card-actions').evaluateAll(ns=>ns.slice(0,3).map(n=>n.getBoundingClientRect().top));if(width===1440)check(Math.max(...rows)-Math.min(...rows)<1,'drill actions aligned');
    if(width===390)await page.locator('.menu-toggle').click();

@@ -58,7 +58,7 @@ async function exportPractice(button) {
 }
 function visit(mode) {
   if (!session?.blocks.length) return;
-  if (page !== 'planner') {
+  if (page !== 'planner' || $('#pick-review:not([hidden])')) {
     if (!savedHere) {
       overview.notify('Storage unavailable. Export your session here before leaving this page.');
       return;
@@ -258,10 +258,61 @@ function restorePreviewPosition() {
     if (link?.pathname === state.path) window.scrollBy({top:link.getBoundingClientRect().top-state.top,behavior:'instant'});
   });
 }
+const params = new URLSearchParams(location.search);
+const desiredPlayers = Number(params.get('players'));
+const groupEntry = page === 'planner' && [1,2,3,4].includes(desiredPlayers);
+if (page === 'practice' || (groupEntry && !location.hash)) {
+  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=ux4a2');
+  if (groupEntry) {
+    // The existing Android group chooser opens the planner with ?players=N.
+    // Reuse its four preset records and keep the original form and anchors below.
+    const curated = [...document.querySelectorAll('[data-preset]')].map(button => ({
+      plan:restore(button.dataset.preset),
+      objective:button.closest('.preset-card').querySelector('.plan-objective').textContent
+    })).filter(entry => entry.plan);
+    const intro = $('.practice-intro');
+    const existing = $('#practice-picker');
+    if (existing) existing.dataset.curated = JSON.stringify(curated);
+    else intro.before(document.createRange().createContextualFragment(picker(curated)));
+    intro.hidden = true;
+    const syncEntry = () => {
+      const explicit = !!location.hash;
+      $('#practice-picker').hidden = explicit;
+      intro.hidden = !explicit;
+      $('#ready-made-plans').hidden = !explicit;
+    };
+    syncEntry();
+    window.addEventListener('hashchange',syncEntry);
+  }
+  const root = $('#practice-picker');
+  if (root) mountPicker(root, {
+    read() {
+      const saved = load(storage);
+      const current = saved.session || session;
+      if (current?.blocks.length) return {label:describe(current), signature:JSON.stringify(current)};
+      if (saved.invalid || saved.unavailable) return {label:'Saved practice cannot be verified on this device.',signature:'unknown'};
+      return null;
+    },
+    apply(plan) {
+      session = plan;
+      courtsideIndex = null;
+      renderPlan();
+      if (persist()) overview.notify('Practice saved. Open My session to edit or start.');
+    }
+  });
+}
 if (page === 'library') {
   const form = $('#library-filters');
-  const params = new URLSearchParams(location.search);
-  for (const key of ['players','focus','type','level','search']) { const control = form.elements.namedItem(key); if (params.has(key)) control.value = params.get(key); }
+  // Older URLs used Advanced and Mixed for adaptations, not catalogue levels.
+  if (['Advanced','Mixed'].includes(params.get('level'))) {
+    const level = params.get('level');
+    form.elements.level.add(new Option(level+' adaptations (all levels)',level));
+  }
+  if (params.get('wall') === 'exclude') {
+    form.querySelector('.filter-options div').insertAdjacentHTML('beforeend',
+      '<label>Equipment<select name="wall"><option value="">Any equipment</option><option value="exclude">No wall needed</option></select></label>');
+  }
+  for (const key of ['players','focus','type','level','search','wall']) { const control = form.elements.namedItem(key); if (control && params.has(key)) control.value = params.get(key); }
   const options = form.querySelector('.filter-options');
   const extraCount = () => [...options.querySelectorAll('select')].filter(s=>s.value).length;
   options.open = extraCount() > 0;
@@ -269,6 +320,7 @@ if (page === 'library') {
     options.querySelector('summary span').textContent = extraCount() ? ' ('+extraCount()+')' : '';
     const data = new FormData(form), search = String(data.get('search')).trim().toLocaleLowerCase();
     const filtered = activities.filter(a => (!data.get('players') || a.players.includes(Number(data.get('players')))) &&
+      (data.get('wall') !== 'exclude' || !a.facilities.includes('wall')) &&
       (!data.get('type') || a.type === data.get('type')) && (!data.get('focus') || a.focus.includes(data.get('focus'))) &&
       (!data.get('level') || ['Advanced','Mixed'].includes(data.get('level')) || a.level === data.get('level')) &&
       `${a.title} ${a.description} ${a.focus.join(' ')} ${a.facilities.join(' ')}`.toLocaleLowerCase().includes(search));
@@ -287,7 +339,7 @@ if (page === 'planner') {
   // Warm the logo (the QR is embedded in the print module) before a synchronous browser print event.
   new Image().src = '/assets/report-logo.webp';
   const form = $('#planner-form'); form.querySelector('button[type=submit]').disabled = false;
-  const desiredPlayers = Number(new URLSearchParams(location.search).get('players'));
+  const customEntry = groupEntry && location.hash === '#build-your-own' && params.has('duration');
   function fill(s) {
     for (const key of ['players','goal','level','focus']) form.elements.namedItem(key).value = String(s[key]);
     const count = form.elements.namedItem('activityCount');
@@ -299,7 +351,7 @@ if (page === 'planner') {
   function updateCustom() { $('#custom-duration-label').hidden = form.elements.duration.value !== 'custom'; }
   // Use the same validated session, form controls and save/print path as a generated plan.
   const presets = $('#ready-made-plans');
-  if (presets && !presets.hidden) {
+  if (presets) {
     const cards = [...presets.querySelectorAll('.preset-card')];
     const formats = [...presets.querySelectorAll('.plan-formats a')];
     let format = desiredPlayers === 4 ? 'doubles' : 'singles';
@@ -353,7 +405,17 @@ if (page === 'planner') {
       });
     }
   }
-  fill(session?.settings || { ...defaults, ...([1,2,3,4].includes(desiredPlayers) ? { players:desiredPlayers } : {}) });
+  if (customEntry) {
+    const {preferences} = await import('./recommend.mjs?v=ux4a');
+    fill(preferences(params));
+    if ([1,3].includes(desiredPlayers)) {
+      const showPresets = () => { presets.hidden = location.hash === '#build-your-own'; };
+      showPresets();
+      window.addEventListener('hashchange',showPresets);
+    }
+  } else {
+    fill(groupEntry ? {...defaults, players:desiredPlayers} : session?.settings || defaults);
+  }
   form.elements.duration.addEventListener('change',updateCustom);
   form.addEventListener('submit',event => {
     event.preventDefault();
@@ -373,7 +435,7 @@ if (page === 'planner') {
     catch(error) { notice(error.message);track('tool_error',{tool_id:'practice_planner',error_category:'validation'}); }
   });
   renderPlan();
-  if (session && desiredPlayers && desiredPlayers !== session.settings.players) announce(`Your saved ${session.settings.players}-player session is open. Change Players and generate to create a ${desiredPlayers}-player plan.`);
+  if (session && groupEntry && desiredPlayers !== session.settings.players && !$('#practice-picker')) announce(`Your saved ${session.settings.players}-player session is open. Use the form to create a ${desiredPlayers}-player plan.`);
 }
 function renderBlock(block,index,active=false) {
   const a = byId.get(block.id);
