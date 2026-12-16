@@ -55,7 +55,8 @@ const actions = {
         'sequences/' + id,
         'sequences/strokes',
       ]) {
-        assert(requests.has('/practice/' + name + '.mjs?v=advanced2'), name + ' release URL');
+        const version = name.startsWith('sequences/') ? 'advanced2' : 'lanes1';
+        assert(requests.has('/practice/' + name + '.mjs?v=' + version), name + ' release URL');
       }
       if (id === 'slice-low-lane') {
         const png = require('node:fs').readFileSync('assets/drills/poses/p27.png');
