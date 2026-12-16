@@ -1,3 +1,4 @@
+import { brand } from '../tools/brand.mjs?v=ux2';
 import { byId } from './catalogue.mjs?v=advanced1';
 import { activityLabel, total } from './core.mjs?v=advanced1';
 import { illustrations, openingPath } from './illustrations.mjs?v=lanes1';
@@ -31,7 +32,7 @@ export async function practiceDefinition(session, report, imageData) {
   const { blocks, settings: s } = session;
   const images = {};
   const png = async (element) => 'data:image/png;base64,' + (await imageData(element));
-  images.qr = await png(report.querySelector('.report-qr img'));
+  images.qr = brand.qr;
   const club = report.querySelector('.report-club-logo');
   if (club) images.club = await png(club);
   const diagrams = report.querySelectorAll('.report-overview svg');
@@ -173,8 +174,8 @@ export async function practiceDefinition(session, report, imageData) {
         },
         {
           columns: [
-            { image: 'qr', width: 32 },
-            { text: 'courtumpire.com', margin: [6, 10, 0, 0] },
+            { image: 'qr', width: 32, link: brand.url },
+            { text: 'courtumpire.com', link: brand.url, margin: [6, 10, 0, 0] },
             {
               text: `Page ${page} of ${count}`,
               bold: true,

@@ -3,7 +3,7 @@ import {escape as e} from '../practice/html.mjs';
 import {schedule} from './rotations.mjs';
 import {roundPlan,courtLabels,participants,clockAt,clockMinutes,parseDuration,durationText,ROTATION_KEY,restoreRotation} from './schedule-settings.mjs';
 import {bindEvent} from './event.mjs';
-import {printDocument} from './print.mjs';
+import {printDocument} from './print.mjs?v=ux2';
 export function buildRotation(settings,event={}){
  const labels=courtLabels({mode:settings.courtMode,first:Number(settings.first),last:Number(settings.last),list:settings.labels}),players=participants(settings.names),planningMode=settings.planningMode||'duration',duration=planningMode==='duration'?parseDuration(settings.duration,'Total session duration'):undefined,round=parseDuration(settings.round,'Playing time per round'),changeover=Number(settings.changeover),roundCount=planningMode==='rounds'?Number(settings.roundCount):undefined;clockMinutes(settings.start);if(!['singles','doubles'].includes(settings.mode)||!['blank','filled'].includes(settings.output))throw new Error('Choose the playing format and output mode.');const timing={duration,round,changeover,planningMode,roundCount},plan=settings.output==='filled'?schedule({names:players.map(p=>p.name),mode:settings.mode,courts:labels.length,preference:settings.preference||'maximize',...timing}):roundPlan(timing);return {settings,event,labels,players,duration:plan.duration,round,changeover,planningMode,plan,filled:settings.output==='filled'};
 }

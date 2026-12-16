@@ -1,3 +1,4 @@
+import { brand } from './brand.mjs?v=ux2';
 
 const text = node => {
   const copy = node.cloneNode(true);
@@ -50,7 +51,16 @@ async function snapshot(report) {
     if (node.nodeType !== Node.ELEMENT_NODE || node.hidden || node.matches('button,script,style,.report-header')) return;
     const tag = node.tagName.toLowerCase();
     if (tag === 'table') {
-      const rows = [...node.rows].map(row => [...row.cells].map(cell => ({text:text(cell),span:cell.colSpan})));
+      const scoreSheet = node.matches('.score-sheet-table');
+      const rows = [...node.rows].map(row => [...row.cells].map(cell => {
+        const value = {text:text(cell),span:cell.colSpan};
+        // textContent joins adjacent spans. Preserve the score sheet's own
+        // labels and their writing areas without inferring any scoring rules.
+        if (scoreSheet && cell.querySelector('.score-unit,.sheet-score-field')) {
+          value.labels = [...cell.childNodes].map(n=>n.textContent.trim()).filter(Boolean);
+        }
+        return value;
+      }));
       if (node.caption) blocks.push({kind:'heading',text:text(node.caption)});
       blocks.push({kind:'table',rows,headers:node.tHead?.rows.length || 0,writing:node.matches('.writing-table,.blank-worksheet')});
     } else if (tag === 'img' || tag === 'svg') {
@@ -97,7 +107,11 @@ function tableDefinition(block, headings) {
   const columns = Math.max(...block.rows.map(row => row.reduce((n, cell) => n + cell.span, 0)));
   const body = block.rows.map((row, index) => {
     const cells = row.flatMap(cell => [
-      {text:cell.text, colSpan:cell.span, bold:index < block.headers,
+      { ...(cell.labels ? {stack:cell.labels.map((label,i)=>({
+          text:label, fontSize:i ? 8 : 9, bold:!i && index < block.headers,
+          margin:[0,0,0,index < block.headers ? (i ? 0 : 3) : 18]
+        }))} : {text:cell.text}),
+        colSpan:cell.span, bold:index < block.headers,
         fillColor:index < block.headers ? '#e9eff6' : '#ffffff'},
       ...Array.from({length:cell.span - 1}, () => ({}))
     ]);
@@ -155,7 +169,7 @@ function reportDefinition(title, model) {
     const logo = images.shift();
     const qr = images.pop();
     content.unshift({columns:[logo,{text:'CourtUmpire',bold:true,fontSize:16,margin:[5,8,0,0]},...images,
-      {text:'',width:'*'},...(qr?[qr]:[])],columnGap:5,margin:[0,0,0,11]});
+      {text:'',width:'*'},...(qr?[{...qr,link:brand.url}]:[])],columnGap:5,margin:[0,0,0,11]});
   } else content.unshift({text:'CourtUmpire',bold:true,fontSize:16,margin:[0,0,0,10]});
   return {
     info:{title,author:'CourtUmpire'},
@@ -163,7 +177,7 @@ function reportDefinition(title, model) {
     defaultStyle:{font:'Roboto',fontSize:10,color:'#182330',lineHeight:1.12},
     styles:{title:{fontSize:19,bold:true,margin:[0,0,0,8]},section:{fontSize:13,bold:true,margin:[0,7,0,4]}},
     header:page=>page>1?{text:'CourtUmpire',color:'#475569',fontSize:8,margin:[38,18,38,0]}:null,
-    footer:(page,count)=>({columns:[{text:'courtumpire.com'},{text:'Page '+page+' of '+count,alignment:'right'}],
+    footer:(page,count)=>({columns:[{text:'courtumpire.com',link:brand.url},{text:'Page '+page+' of '+count,alignment:'right'}],
       fontSize:8,color:'#475569',margin:[38,12,38,0]}),
     pageBreakBefore:(node,following)=>node.headlineLevel===2&&
       (node.startPosition?.verticalRatio>.88||following.getFollowingNodesOnPage().length===0),

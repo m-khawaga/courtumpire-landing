@@ -307,20 +307,64 @@ html[data-cu-app] :is(.ready-plans,.preset-card,#session-area,#planner-form,#bui
   .compact-navigation .header-inner nav > .button {font-size:.78rem; padding-inline:10px}
 }
 
-.plan-formats {display:none}
-@media screen and (max-width:760px) {
-  .plan-formats {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
-  .plan-formats a {
-    display:grid; grid-template-columns:1fr auto; align-items:center; gap:3px 4px;
-    background:var(--navy); color:var(--white); line-height:1.35; padding:10px 12px;
-    border:1px solid var(--line); border-radius:12px; text-decoration:none;
+@media screen {
+  .practice-nav {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+    margin:6px 0 16px; padding:4px; background:var(--cu-selected,#0b2038);
+    border-radius:15px;
   }
-  .plan-formats strong {font-size:1.02rem; color:var(--cu-action,var(--green))}
-  .plan-formats span {font-size:.82rem}
-  .plan-formats small {grid-column:1/-1; font-size:.84rem}
-  .plan-formats a:is(:hover,:focus-visible) {border-color:var(--cu-action,var(--green))}
+  .practice-nav a,.plan-formats a {
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:8px; min-height:46px; gap:8px; line-height:1.2; text-wrap:balance;
+    font-weight:650; color:var(--cu-action,#d6e4f3); border-radius:11px; text-decoration:none;
+  }
+  html body .practice-nav a[aria-current] {
+    color:var(--cu-action,var(--green)); background:var(--navy);
+    box-shadow:0 1px 5px #0002;
+  }
+  .practice-nav a:is(:hover,:focus-visible),.plan-formats a:is(:hover,:focus-visible) {
+    outline:2px solid var(--cu-action,var(--green));outline-offset:1px;
+  }
+  .plan-formats {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .plan-formats a {
+    flex-wrap:wrap; gap:2px 8px; font-size:1rem;
+    border:1px solid var(--line); background:var(--navy);
+  }
+  .plan-formats span {font-size:.84rem;font-weight:400}
+  .plan-formats a[aria-current] {
+    color:var(--cu-action,var(--green));background:var(--cu-selected,#19332f);
+    border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor;
+  }
   .plan-formats + .preset-grid {margin-top:10px}
   .preset-card:focus-visible {outline:2px solid var(--cu-action,var(--green));outline-offset:2px}
+  .preset-card[hidden] {display:none}
+  .quick-top {margin:0 0 6px}
+  body .practice-page .quick-top h2 {font-size:1.15rem;margin:0}
+  body[data-page=library] .practice-intro {padding-block:16px 6px}
+  body[data-page=library] .practice-intro :is(h1,.lead) {margin:0 0 8px}
+  body[data-page=library] .practice-intro .lead {font-size:1rem}
+  @media(max-width:760px) {
+    body[data-page=library] .practice-intro .eyebrow {display:none}
+    body[data-page=library] .practice-intro h1 {font-size:clamp(1.7rem,7vw,2rem)}
+    .practice-nav {margin-bottom:10px}
+  }
+  body[data-page=planner] .practice-intro {padding:16px 0 4px}
+  body[data-page=planner] .practice-intro h1 {font-size:clamp(1.7rem,4vw,2.7rem); margin:0 0 6px; text-wrap:balance}
+  body[data-page=planner] .practice-intro .lead {margin:0;font-size:1rem}
+  .filters {grid-template-columns:minmax(0,2fr) minmax(0,1fr);padding:16px;gap:8px 14px}
+  .filter-options {grid-column:1/-1}
+  .filter-options summary {width:fit-content;cursor:pointer;font-weight:600;color:var(--cu-action,var(--green));padding:10px 0;min-height:44px}
+  .filter-options > div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media(max-width:760px) {
+    .practice-nav a {font-size:.87rem;padding:6px 3px}
+    .plan-formats a {padding:6px}
+    .filters {grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);padding:12px 12px 2px;gap:4px 8px}
+    .filters label:first-child {grid-column:auto}
+    .filters label {min-width:0;font-size:.88rem}
+    .filters :is(input,select) {min-width:0;padding-inline:7px}
+    .filter-options > div {grid-template-columns:1fr;margin-bottom:12px}
+    .filter-bottom {margin-block:10px}
+  }
 }
 @media screen and (max-width:370px) {
   .plan-formats a {padding:9px 7px}
@@ -439,10 +483,24 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
     }
   }
   @container (max-width: 280px) {
-    .activity-card .drill-links a span {display:none}
     .activity-card [data-in-session]::before {margin-right:2px}
   }
-  .activity-card .drill-links a {display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:.9rem}
+  .activity-card .drill-links a {
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    min-height:46px;padding:8px 11px;color:var(--cu-action,#d2e4fa);
+    font-size:.9rem;line-height:1.2;font-weight:650;white-space:nowrap;
+    border-radius:11px;border:1px solid var(--cu-action,#61819f);
+    text-decoration:none;background:transparent;
+  }
+  .activity-card .drill-links a:hover {background:var(--cu-selected,#193451)}
+  .activity-card .drill-links a:focus-visible {outline:3px solid currentColor;outline-offset:2px}
+  @container (max-width:320px) {
+    .activity-card .drill-links a {padding-inline:7px;gap:1px;font-size:.84rem}
+    .activity-card .card-actions {gap:8px}
+  }
+  @container (max-width:277px) {
+    .activity-card .drill-links a {padding-inline:5px;font-size:.8125rem}
+  }
   .filter-bottom {flex-wrap:wrap;gap:4px 12px}
   .filter-bottom h2 {margin-right:auto}
   html body .practice-page button.preview-toggle:not([hidden]) {
@@ -497,7 +555,7 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
   #session-dock small {display:block; font-size:.875rem; font-weight:400; margin-top:2px;color:#e3eefa}
   #session-dock svg:first-child {width:26px;height:26px;color:var(--green)}
   html[data-cu-app] #session-dock svg:first-child {color:white}
-  html:has(#session-sheet[open]) {overflow:hidden}
+  html.session-locked, html:has(#session-sheet[open]) {overflow:hidden}
   #session-sheet::backdrop {background:rgb(2 10 24 / 42%)}
   #session-sheet {
     position:fixed; inset:0 0 0 auto; margin:0; width:min(465px,100%); max-width:none;
@@ -657,3 +715,29 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
 }
 
 .drill-link-name {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* WebView chrome is outside the visual viewport. The list alone takes
+   remaining space, even with text scaling or an on-screen keyboard. */
+@media screen {
+  #session-viewport.web-layer {
+    /* Bound stale inline height to the fixed containing block on resize.
+       Some Android WebViews report a zero dynamic viewport height. */
+    max-height:100%;
+    position:fixed; z-index:1000; display:flex; align-items:flex-end; justify-content:flex-end;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    overflow:hidden; background:rgb(2 10 24 / 42%); overscroll-behavior:contain;
+  }
+  #session-viewport #session-sheet[aria-modal] {
+    position:relative; inset:auto; max-height:100%; overflow:auto;
+  }
+  #session-sheet[aria-modal] :is(header,footer,.session-time,.session-feedback) {flex:none}
+  #session-sheet[aria-modal] ol {min-height:64px}
+  #session-viewport.compact #session-sheet {padding-block:4px var(--session-edge)}
+  #session-viewport.compact #session-sheet header {margin-bottom:0}
+  #session-viewport.compact #session-sheet :is(.session-time,.session-meta) {display:none}
+  #session-viewport.short #session-sheet:has(.editing-time) footer {display:none}
+  @media(max-width:680px) {
+    #session-viewport #session-sheet[aria-modal] {max-height:94%}
+    #session-viewport.compact #session-sheet[aria-modal] {max-height:100%}
+  }
+}

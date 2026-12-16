@@ -1,6 +1,6 @@
 import {CHECKLIST_KEY,CHECKLISTS_KEY,checklistTemplates,loadChecklists,orderedItems,activeItems,setRemoved,deleteRemoved,addReminder,restoreDefaults} from './checklist.mjs';
 import {eventFields,bindEvent} from './event.mjs';
-import {printDocument} from './print.mjs';
+import {printDocument} from './print.mjs?v=ux2';
 import {escape as e} from '../practice/html.mjs';
 import {track} from './usage.mjs';
 import {confirmAction} from './confirm.mjs';

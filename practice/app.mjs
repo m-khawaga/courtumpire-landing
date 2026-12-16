@@ -1,11 +1,11 @@
-import { mountOverview } from './session-overview.mjs?v=session2';
-import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs';
+import { mountOverview } from './session-overview.mjs?v=ux2';
+import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs?v=ux2';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=advanced1';
 import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs?v=advanced1';
-import { card, linkedPreview, instructions, escape } from './render.mjs?v=session1';
+import { card, linkedPreview, instructions, escape } from './render.mjs?v=ux2';
 import { hydrateVideos } from './video.mjs';
-import { printReport } from './print-plan.mjs?v=session1';
+import { printReport } from './print-plan.mjs?v=ux2';
 import { adMode } from './ads-config.mjs';
 // No advertising renderer/provider script is fetched in off mode.
 const mountAds = adMode(location) === 'preview' ? (await import('./ads.mjs')).mountAds : () => {};
@@ -49,7 +49,7 @@ async function exportPractice(button) {
     try {
       const captured = { ...session, blocks: session.blocks.map(block => ({ ...block })) };
       await saveEmbeddedPdf(report, { preparePractice: async imageData => {
-        const {practiceDefinition} = await import('./native-plan.mjs?v=lanes1');
+        const {practiceDefinition} = await import('./native-plan.mjs?v=ux2');
         return practiceDefinition(captured,report,imageData);
       }});
     } finally { report.remove(); }
@@ -84,7 +84,7 @@ const overview = mountOverview({
   read:()=>session, visit, remove, move, undo, clear, setMinutes,
   async print(button) {
     if (!browserReady && !document.documentElement.dataset.cuApp) {
-      enableBrowserPlan(import('./browser-plan.mjs?v=session1'), () => !document.documentElement.dataset.cuApp);
+      enableBrowserPlan(import('./browser-plan.mjs?v=ux2'), () => !document.documentElement.dataset.cuApp);
     }
     overviewPrinting = document.documentElement.dataset.cuNativePdf !== '1';
     await exportPractice(button);
@@ -228,13 +228,14 @@ function added(a,stored) {
 // Some WebViews rebuild the document on Back. Keep UI state on this history
 // entry only. Never load a preset or modify the saved practice on navigation.
 document.addEventListener('click', event => {
-  const link = event.target.closest('.drill-link');
+  const link = event.target.closest('.drill-link, .activity-card a, .preset-card li a');
   if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const form = document.querySelector('#library-filters');
   const drillReturn = {
+    moreFilters: form?.querySelector('details').open,
     filters: form && Object.fromEntries(new FormData(form)),
     expanded: [...document.querySelectorAll('.preset-card details[open]')].map(details => details.closest('.preset-card').id),
-    index: [...document.querySelectorAll('.drill-link')].indexOf(link),
+    index: [...document.querySelectorAll('.drill-link, .activity-card a, .preset-card li a')].indexOf(link),
     path: link.pathname, top: link.getBoundingClientRect().top
   };
   history.replaceState({...history.state, drillReturn}, '');
@@ -245,6 +246,7 @@ function restorePreviewPosition() {
   const form = document.querySelector('#library-filters');
   if (form && state.filters) {
     for (const [key,value] of Object.entries(state.filters)) form.elements.namedItem(key).value = value;
+    form.querySelector('details').open = !!state.moreFilters;
     form.dispatchEvent(new Event('input'));
   }
   for (const id of state.expanded) {
@@ -252,7 +254,7 @@ function restorePreviewPosition() {
     if (details) details.open = true;
   }
   requestAnimationFrame(() => {
-    const link = document.querySelectorAll('.drill-link')[state.index];
+    const link = document.querySelectorAll('.drill-link, .activity-card a, .preset-card li a')[state.index];
     if (link?.pathname === state.path) window.scrollBy({top:link.getBoundingClientRect().top-state.top,behavior:'instant'});
   });
 }
@@ -260,7 +262,11 @@ if (page === 'library') {
   const form = $('#library-filters');
   const params = new URLSearchParams(location.search);
   for (const key of ['players','focus','type','level','search']) { const control = form.elements.namedItem(key); if (params.has(key)) control.value = params.get(key); }
+  const options = form.querySelector('.filter-options');
+  const extraCount = () => [...options.querySelectorAll('select')].filter(s=>s.value).length;
+  options.open = extraCount() > 0;
   function filter() {
+    options.querySelector('summary span').textContent = extraCount() ? ' ('+extraCount()+')' : '';
     const data = new FormData(form), search = String(data.get('search')).trim().toLocaleLowerCase();
     const filtered = activities.filter(a => (!data.get('players') || a.players.includes(Number(data.get('players')))) &&
       (!data.get('type') || a.type === data.get('type')) && (!data.get('focus') || a.focus.includes(data.get('focus'))) &&
@@ -278,8 +284,8 @@ if (page === 'library') {
   if ([...new FormData(form).values()].some(Boolean)) filter();
 }
 if (page === 'planner') {
-  // Warm the two small local print assets before a synchronous browser print event.
-  for (const source of ['/assets/report-logo.webp','/assets/website-qr.svg']) { const image = new Image(); image.src=source; }
+  // Warm the logo (the QR is embedded in the print module) before a synchronous browser print event.
+  new Image().src = '/assets/report-logo.webp';
   const form = $('#planner-form'); form.querySelector('button[type=submit]').disabled = false;
   const desiredPlayers = Number(new URLSearchParams(location.search).get('players'));
   function fill(s) {
@@ -294,6 +300,37 @@ if (page === 'planner') {
   // Use the same validated session, form controls and save/print path as a generated plan.
   const presets = $('#ready-made-plans');
   if (presets && !presets.hidden) {
+    const cards = [...presets.querySelectorAll('.preset-card')];
+    const formats = [...presets.querySelectorAll('.plan-formats a')];
+    let format = desiredPlayers === 4 ? 'doubles' : 'singles';
+    function selectFormat(hash, reveal) {
+      const current = cards.find(card => '#'+card.id === hash);
+      if (current) format = current.id.split('-')[0];
+      for (const card of cards) card.hidden = !card.id.startsWith(format+'-');
+      for (const link of formats) {
+        if (link.hash.startsWith('#'+format)) link.setAttribute('aria-current','true');
+        else link.removeAttribute('aria-current');
+      }
+      const building = ['#build-your-own','#planner-form','#session-area'].includes(hash);
+      for (const link of presets.querySelectorAll('.practice-nav a')) {
+        if (link.hash === (building ? '#build-your-own' : '#ready-made-plans')) link.setAttribute('aria-current','location');
+        else link.removeAttribute('aria-current');
+      }
+      if (current && reveal) {
+        current.focus({preventScroll:true});
+        current.scrollIntoView({block:'start',behavior:'instant'});
+      }
+    }
+    // A format switch only changes the overview. Normal links and deep
+    // links still work without script and never apply a preset.
+    for (const link of formats) link.addEventListener('click',event=>{
+      if (event.button || event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      history.replaceState(history.state,'',link.hash);
+      selectFormat(link.hash,event.detail===0);
+    });
+    window.addEventListener('hashchange',()=>selectFormat(location.hash,true));
+    selectFormat(location.hash, !history.state?.drillReturn);
     for (const button of presets.querySelectorAll('[data-preset]')) {
       const next = restore(button.dataset.preset);
       if (!next || total(next) !== next.settings.duration) continue;
@@ -346,12 +383,6 @@ function renderBlock(block,index,active=false) {
 function renderPlan() {
   if (session?.blocks.length && browserPlan?.isPublic()) browserPlan.warm(session);
   if (page !== 'planner') return;
-  const continuation = $('.continue-practice');
-  if (continuation) {
-    continuation.hidden = !session?.blocks.length;
-    if (!continuation.hidden) $('[data-saved-summary]').textContent =
-      `${session.settings.players} player${session.settings.players===1?'':'s'} · ${total(session)} min · ${activityLabel(session.blocks.length)}`;
-  }
   const active = courtsideIndex !== null;
   document.body.classList.toggle('courtside',active);
   $('#session-area').querySelector('.courtside-header')?.remove();

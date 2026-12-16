@@ -195,12 +195,13 @@ function card(plan) {
  </article>`;
 }
 
-export function readyPlans() {
+export function readyPlans(navigation = '') {
   return `<section class="ready-plans practice-shortcut" id="ready-made-plans" aria-labelledby="plans-heading">
-  <div class="quick-top"><div><p class="eyebrow">Ready-made tennis practice plans</p><h2 id="plans-heading">Quick Practice</h2></div><a class="secondary" href="#build-your-own">Build my own practice ↓</a></div>
-  <div class="plan-formats" role="group" aria-label="Jump to a practice format">
-    <a href="#singles-60"><strong>Singles</strong><span>2 players</span><small>60 &amp; 90 min ↓</small></a>
-    <a href="#doubles-60"><strong>Doubles</strong><span>4 players</span><small>60 &amp; 90 min ↓</small></a>
+  ${navigation}
+  <div class="quick-top"><h2 id="plans-heading">60 or 90 minutes</h2><!-- preview preference --></div>
+  <div class="plan-formats" role="group" aria-label="Practice format">
+    <a href="#singles-60"><strong>Singles</strong><span>2 players</span></a>
+    <a href="#doubles-60"><strong>Doubles</strong><span>4 players</span></a>
   </div>
   <div class="preset-grid">${plans.map(card).join('')}</div>
   <p>Bring a racket each and tennis balls for one court. View drills for timing and level options. Swap activities or add one from the <a href="/tennis-drills/">drill library</a>. Browse <a href="/tennis-drills/2-players/">two-player drills</a> or <a href="/tennis-drills/4-players/">four-player games</a> for alternatives.</p>

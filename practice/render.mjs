@@ -44,7 +44,7 @@ export function card(a) {
     <div class="card-copy"><p>${escape(a.description)}</p>${setup ? `<small>${setup}</small>` : ''}
       <div class="card-actions">
         <button type="button" class="button" data-add="${a.id}" aria-label="Add to session: ${title}" hidden>Add to session</button>
-        <div class="drill-links"><a class="text-link" href="/tennis-drills/${a.slug}/" aria-label="View drill: ${title}">View drill <span aria-hidden="true">→</span></a></div>
+        <div class="drill-links"><a href="/tennis-drills/${a.slug}/" aria-label="View drill: ${title}">View drill<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
       </div>
     </div>
   </article>`;

@@ -193,11 +193,11 @@ async function interactionEdges(browser, origin) {
           ) &&
           u.search !==
             (/drill-(player|loader|scene)\.mjs$/.test(u.pathname) ? '?v=lanes1' :
-              ['/practice/practice.css','/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) ? '?v=session2' : '?v=session1')
+              ['/practice/practice.css','/practice/site.mjs','/practice/app.mjs','/practice/render.mjs','/practice/browser-plan.mjs','/practice/print-plan.mjs'].includes(u.pathname) ? '?v=ux2' : '?v=session1')
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && u.search !== '?v=session1') return r.abort();
-        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=session2') return r.abort();
+        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=ux2') return r.abort();
         return r.continue();
       });
       const activate = (el) => (mobile ? el.tap() : el.click());
@@ -219,7 +219,7 @@ async function interactionEdges(browser, origin) {
               link.href === card.querySelector('h3 a').href &&
               link.href === view.href &&
               link.querySelector('figure') &&
-              view.textContent.trim() === 'View drill →' &&
+              view.textContent.trim() === 'View drill' && view.querySelector('svg[aria-hidden=true]') && getComputedStyle(view).textDecorationLine === 'none' &&
               card.querySelector('[data-add]').textContent === 'Add to session'
             );
           }),

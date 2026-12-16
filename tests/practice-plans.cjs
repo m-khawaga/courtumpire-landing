@@ -74,6 +74,7 @@ const server = require('../scripts/preview.cjs');
         await (allow ? dialog.accept() : dialog.dismiss());
       });
       for (const [index, plan] of plans.entries()) {
+        await p.locator('.plan-formats a[href$="#'+plan.id.split('-')[0]+'-60"]').click();
         const card = p.locator('#' + plan.id),
           use = card.locator('[data-preset]');
         const old = await saved(),
@@ -115,7 +116,12 @@ const server = require('../scripts/preview.cjs');
         await p.goto(url + '?cu-app=1&cu-theme=' + theme);
         await p.waitForSelector('body[data-practice-ready=true]');
         assert(await p.locator('.ready-plans').isVisible());
-        assert.equal(await p.locator('[data-preset]:visible').count(), 4);
+        assert.equal(await p.locator('[data-preset]').count(), 4);
+        for (const id of ['doubles','singles']) {
+          await p.locator('.plan-formats a[href$="#'+id+'-60"]').click();
+          assert.equal(await p.locator('[data-preset]:visible').count(), 2);
+          for (const minutes of [60,90]) assert(await p.locator('#'+id+'-'+minutes+' [data-preset]').isVisible());
+        }
         const snapshot = await saved();
         await p.locator('#singles-60 summary').click();
         const href = new URL(await p.locator('#singles-60 li a').first().getAttribute('href'), origin);
@@ -129,7 +135,11 @@ const server = require('../scripts/preview.cjs');
         assert.deepEqual(await saved(), sessionFor(plans[0]));
         await p.goto(url + '?cu-app=1&cu-theme=' + theme + '#doubles-90');
         assert.deepEqual(await saved(), sessionFor(plans[0]));
-        assert(await p.locator('.continue-practice').isVisible());
+        assert(await p.locator('#doubles-90').isVisible());
+        assert(await p.locator('#session-dock > button').isVisible());
+        await p.click('#session-dock > button');
+        assert.equal(await p.locator('#session-sheet li').count(), plans[0].blocks.length);
+        await p.click('#session-title');
         assert(
           await p.evaluate(
             () =>

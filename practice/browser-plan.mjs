@@ -1,11 +1,13 @@
 import { illustrations, openingPath } from './illustrations.mjs?v=lanes1';
 import { getClubLogo } from '../tools/club-logo.mjs';
-import { brand } from '../tools/brand.mjs';
+import { brand } from '../tools/brand.mjs?v=ux2';
 import { byId } from './catalogue.mjs?v=advanced1';
 import { activityLabel, total } from './core.mjs?v=advanced1';
-import { court, escape as e } from './render.mjs?v=session1';
+import { court, escape as e } from './render.mjs?v=ux2';
 
 // The first approved coaching panel of each handout. Never load the animation player to print.
+const qr = new Image();
+qr.src = brand.qr;
 const images = new Map();
 const style = document.createElement('link');
 style.rel = 'stylesheet';
@@ -34,7 +36,7 @@ export function warm(session) {
 export async function readyForPrint(session) {
   warm(session);
   const pending = session.blocks.map(({ id }) => images.get(id)).filter(Boolean);
-  await Promise.all([styled, ...pending.map((image) => image.decode().catch(() => {}))]);
+  await Promise.all([styled, qr.decode().catch(() => {}), ...pending.map((image) => image.decode().catch(() => {}))]);
 }
 
 function diagram(a) {
@@ -91,7 +93,7 @@ export function browserReport(session) {
             ? '<b>End of practice</b> The listed scoring systems are optional practice rules.'
             : '<b>1 min transition</b> Retrieve, pause and change roles. Included in the total.'
         }</div>
-        <div class="plan-folio"><img src="${brand.qr}" alt="QR code for ${brand.url}"> courtumpire.com <b>Page ${i + 1} of ${blocks.length}</b></div>
+        <div class="plan-folio"><a href="${brand.url}" style="display:flex"><img src="${brand.qr}" alt="QR code for ${brand.url}"></a><a href="${brand.url}" style="color:inherit;text-decoration:none">courtumpire.com</a> <b>Page ${i + 1} of ${blocks.length}</b></div>
       </div>
     </section>`;
   });

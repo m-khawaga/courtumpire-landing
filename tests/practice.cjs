@@ -76,6 +76,7 @@ const KEY = 'courtumpire.practice.v1';
     await page.locator('select[name=players]').selectOption('3');
     assert.deepEqual(await visibleIds(),activities.filter(a=>a.players.includes(3)).map(a=>a.id),'3-player filter');
     await page.getByRole('button',{name:'Clear filters'}).click();
+    await page.locator('.filter-options summary').click();
     await page.locator('select[name=focus]').selectOption('Down the line');
     assert.deepEqual(await visibleIds(),activities.filter(a=>a.focus.includes('Down the line')).map(a=>a.id),'focus filter');
     // Library conflict is explicit; nothing is overwritten until resolution is selected.
