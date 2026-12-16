@@ -149,7 +149,7 @@ async function interactionEdges(browser, origin) {
       await link.evaluate((e) => e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none'),
     );
     await p.keyboard.press('Enter');
-    await p.waitForURL(origin + '/tennis-drills/crosscourt-rally/');
+    await p.waitForURL(origin + '/tennis-drills/shadow-recovery/');
   }
   assert.deepEqual(errors, []);
   await p.close();
@@ -157,7 +157,7 @@ async function interactionEdges(browser, origin) {
   await plain.goto(url);
   assert.equal(await plain.locator('.activity-card .drill-link').count(), 50);
   await plain.locator('cu-rally img').first().click();
-  await plain.waitForURL(origin + '/tennis-drills/crosscourt-rally/');
+  await plain.waitForURL(origin + '/tennis-drills/shadow-recovery/');
   await plain.close();
   console.log(
     'Touch drag, hybrid input, nearest preview, cleanup, Quick Practice Back, keyboard, JS and asset fallbacks OK',
@@ -192,13 +192,11 @@ async function interactionEdges(browser, origin) {
             u.pathname,
           ) &&
           u.search !==
-            (['/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) ? '?v=ux4b2' :
-              /drill-(player|loader|scene)\.mjs$/.test(u.pathname) ? '?v=lanes1' :
-              ['/practice/practice.css','/practice/render.mjs','/practice/browser-plan.mjs','/practice/print-plan.mjs'].includes(u.pathname) ? '?v=ux2' : '?v=session1')
+            (u.pathname === '/practice/practice.css' ? '?v=ux2' : '?v=a1a1')
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && u.search !== '?v=session1') return r.abort();
-        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=ux2') return r.abort();
+        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=a1a1') return r.abort();
         return r.continue();
       });
       const activate = (el) => (mobile ? el.tap() : el.click());
@@ -227,7 +225,7 @@ async function interactionEdges(browser, origin) {
         ),
       );
       const cards = all.filter({ has: p.locator('cu-rally') });
-      assert.equal(await cards.count(), 18);
+      assert.equal(await cards.count(), 21);
       const pilots = cards.filter({
         has: p.locator('cu-rally[data-id="crosscourt-rally"],cu-rally[data-id="doubles-serve-return"]'),
       });

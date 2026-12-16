@@ -40,13 +40,14 @@ const sizes = [
   const { loadDrill } = await import('../practice/drill-loader.mjs');
   const { shotAt, pos, player } = await import('../practice/drill-motion.mjs');
   assert.equal(byId.size, 50);
+  const pilots = ['solo-serve-targets','three-player-volley','shadow-recovery'];
   assert.deepEqual(
     new Set(illustrations.keys()),
-    new Set(['parallel-lane-pairs', 'crosscourt-rally', 'doubles-serve-return', ...Object.keys(order)]),
+    new Set([...pilots, 'parallel-lane-pairs', 'crosscourt-rally', 'doubles-serve-return', ...Object.keys(order)]),
   );
   assert.deepEqual(
     new Set(plans.flatMap((p) => sessionFor(p).blocks.map((b) => b.id))),
-    new Set([...illustrations.keys()].filter((id) => id !== 'parallel-lane-pairs' && !Object.hasOwn(advanced, id))),
+    new Set([...illustrations.keys()].filter((id) => !pilots.includes(id) && id !== 'parallel-lane-pairs' && !Object.hasOwn(advanced, id))),
   );
   assert.deepEqual(
     plans.map((p) => total(sessionFor(p))),
@@ -55,7 +56,11 @@ const sizes = [
   for (const id of illustrations.keys()) {
     const { diagram, ...coaching } = byId.get(id);
     const { panels, lessons } = await loadDrill(id);
-    assert.doesNotMatch(
+    if (id === 'solo-serve-targets') {
+      assert.match(coaching.setup,/wide half.*target T/);
+      assert.match(lessons[0][2], /shaded half marked T/);
+      assert.match((await loadDrill(id)).printKey, /T = wide half/);
+    } else assert.doesNotMatch(
       JSON.stringify([coaching, panels, lessons]),
       /\bT\b/,
       id + ' unexplained diagram symbol',
