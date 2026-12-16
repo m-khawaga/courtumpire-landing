@@ -1,6 +1,6 @@
 import {bindEvent} from './event.mjs';
 import {defaultRule,rulesHandout,scoreSheet} from './club-documents.mjs';
-import {printDocument,documentPreview} from './print.mjs';
+import {printDocument,documentPreview} from './print.mjs?v=ux2';
 const $=s=>document.querySelector(s);
 function saveForm(form,key){try{localStorage.setItem(key,JSON.stringify({version:1,values:Object.fromEntries([...form.elements].filter(f=>f.name).map(f=>[f.name,f.type==='checkbox'?(f.checked?'on':'off'):f.value]))}));return true;}catch{return false;}}
 function restoreForm(form,key){try{const r=JSON.parse(localStorage.getItem(key));if(r?.version!==1||!r.values)return;for(const [k,v]of Object.entries(r.values)){const field=form.elements[k];if(field&&typeof v==='string'&&v.length<=5000&&!k.startsWith('event-')){if(field.type==='checkbox')field.checked=v==='on';else field.value=v;}}}catch{/* No private data is needed to load the public page. */}}

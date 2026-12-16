@@ -1,5 +1,5 @@
 import {kitItems} from './kit.mjs';
-import {printDocument} from './print.mjs';
+import {printDocument} from './print.mjs?v=ux2';
 import {escape as e} from '../practice/html.mjs';
 export function initKit(){const panel=document.getElementById('kit-configuration');
  document.addEventListener('click',async event=>{const select=event.target.closest('[data-kit-select]'),print=event.target.closest('[data-print-kit]');

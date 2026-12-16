@@ -1,4 +1,4 @@
-import { brand } from './brand.mjs';
+import { brand } from './brand.mjs?v=ux2';
 
 const text = node => {
   const copy = node.cloneNode(true);

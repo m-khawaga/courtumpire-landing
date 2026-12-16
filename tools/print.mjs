@@ -1,7 +1,7 @@
-import {saveEmbeddedPdf} from './embedded-pdf.mjs';
+import {saveEmbeddedPdf} from './embedded-pdf.mjs?v=ux2';
 import {escape as e} from '../practice/html.mjs';
 import {loadEvent} from './event.mjs';
-import {brand} from './brand.mjs';
+import {brand} from './brand.mjs?v=ux2';
 import {getClubLogo} from './club-logo.mjs';
 import {track} from './usage.mjs';
 export function brandedDocument(title,metadata,body,{landscape=false,event=null,clubLogo=getClubLogo()}={}){

@@ -109,7 +109,7 @@ const server = require('../scripts/preview.cjs');
           assert(await p.locator('#' + id).evaluate((n) => n === document.activeElement));
           if (!theme) await anchored(id);
         }
-        await p.locator('.quick-top a').click();
+        await p.locator('.practice-nav a[href="#build-your-own"]').click();
         assert.equal(new URL(p.url()).hash, '#build-your-own');
         assert.equal(await saved(), before);
         if (!theme) await anchored('build-your-own');

@@ -159,11 +159,13 @@ const dialog = (p,selector,accept=false) => {
       await q.click('#reset-filters');
       const planner=await q.context().newPage();
       await open(planner,'/practice-planner/'+suffix);
+      await planner.click('.plan-formats a[href="#doubles-60"]');
       await planner.click('#doubles-90 [data-preset]');
       const id=(await read(q)).blocks[0].id;
       await membership(q,'[data-add="'+id+'"]',1);
       await planner.click('[data-remove="0"]');
       await membership(q,'[data-add="'+id+'"]',0);
+      await planner.click('.plan-formats a[href="#singles-60"]');
       await dialog(planner,'#singles-60 [data-preset]',true);
       await membership(q,'[data-add=crosscourt-rally]',1);
       await planner.close();
@@ -226,6 +228,7 @@ const dialog = (p,selector,accept=false) => {
     console.log('Initial add, incompatible practice, last removal, stacked Undo, invalidation, Back, cancel and clear passed');
     for (const plan of plans) {
       await open(p,'/practice-planner/?cu-app=1&cu-theme=dark');
+      await p.click('.plan-formats a[href="#'+plan.id.split('-')[0]+'-60"]');
       const old = await read(p), selector = '#'+plan.id+' [data-preset]';
       if (old) {
         await dialog(p,selector);
