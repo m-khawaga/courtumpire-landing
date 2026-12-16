@@ -1,4 +1,4 @@
-import { additionalActivities } from './catalogue-extra.mjs?v=coach6';
+import { additionalActivities } from './catalogue-extra.mjs?v=advanced1';
 /** @typedef {import('./catalogue.js').Activity} Activity */
 export const sources = {
   usta: { title: 'USTA: Tennis tips and instruction', url: 'https://www.usta.com/en/home/improve/tips-and-instruction.html', note: 'General coaching reference; does not validate these custom games.' },

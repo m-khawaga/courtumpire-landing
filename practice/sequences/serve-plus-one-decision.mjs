@@ -1,4 +1,4 @@
-import { define } from './define.mjs?v=coach6';
+import { define } from './define.mjs?v=advanced1';
 
 export default define({
   duration: 25,

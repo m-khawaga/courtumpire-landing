@@ -1,4 +1,4 @@
-import { clip, mix, shotAt, pos, player } from './drill-motion.mjs?v=quick3';
+import { clip, mix, shotAt, pos, player } from './drill-motion.mjs?v=advanced1';
 const lime = '#f0ff47',
   navy = '#10254a',
   white = '#fff';

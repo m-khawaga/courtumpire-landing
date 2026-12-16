@@ -1,6 +1,6 @@
 // Positions are foot anchors in the approved 440 × 518 court. Contacts come
 // from racket centres, never independent guesses at a player's location.
-import { clip, ease, mix, player, shotAt } from '../drill-motion.mjs?v=quick3';
+import { clip, ease, mix, player, shotAt } from '../drill-motion.mjs?v=advanced1';
 
 function track(keys) {
   return (t) => {
