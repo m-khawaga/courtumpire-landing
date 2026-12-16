@@ -185,9 +185,14 @@ function exposeAdd() {
   for (const {id} of session?.blocks || []) counts.set(id,(counts.get(id) || 0)+1);
   for (const button of document.querySelectorAll('[data-add]')) {
     button.hidden = false;
-    if (!button.closest('.activity-card')) continue;
+
     const id = button.dataset.add;
     const count = counts.get(id) || 0;
+    if (button.closest('.guide-copy')) {
+      const blocks = session?.blocks.filter(block=>block.id===id) || [];
+      $('#assigned-times').textContent = count ? 'Assigned in My session: '+blocks.map((b,i)=>
+        (count>1 ? 'No. '+(i+1)+' · ' : '')+b.minutes+' min').join(' / ') : '';
+    }
     const label = count ? (count > 1 ? count+' in session' : 'In session')+' · Add again' : 'Add to session';
     if (button.textContent !== label) {
       button.textContent = label;

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { activities } from '../practice/catalogue.mjs';
-import { card, court, instructions, editorial, video, escape } from '../practice/render.mjs';
+import { card, court, editorial, video, escape } from '../practice/render.mjs';
 import { navigation, playerPages, playUrl } from '../practice/site-config.mjs';
 import { activityCounts, goals, levels, focuses } from '../practice/core.mjs';
 import { buildToolPages } from '../tools/pages.mjs';
@@ -252,9 +252,36 @@ function relatedDrills(a) {
   return activities.filter(b => b.id !== a.id && b.players.some(n => a.players.includes(n)))
     .sort((x,y) => rank(y) - rank(x) || x.id.localeCompare(y.id)).slice(0,3);
 }
+function coaching(a) {
+  const section = (name, body) => `<details><summary>${name}</summary>${body}</details>`;
+  return `<div class="written-instructions">
+    ${section('Setup &amp; instructions', `<p>${escape(a.objective)}</p><p>${escape(a.setup)}</p>
+      <dl class="activity-requirements">
+        <div><dt>Equipment</dt><dd>${a.equipment.map(escape).join(', ')}${a.equipment.includes('balls')?'':' (no ball used)'}</dd></div>
+        <div><dt>Space</dt><dd>${a.facilities.includes('wall')?'Permitted practice wall and clear rebound area':'One tennis court with clear run-off space'}</dd></div>
+        <div><dt>Minimum time</dt><dd>${a.minimum} minutes</dd></div>
+      </dl><h3>How to play</h3><ol>${a.instructions.map(step=>`<li>${escape(step)}</li>`).join('')}</ol>`)}
+    ${section('Scoring &amp; rotation', `<h3>${escape(a.type)}</h3><p>${escape(a.scoring)}</p><h3>Rotation &amp; roles</h3><p>${escape(a.rotation)}</p>`)}
+    ${section('Easier &amp; harder variations', `<h3>Make it easier</h3><p>${escape(a.easier)}</p><h3>Add a challenge</h3><p>${escape(a.harder)}</p>`)}
+    ${section('Coaching &amp; safety', `<h3>Mixed levels</h3><p>${escape(a.mixed)}</p>${a.safety?`<h3>Safety &amp; spacing</h3><p>${escape(a.safety)}</p>`:''}`)}
+  </div>`;
+}
 for (const a of activities) page(`/tennis-drills/${a.slug}/`,a.title,drillDescription(a),
-  intro(`${a.players.join(' / ')} player${a.players[0]>1?'s':''} · ${a.level} · ${a.suggested} minutes`,escape(a.title),escape(drillIntroductions[a.id]?.lead ?? a.description))+
-  `<p class="tags">${a.type} · ${a.focus.join(' · ')} · Minimum ${a.minimum} minutes${a.facilities.includes('wall')?' · Practice wall required':''}</p><dl class="activity-requirements"><div><dt>Equipment</dt><dd>${a.equipment.map(escape).join(', ')}${!a.equipment.includes('balls')?' (no ball used)':''}</dd></div><div><dt>Space</dt><dd>${a.facilities.includes('wall')?'Permitted practice wall and clear rebound area':'One tennis court with clear run-off space'}</dd></div><div><dt>Suggested block</dt><dd>${a.suggested} minutes; allow at least ${a.minimum}</dd></div></dl><div class="plan-toolbar"><button class="button" data-add="${a.id}" type="button" hidden>Add to my session</button><a class="text-link" href="/practice-planner/">Open practice planner →</a></div><div id="library-notice" class="notice" role="status" tabindex="-1"></div><section id="complete-instructions"><h2>Drill instructions</h2><div class="detail-grid"${illustrations.has(a.id) ? ` data-drill="${a.id}"` : ''}>${drillDemo(a)}${instructions(a)}</div>${illustrations.has(a.id)?'':video(a)}${editorial(a)}</section><section class="related"><h2>Keep the session going.</h2>${practiceNav()}<div class="activity-grid">${relatedDrills(a).map(card).join('')}</div></section>`,'activity');
+  intro(`${a.players.join(' / ')} player${a.players[0]>1?'s':''} · ${a.level} · ${a.suggested} min suggested`,escape(a.title),escape(drillIntroductions[a.id]?.lead ?? a.description))+
+  `<section id="complete-instructions" aria-label="Drill instructions">
+    <div class="detail-grid"${illustrations.has(a.id) ? ` data-drill="${a.id}"` : ''}>
+      ${drillDemo(a)}
+      <div class="guide-copy">
+        <button class="button" data-add="${a.id}" type="button" hidden>Add to session</button>
+        <p id="assigned-times" role="status"></p>
+        <div id="library-notice" class="notice" role="status" tabindex="-1"></div>
+        <p class="guide-meta">${a.equipment.includes('balls')?'Rackets &amp; balls':'Rackets · no ball needed'}${a.facilities.includes('wall')?' · Wall required':''} · ${a.focus.join(' · ')}</p>
+        ${coaching(a)}
+        ${illustrations.has(a.id)?'':video(a)}${editorial(a)}
+        <a class="text-link" href="/practice-planner/">Open practice planner →</a>
+      </div>
+    </div>
+  </section><section class="related"><h2>Keep the session going.</h2>${practiceNav()}<div class="activity-grid">${relatedDrills(a).map(card).join('')}</div></section>`,'activity');
 page('/tools/','Free tennis practice tools','Free tennis practice planner, illustrated drill instructions and printable session plans for one to four players.',
   intro('Your existing link still works','Practice resources<br><span>have a new home.</span>','The planner, drill library and player-count collections now belong together in Practice.')+`<p><a class="button" href="/practice/">Go to Practice</a></p><p class="muted">This older resources URL stays available for bookmarks. Club and coach guidance is in <a href="/clubs-coaches/">Clubs & Coaches</a>.</p>`,'tools');
 buildToolPages({page,intro,taskCard,playerCards});

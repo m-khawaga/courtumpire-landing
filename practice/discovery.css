@@ -96,3 +96,48 @@ body[data-layout=list] #results .drill-links {flex-shrink:0;max-width:38%}
   body[data-layout=list] #results .card-actions {margin:0}
   body[data-layout=list] #results .card-copy p {display:block}
 }
+
+body[data-page=activity] .practice-intro {padding:8px 0 14px}
+body[data-page=activity] .practice-intro .eyebrow {color:var(--teal);font-size:.77rem;letter-spacing:.065em;margin:0 0 8px}
+body[data-page=activity] .practice-intro h1 {font-size:clamp(1.65rem,3vw,2.4rem);line-height:1.13;letter-spacing:-.04em;margin:0 0 7px}
+body[data-page=activity] .practice-intro .lead {font-size:1rem;line-height:1.4;margin:0;color:var(--quiet)}
+#complete-instructions .detail-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0;align-items:start}
+#complete-instructions .detail-grid > .court-figure, #complete-instructions .drill-demo {max-width:510px;margin:auto;width:100%;min-width:0}
+#complete-instructions .detail-grid > .court-figure {background:#10254a;border-radius:16px;overflow:hidden}
+#complete-instructions .detail-grid > .court-figure svg {height:min(68vw,44vh,410px);width:100%}
+#complete-instructions figcaption {background:#091e39;padding:12px 14px;margin:0;color:#e3edf8;font-size:.88rem;line-height:1.45}
+#complete-instructions figcaption span {color:#e3edf8}
+#complete-instructions figcaption .diagram-legend {color:#b9cfdf}
+#complete-instructions .drill-demo {display:grid;grid-template-columns:minmax(0,1fr);margin-block:0}
+#complete-instructions .drill-options {grid-row:3;min-height:0;margin:0}
+#complete-instructions .drill-status {grid-row:4}
+#complete-instructions .drill-demo > :is(.drill-player,.drill-still) {grid-area:1/1}
+#complete-instructions :is(.drill-player > svg,.drill-demo > .drill-still) {
+  width:100%;height:min(68vw,42vh,416px);border-radius:16px 16px 0 0;background:#10254a;object-fit:contain;
+}
+#complete-instructions .drill-player {background:#091e39;border-radius:16px}
+#complete-instructions .drill-track {margin:0 14px;color:#edfafb;font-size:.83rem}
+#complete-instructions .drill-controls {margin:0 12px}
+#complete-instructions .drill-player button {color:white;background:#193856;border:1px solid #456380;min-height:44px;line-height:1.2}
+#complete-instructions .drill-controls button:first-child {background:#dfff00;color:#07172c;border-color:transparent}
+#complete-instructions .drill-player button:hover, #complete-instructions .drill-player [aria-pressed=true] {border-color:#dfff00;color:#dfff00;background:#10254a}
+#complete-instructions .drill-cue {margin:10px 14px 0;line-height:1.35;color:white;min-height:7.6em}
+#complete-instructions .drill-cue small {color:#83e5da;font-size:.74rem;letter-spacing:.04em}
+#complete-instructions .drill-cue strong {color:white;font-size:1rem}
+#complete-instructions .drill-chapters {margin:8px 12px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.25rem),1fr))}
+#complete-instructions .drill-player > small {display:block;padding:9px 14px 12px;color:#cedced;font-size:.81rem}
+.guide-copy {min-width:0;overflow-wrap:anywhere}
+#complete-instructions .guide-copy button[data-add] {width:100%;border-radius:12px;min-height:48px;color:var(--on-primary);background:var(--primary);box-shadow:none}
+.guide-copy button[data-add]::before {content:"＋ ";margin-right:4px}
+.guide-copy button[data-in-session]::before {content:"✓ "}
+#assigned-times:empty {display:none}
+#assigned-times,.guide-meta {margin:11px 0;color:var(--quiet);font-size:.9rem}
+.guide-copy details {border-top:1px solid var(--stroke);padding:0;margin:0}
+.guide-copy summary {padding:14px 0;font-weight:650;cursor:pointer;line-height:1.35;min-height:48px}
+.guide-copy details h3 {margin:10px 0 6px;font-size:1rem;color:var(--teal)}
+.guide-copy .editorial,.guide-copy .video-note {font-size:.9rem}
+.guide-copy .text-link {display:inline-flex;min-height:44px;align-items:center}
+@media(min-width:761px) {
+  #complete-instructions .detail-grid {grid-template-columns:minmax(0,45%) minmax(0,1fr);gap:5%}
+  #complete-instructions .activity-requirements {grid-template-columns:1fr}
+}
