@@ -346,7 +346,6 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
   .activity-card > .drill-link:focus-visible { outline-offset:-4px; }
   .drill-link:hover :is(cu-rally, .court-figure > svg) { filter:brightness(1.09); }
   .drill-links { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; min-height:32px; }
-  .inline-steps summary { font-size:.875rem; }
   .preview-panel { text-align:center; }
   .block-overview .preview-panel { width:100%; max-width:300px; margin-inline:auto; }
   html body .practice-page button.preview-toggle:not([hidden]) {
@@ -355,7 +354,6 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
     text-underline-offset:3px;
   }
   html body .practice-page button.preview-toggle:hover { color:var(--white); }
-  .preview-panel .preview-toggle { margin-top:4px; }
 
   .session-block { container-type:inline-size; }
   .session-block .block-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
@@ -391,8 +389,57 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
   }
 }
 @media print { cu-rally, .preview-toggle {display:none!important} }
-.inline-steps summary {font-weight:bold;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-.inline-steps .written-instructions {padding-block:12px;font-size:.94rem}
-.inline-steps .variations {grid-template-columns:1fr}
-.activity-card:has(.inline-steps[open]) {align-self:start}
-.activity-grid:has(.inline-steps[open]) {align-items:start}
+
+/* The title and the full, uncropped court share one navy surface. */
+@media screen {
+  .activity-grid .activity-card {background:var(--navy);overflow:hidden}
+  @supports (grid-template-rows:subgrid) {
+    .activity-grid .activity-card {
+      display:grid; grid-row:span 3; grid-template-rows:subgrid; row-gap:0;
+      grid-template-columns:minmax(0,1fr);
+    }
+  }
+  .activity-card .card-heading {
+    background:#10254a; padding:16px 18px 4px;
+    display:flex; flex-direction:column; justify-content:start;
+  }
+  html body .practice-page .activity-grid .activity-card .card-heading h3 {
+    margin:0; font-size:1.28rem; line-height:1.18; letter-spacing:-.02em;
+  }
+  html body .practice-page .activity-grid .activity-card .card-heading a {color:white;text-decoration:none}
+  .activity-card .card-heading a:hover {text-decoration:underline}
+  html body .practice-page .activity-grid .activity-card .card-heading p {
+    margin:5px 0 0; color:#d5e4fb; font:inherit; font-size:.91rem; line-height:1.35;
+    text-transform:none; letter-spacing:0;
+  }
+  .activity-card .court-figure.thumbnail {
+    height:292px; padding:2px 0 10px; background:#10254a; margin:0; border-radius:0;
+  }
+  .activity-grid .activity-card .drill-link {background:#10254a;border-radius:0}
+  .activity-card .court-background {fill:#10254a}
+  .activity-card .card-copy {padding:12px 16px 16px;flex:auto;gap:6px}
+  html body .activity-card .card-copy p {margin:0;color:var(--grey);line-height:1.4;font-size:.96rem}
+  .activity-card .card-copy small {color:var(--cu-action,var(--green));font-weight:600}
+  .activity-card .card-actions {display:flex;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px;gap:12px}
+  html body .activity-grid .activity-card button[data-add] {
+    flex:auto;min-height:46px;padding:8px 6px;border-radius:11px;box-shadow:none;
+    font-size:.96rem;line-height:1.2;letter-spacing:0;
+  }
+  .activity-card [data-add]::before {content:"＋";margin-right:5px}
+  .activity-card .drill-links a {display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:.9rem}
+  .filter-bottom {flex-wrap:wrap;gap:4px 12px}
+  .filter-bottom h2 {margin-right:auto}
+  html body .practice-page button.preview-toggle:not([hidden]) {
+    display:inline-flex;align-items:center;gap:7px;min-height:44px; font-size:.9rem;
+    color:var(--cu-action,var(--grey));text-decoration:none;font-weight:600;
+  }
+  @media(min-width:501px) and (max-width:620px) {.activity-grid {grid-template-columns:1fr}}
+  .preview-toggle::before {content:"";height:12px;width:9px;border-inline:3px solid;box-sizing:border-box}
+  .preview-toggle.resume::before {border:6px solid transparent;border-left:9px solid;border-right:0}
+  @media(max-width:520px) {
+    .filter-bottom {display:grid;grid-template-columns:1fr auto}
+    .filter-bottom .preview-toggle {grid-area:2/1/3/3;justify-self:start}
+    .filter-bottom #reset-filters {grid-area:1/2}
+    .activity-card .card-copy {padding:12px}
+  }
+}

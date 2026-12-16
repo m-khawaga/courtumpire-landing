@@ -1,8 +1,7 @@
 // Instructional playback is independent of host export and marketing capabilities.
 export function offerDrill(grid, publicView) {
   const panel = grid.querySelector('.drill-demo');
-  const toggle = panel.querySelector('button'),
-    download = panel.querySelector('a[download]');
+  const download = panel.querySelector('a[download]');
   const player = panel.querySelector('.drill-player'),
     status = panel.querySelector('.drill-status');
   const poster = panel.querySelector('.drill-still');
@@ -19,16 +18,8 @@ export function offerDrill(grid, publicView) {
     attributes: true,
     attributeFilter: ['data-cu-app', 'data-cu-native-pdf', 'data-cu-native-png'],
   });
-  function switchMode(simple) {
-    panel.classList.toggle('simple', simple);
-    toggle.textContent = simple ? 'Show illustrated drill' : 'Show simple diagram';
-    playback?.setSimple(simple);
-  }
-  toggle.hidden = false;
-  toggle.onclick = () => switchMode(!panel.classList.contains('simple'));
   const failedPoster = () => {
     panel.classList.add('no-poster');
-    if (!playback) toggle.hidden = true;
   };
   poster.addEventListener('error', failedPoster);
   if (poster.complete && !poster.naturalWidth) failedPoster();
@@ -47,9 +38,7 @@ export function offerDrill(grid, publicView) {
         return;
       }
       playback = controller;
-      toggle.hidden = false;
       panel.classList.add('show-player');
-      playback.setSimple(panel.classList.contains('simple'));
     } catch {
       assets?.abort();
       if (!disposed) {
