@@ -278,8 +278,8 @@ if (page === 'library') {
   if ([...new FormData(form).values()].some(Boolean)) filter();
 }
 if (page === 'planner') {
-  // Warm the two small local print assets before a synchronous browser print event.
-  for (const source of ['/assets/report-logo.webp','/assets/website-qr.svg']) { const image = new Image(); image.src=source; }
+  // Warm the logo (the QR is embedded in the print module) before a synchronous browser print event.
+  new Image().src = '/assets/report-logo.webp';
   const form = $('#planner-form'); form.querySelector('button[type=submit]').disabled = false;
   const desiredPlayers = Number(new URLSearchParams(location.search).get('players'));
   function fill(s) {

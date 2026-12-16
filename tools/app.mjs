@@ -7,7 +7,7 @@ const tell=text=>{const node=$('#tool-status');if(node)node.textContent=text;};
 function read(key){try{return {raw:localStorage.getItem(key),available:true};}catch{return {raw:null,available:false};}}
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
 document.querySelectorAll('[data-enhance]').forEach(n=>n.disabled=false);
-for(const src of ['/assets/report-logo.webp','/assets/website-qr.svg']){const image=new Image();image.src=src;}
+new Image().src = '/assets/report-logo.webp';
 window.addEventListener('afterprint',()=>{document.getElementById('print-report')?.remove();document.documentElement.style.removeProperty('--report-label');});
 const storageWarning='Browser storage is unavailable. This visit still works; copy or print what you need before leaving.';
 

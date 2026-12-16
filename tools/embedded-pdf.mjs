@@ -1,3 +1,4 @@
+import { brand } from './brand.mjs';
 
 const text = node => {
   const copy = node.cloneNode(true);
@@ -155,7 +156,7 @@ function reportDefinition(title, model) {
     const logo = images.shift();
     const qr = images.pop();
     content.unshift({columns:[logo,{text:'CourtUmpire',bold:true,fontSize:16,margin:[5,8,0,0]},...images,
-      {text:'',width:'*'},...(qr?[qr]:[])],columnGap:5,margin:[0,0,0,11]});
+      {text:'',width:'*'},...(qr?[{...qr,link:brand.url}]:[])],columnGap:5,margin:[0,0,0,11]});
   } else content.unshift({text:'CourtUmpire',bold:true,fontSize:16,margin:[0,0,0,10]});
   return {
     info:{title,author:'CourtUmpire'},
@@ -163,7 +164,7 @@ function reportDefinition(title, model) {
     defaultStyle:{font:'Roboto',fontSize:10,color:'#182330',lineHeight:1.12},
     styles:{title:{fontSize:19,bold:true,margin:[0,0,0,8]},section:{fontSize:13,bold:true,margin:[0,7,0,4]}},
     header:page=>page>1?{text:'CourtUmpire',color:'#475569',fontSize:8,margin:[38,18,38,0]}:null,
-    footer:(page,count)=>({columns:[{text:'courtumpire.com'},{text:'Page '+page+' of '+count,alignment:'right'}],
+    footer:(page,count)=>({columns:[{text:'courtumpire.com',link:brand.url},{text:'Page '+page+' of '+count,alignment:'right'}],
       fontSize:8,color:'#475569',margin:[38,12,38,0]}),
     pageBreakBefore:(node,following)=>node.headlineLevel===2&&
       (node.startPosition?.verticalRatio>.88||following.getFollowingNodesOnPage().length===0),
