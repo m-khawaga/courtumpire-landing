@@ -262,7 +262,7 @@ const params = new URLSearchParams(location.search);
 const desiredPlayers = Number(params.get('players'));
 const groupEntry = page === 'planner' && [1,2,3,4].includes(desiredPlayers);
 if (page === 'practice' || (groupEntry && !location.hash)) {
-  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=ux4a');
+  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=ux4a2');
   if (groupEntry) {
     // The existing Android group chooser opens the planner with ?players=N.
     // Reuse its four preset records and keep the original form and anchors below.
@@ -271,7 +271,9 @@ if (page === 'practice' || (groupEntry && !location.hash)) {
       objective:button.closest('.preset-card').querySelector('.plan-objective').textContent
     })).filter(entry => entry.plan);
     const intro = $('.practice-intro');
-    intro.before(document.createRange().createContextualFragment(picker(curated)));
+    const existing = $('#practice-picker');
+    if (existing) existing.dataset.curated = JSON.stringify(curated);
+    else intro.before(document.createRange().createContextualFragment(picker(curated)));
     intro.hidden = true;
     const syncEntry = () => {
       const explicit = !!location.hash;

@@ -28,7 +28,7 @@ function feature({plan, objective}) {
 function picker(curated) {
   const initial = preferences(new URLSearchParams());
   const {skills, matches, filters} = discovery(initial);
-  return `<div id="practice-picker" data-curated="${escape(JSON.stringify(curated))}">
+  return `<div id="practice-picker" data-curated="${curated ? escape(JSON.stringify(curated)) : ""}">
     <form id="pick-form" autocomplete="off">
       <div>
         <h1 id="pick-group">Who’s on court?</h1>
@@ -42,7 +42,7 @@ function picker(curated) {
         <label hidden class="pick-wall"><input name="wall" type="checkbox" value="1"> I have a permitted practice wall</label>
       </div>
       <div>
-        <section class="pick-card"><div role="status">${feature(recommend(initial,curated))}</div>
+        <section class="pick-card"><div role="status">${curated ? feature(recommend(initial,curated)) : ''}</div>
           <button type="submit" disabled>Review practice ${arrow}</button></section>
         <div class="pick-links">
           <a data-match href="/tennis-drills/?${escape(filters.toString())}">${icon('M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0')}<span>Browse ${matches.length} matching drills</span>${arrow}</a>
@@ -97,6 +97,7 @@ function mountPicker(root, {read, apply}) {
       draft = null;
       content.textContent = error.message;
     }
+    content.style.removeProperty('min-height');
     button.disabled = !draft;
     history.replaceState({...history.state, picker:{params:String(context),explicit,wall}},'');
   }
@@ -170,14 +171,18 @@ function mountPicker(root, {read, apply}) {
   root.addEventListener('click', event => {
     if (!event.target.closest('a') || event.defaultPrevented || event.button ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    history.replaceState({...history.state, pickerScroll:scrollY},'');
+    history.replaceState({...history.state, pickerScroll:scrollY, pickerHeight:form.querySelector('[role=status]').offsetHeight},'');
   });
+  restore();
+  form.inert = false;
+  form.removeAttribute('aria-busy');
+  delete document.documentElement.dataset.pickPending;
+  document.documentElement.style.removeProperty('--pick-range');
   const offset = history.state?.pickerScroll;
   if (Number.isFinite(offset) && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
-    const align = () => requestAnimationFrame(() => scrollTo({top:offset, behavior:'instant'}));
-    if (document.readyState === 'complete') align();
-    else window.addEventListener('pageshow',align,{once:true});
+    const align = () => requestAnimationFrame(()=>scrollTo({top:offset,behavior:'instant'}));
+    align();
+    if (document.readyState !== 'complete') window.addEventListener('pageshow',align,{once:true});
   }
-  restore();
 }
 export { picker, mountPicker, describe };

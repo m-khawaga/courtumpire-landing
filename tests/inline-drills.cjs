@@ -192,9 +192,9 @@ async function interactionEdges(browser, origin) {
             u.pathname,
           ) &&
           u.search !==
-            (['/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) && ['/tennis-drills/','/practice-planner/','/practice/'].includes(new URL(r.request().frame().url()).pathname) ? '?v=ux4a' :
+            (['/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) ? '?v=ux4a2' :
               /drill-(player|loader|scene)\.mjs$/.test(u.pathname) ? '?v=lanes1' :
-              ['/practice/practice.css','/practice/site.mjs','/practice/app.mjs','/practice/render.mjs','/practice/browser-plan.mjs','/practice/print-plan.mjs'].includes(u.pathname) ? '?v=ux2' : '?v=session1')
+              ['/practice/practice.css','/practice/render.mjs','/practice/browser-plan.mjs','/practice/print-plan.mjs'].includes(u.pathname) ? '?v=ux2' : '?v=session1')
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && u.search !== '?v=session1') return r.abort();

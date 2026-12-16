@@ -1,4 +1,12 @@
 @media screen {
+  html[data-pick-pending] {scroll-behavior:auto; overflow-anchor:none}
+  html[data-pick-pending] body {min-height:var(--pick-range,100vh)}
+  html[data-pick-pending=home] #pick-form:not([data-presented]) {visibility:hidden}
+  html[data-pick-pending=group] :is(.practice-intro,#ready-made-plans,.planner-layout) {display:none!important}
+  #pick-form[aria-busy] .pick-card [role=status] {
+    display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
+    min-height:9rem; gap:0;
+  }
   #practice-picker {
     --panel:#0b1e34; --edge:#274359; --action:#dfff00; --on-action:#07172c;
     --cue:#83e5da; --muted:#b7c9dc; --text:#f7faff;

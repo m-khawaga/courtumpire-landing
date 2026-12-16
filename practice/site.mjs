@@ -1,7 +1,8 @@
-if (new URLSearchParams(location.search).get('cu-app') === '1') {
-  // Keep tools usable if the public presentation asset release is still pending.
-  try { await import('../weekly/embedded.mjs'); } catch { }
-}
+// Practice pages establish the theme in the head. Load the bridge and app
+// concurrently there, retaining the original ordering for other entry points.
+const presentation = new URLSearchParams(location.search).get('cu-app') === '1'
+  ? import('../weekly/embedded.mjs').catch(()=>{}) : null;
+if (presentation && !document.documentElement.dataset.cuApp) await presentation;
 const groups=[...document.querySelectorAll('.nav-group')];
 function placeMenu(group){const panel=group.querySelector('.nav-submenu');panel.style.transform='none';if(!group.open || group.closest('#mobile-navigation'))return;const r=panel.getBoundingClientRect(),shift=r.left<12?12-r.left:r.right>innerWidth-12?innerWidth-12-r.right:0;panel.style.transform=`translateX(${shift}px)`;}
 function syncMenus(){for(const group of groups){group.querySelector('summary').setAttribute('aria-expanded',String(group.open));placeMenu(group);}}
@@ -80,9 +81,19 @@ installCompactMenu(document.querySelector('.site-header nav'));
 if(document.querySelector('[data-product-gallery]')) await import('../assets/gallery/gallery.mjs');
 const kind=document.body.dataset.page;
 if(['practice','planner','library','activity','players'].includes(kind)){
-  const app = ['practice','planner','library'].includes(kind)
-    ? await import('./app.mjs?v=ux4a')
-    : await import('./app.mjs?v=ux2');
+  // Start the picker graph while the shared practice module loads. Its owner
+  // still awaits the same cached module when the session is ready.
+  if (kind==='practice') import('./practice-home.mjs?v=ux4a2').catch(()=>{});
+  let app;
+  try {
+    [app] = await Promise.all([import('./app.mjs?v=ux4a2'),presentation]);
+  } finally {
+    const form = document.querySelector('form[data-pending-fields]');
+    if (form) {
+      delete form.dataset.pendingFields;
+      form.inert = false;
+    }
+  }
   document.body.dataset.practiceReady='true';
   const publicPlanner = () => publicView() && !document.documentElement.dataset.cuNativePng;
   if (kind === 'planner' && publicPlanner()) {

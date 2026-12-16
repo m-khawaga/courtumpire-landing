@@ -17,6 +17,77 @@ const output = process.env.CU_HOME_SHOTS;
   const origin = 'http://127.0.0.1:'+server.address().port;
   const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL});
   try {
+
+    // Hold deferred startup at the network boundary to inspect the first
+    // rendered document independently of the speed of the test machine.
+    for (const theme of ['light','dark']) {
+      const p = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+      const query = `cu-app=1&cu-theme=${theme}`;
+      let release,hold;
+      const stall = () => {hold = new Promise(resolve=>{release=resolve;});};
+      await p.route('**/*',async r=>{
+        const url = new URL(r.request().url());
+        if (url.origin!==origin) return r.abort();
+        if (url.pathname==='/practice/site.mjs') await hold;
+        await r.continue();
+      });
+      const check = async (group,time)=>{
+        await p.waitForSelector('#pick-form[data-presented]',{timeout:5000});
+        assert.equal(await p.getAttribute('html','data-cu-theme'),theme);
+        assert.equal(await p.locator('.site-header:visible, a[href*="play.google.com"]:visible').count(),0);
+        assert.equal(await p.inputValue('#pick-form [name=players]:checked'),group);
+        assert.equal(await p.inputValue('#pick-form [name=duration]:checked'),time);
+        assert.equal(await p.locator('#pick-form [role=status] img').count(),0);
+        assert(await p.locator('#pick-form[inert]').isVisible());
+        assert(!(await p.innerText('.pick-card')).includes('Singles'));
+        release();
+        await p.waitForSelector('body[data-practice-ready]');
+        assert.equal(await p.locator('#pick-form[inert]').count(),0);
+        assert.equal(await p.locator('link[data-cu-embedded-style]').count(),1);
+      };
+      for (const group of ['1','3']) {
+        stall();
+        await p.goto(`${origin}/practice-planner/?players=${group}&${query}`,{waitUntil:'commit'});
+        await check(group,'60');
+      }
+      await p.goto(`${origin}/practice/?${query}`);
+      await p.waitForSelector('body[data-practice-ready]');
+      await p.check('#pick-form [name=players][value="3"]');
+      await p.check('#pick-form [name=duration][value="45"]');
+      await p.selectOption('#pick-form [name=focus]','Movement');
+      await p.click('.pick-links a:nth-child(2)');
+      await p.waitForSelector('.activity-card');
+      stall();
+      await p.goBack({waitUntil:'commit'});
+      await check('3','45');
+      assert.equal(await p.inputValue('#pick-form [name=focus]'),'Movement');
+      assert(await p.evaluate(()=>Math.abs(scrollY-history.state.pickerScroll)<=1));
+      console.log(theme,'pre-module theme, chooser, Back selection and scroll passed');
+
+
+      stall();
+      await p.goto(`${origin}/tennis-drills/?players=3&focus=Movement&${query}`,{waitUntil:'commit'});
+      await p.waitForSelector('#library-filters[inert]',{timeout:5000});
+      assert.equal(await p.inputValue('#library-filters [name=players]'),'3');
+      assert.equal(await p.inputValue('#library-filters [name=focus]'),'Movement');
+      assert(!(await p.isVisible('#results')));
+      assert(await p.isVisible('#library-notice'));
+      release();
+      await p.waitForSelector('body[data-practice-ready]');
+      assert(await p.isVisible('#results'));
+      assert(!(await p.isVisible('#library-notice')));
+      stall();
+      await p.goto(`${origin}/practice-planner/?players=3&duration=45&focus=Movement&${query}#build-your-own`,{waitUntil:'commit'});
+      await p.waitForSelector('#planner-form[inert]',{timeout:5000});
+      assert.equal(await p.inputValue('#planner-form [name=players]'),'3');
+      assert.equal(await p.inputValue('#planner-form [name=duration]'),'45');
+      assert.equal(await p.inputValue('#planner-form [name=focus]'),'Movement');
+      release();
+      await p.waitForSelector('body[data-practice-ready]');
+      assert.equal(await p.locator('#planner-form[inert]').count(),0);
+      await p.close();
+    }
+
     for (const [width,theme] of [[390,'light'],[360,'dark'],[412,'light'],[390,'web'],[1366,'web'],[1920,'web']]) {
       const c = await browser.newContext({viewport:{width,height:width>600?950:844},isMobile:width<600,hasTouch:width<600,reducedMotion:'reduce'});
       await c.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());

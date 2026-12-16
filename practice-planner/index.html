@@ -1,12 +1,100 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Tennis Practice Planner for 1–4 Players | CourtUmpire</title><meta name="description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><link rel="canonical" href="https://courtumpire.com/practice-planner/"><meta property="og:type" content="website"><meta property="og:site_name" content="CourtUmpire"><meta property="og:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta property="og:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta property="og:url" content="https://courtumpire.com/practice-planner/"><meta property="og:image" content="https://courtumpire.com/assets/social-card.jpg"><meta property="og:image:alt" content="CourtUmpire tennis app icon"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta name="twitter:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta name="twitter:image" content="https://courtumpire.com/assets/social-card.jpg"><meta name="twitter:image:alt" content="CourtUmpire tennis app icon"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="/assets/favicon-32.png"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/weekly/weekly.css"><link rel="stylesheet" href="/practice/practice.css?v=ux2"><link rel="stylesheet" href="/tools/tools.css"><script src="/analytics.js" defer></script><script type="module" src="/practice/site.mjs?v=ux4a"></script><link rel="stylesheet" href="/practice/practice-home.css?v=ux4a"><script type="module" src="/practice/inline-drills.mjs?v=session1"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://courtumpire.com/"},{"@type":"ListItem","position":2,"name":"Practice","item":"https://courtumpire.com/practice/"},{"@type":"ListItem","position":3,"name":"Build a practice","item":"https://courtumpire.com/practice-planner/"}]}</script></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>(function present(kind) {
+  const params = new URLSearchParams(location.search);
+  const root = document.documentElement;
+  if (params.get('cu-app') === '1') {
+    root.dataset.cuApp = '1';
+    root.dataset.cuTheme = params.get('cu-theme') === 'light' ? 'light' : 'dark';
+  }
+  if (kind === 'practice' && (history.state?.picker || ['players','duration','focus','level'].some(k=>params.has(k)))) {
+    root.dataset.pickPending = 'home';
+  }
+  if (kind === 'planner' && /^[1-4]$/.test(params.get('players')) && !location.hash) {
+    root.dataset.pickPending = 'group';
+  }
+})('planner')</script>
+<style media="screen">
+html[data-cu-app="1"] :is(.site-header,.breadcrumbs,.app-invite,.match-invite,.footer-columns) {display:none!important}
+html[data-cu-app="1"] {background:#05111b}
+html[data-cu-app="1"][data-cu-theme="light"] {background:#fafbfd}
+</style><title>Tennis Practice Planner for 1–4 Players | CourtUmpire</title><meta name="description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><link rel="canonical" href="https://courtumpire.com/practice-planner/"><meta property="og:type" content="website"><meta property="og:site_name" content="CourtUmpire"><meta property="og:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta property="og:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta property="og:url" content="https://courtumpire.com/practice-planner/"><meta property="og:image" content="https://courtumpire.com/assets/social-card.jpg"><meta property="og:image:alt" content="CourtUmpire tennis app icon"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta name="twitter:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta name="twitter:image" content="https://courtumpire.com/assets/social-card.jpg"><meta name="twitter:image:alt" content="CourtUmpire tennis app icon"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="/assets/favicon-32.png"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/weekly/weekly.css"><link rel="stylesheet" href="/practice/practice.css?v=ux2"><link rel="stylesheet" href="/tools/tools.css"><script src="/analytics.js" defer></script><script type="module" src="/practice/site.mjs?v=ux4a2"></script><link rel="stylesheet" href="/practice/practice-home.css?v=ux4a2"><script type="module" src="/practice/inline-drills.mjs?v=session1"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://courtumpire.com/"},{"@type":"ListItem","position":2,"name":"Practice","item":"https://courtumpire.com/practice/"},{"@type":"ListItem","position":3,"name":"Build a practice","item":"https://courtumpire.com/practice-planner/"}]}</script></head>
 <body data-page="planner" data-section="practice"><a class="skip-link" href="#main-content">Skip to content</a><header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="/" aria-label="CourtUmpire home"><img src="/assets/app-icon-256.webp" alt="CourtUmpire app icon" width="42" height="42"><span>Court<span class="accent-text">Umpire</span></span></a>
       <nav aria-label="Main navigation"><a  href="/#features">The App</a><details name="primary-navigation" class="nav-group active"><summary aria-expanded="false" aria-controls="menu-practice"><span class="nav-indicator" aria-hidden="true">▸</span><span>Practice</span></summary><div class="nav-submenu" id="menu-practice"><a href="/practice/" >Practice overview</a><a href="/practice-planner/#ready-made-plans" >Quick Practice — 60 &amp; 90 min</a><a href="/practice-planner/#build-your-own" >Build your own practice</a><a href="/tennis-drills/" >Find a drill</a><a href="/practice/players/" >Practice for 1–4 players</a></div></details><details name="primary-navigation" class="nav-group "><summary aria-expanded="false" aria-controls="menu-play"><span class="nav-indicator" aria-hidden="true">▸</span><span>Play &amp; Score</span></summary><div class="nav-submenu" id="menu-play"><a href="/play-score/" >Play &amp; Score overview</a><a href="/play-score/scoreboard/" >Score a match</a><a href="/play-score/tiebreak-calculator/" >Understand scoring</a><a href="/play-score/result-card/" >Share a result</a><a href="/play-score/umpire-challenge/" >You’re the Umpire</a></div></details><details name="primary-navigation" class="nav-group "><summary aria-expanded="false" aria-controls="menu-clubs"><span class="nav-indicator" aria-hidden="true">▸</span><span>Clubs &amp; Coaches</span></summary><div class="nav-submenu" id="menu-clubs"><a href="/clubs-coaches/" >Clubs &amp; Coaches overview</a><a href="/clubs-coaches/rotation-planner/" >Create a rotation schedule</a><a href="/clubs-coaches/tennis-kit/" >Printable club kit</a><a href="/clubs-coaches/tournament-rules/" >Tournament rules &amp; information</a><a href="/clubs-coaches/match-score-sheet/" >Match score sheet builder</a><a href="/clubs-coaches/session-checklist/" >Checklists</a></div></details><a  href="/weekly/">Weekly</a><a class="button small-button" data-play-placement="header" target="_blank" rel="noopener noreferrer" href="https://play.google.com/store/apps/details?id=com.mahmoud.courtvoice">Get the App</a></nav>
     </div>
   </header>
-<main id="main-content" class="container practice-page" tabindex="-1"><div class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/practice/">Practice</a><span aria-hidden="true">/</span><span aria-current="page">Build a practice</span></div><div class="practice-intro"><h1>Tennis practice planner <span>for 1–4 players.</span></h1><p class="lead">Start with a plan or choose your own drills.</p></div><section class="ready-plans practice-shortcut" id="ready-made-plans" aria-labelledby="plans-heading">
+<main id="main-content" class="container practice-page" tabindex="-1"><div class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/practice/">Practice</a><span aria-hidden="true">/</span><span aria-current="page">Build a practice</span></div><template id="group-picker"><div id="practice-picker" data-curated="">
+    <form id="pick-form" autocomplete="off" action="/practice-planner/">
+      <div>
+        <h1 id="pick-group">Who’s on court?</h1>
+        <div class="pick-choices" role="radiogroup" aria-labelledby="pick-group"><label><input type="radio" name="players" value="1" ><span><b>1</b>Solo</span></label><label><input type="radio" name="players" value="2" checked><span><b>2</b>players</span></label><label><input type="radio" name="players" value="3" ><span><b>3</b>players</span></label><label><input type="radio" name="players" value="4" ><span><b>4</b>players</span></label></div>
+        <h2 id="pick-time">How much time do you have?</h2>
+        <div class="pick-choices" role="radiogroup" aria-labelledby="pick-time"><label><input type="radio" name="duration" value="30" ><span>30 min</span></label><label><input type="radio" name="duration" value="45" ><span>45 min</span></label><label><input type="radio" name="duration" value="60" checked><span>60 min</span></label><label><input type="radio" name="duration" value="90" ><span>90 min</span></label></div>
+        <div class="pick-fields">
+          <label>Focus<select name="focus"><option value="">Any skill</option><option>Consistency</option><option>Crosscourt</option><option>Down the line</option><option>Volleys</option><option>Serve and return</option><option>Movement</option></select></label>
+          <label>Practice level<select name="level" aria-describedby="pick-note"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option><option>Mixed</option></select></label>
+        </div>
+        <label hidden class="pick-wall"><input name="wall" type="checkbox" value="1"> I have a permitted practice wall</label>
+      </div>
+      <div>
+        <section class="pick-card"><div role="status"></div>
+          <button type="submit" disabled>Review practice <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></section>
+        <div class="pick-links">
+          <a data-match href="/tennis-drills/?players=2"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/></svg><span>Browse 14 matching drills</span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a href="/tennis-drills/"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Browse all 50 drills<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a data-custom href="/practice-planner/#build-your-own"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M3 12h18M3 19h18M9 3v4M16 10v4M7 17v4"/></svg>Build a custom practice<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        </div>
+        <p id="pick-note"></p>
+      </div>
+    </form>
+    <section id="pick-review" hidden></section>
+  </div></template><script>(function presentChoices() {
+  const root = document.documentElement;
+  if (!root.dataset.pickPending) return;
+  const state = history.state;
+  const params = new URLSearchParams(state?.picker?.params || location.search);
+  if (root.dataset.pickPending === 'group') {
+    const template = document.getElementById('group-picker');
+    template.replaceWith(template.content);
+  }
+  const form = document.getElementById('pick-form');
+  const players = params.get('players');
+  if (!form) return;
+  const fields = form.elements;
+  for (const key of ['players','duration','level']) {
+    const control = fields.namedItem(key);
+    const value = params.get(key);
+    const choices = control.options || control;
+    if ([...choices].some(input=>input.value===value)) control.value = value;
+  }
+  if (players === '1' && !params.has('level')) fields.level.value = 'Beginner';
+  const focus = params.get('focus');
+  if (focus) {
+    if (state?.picker && ![...fields.focus.options].some(o=>o.value===focus)) fields.focus.add(new Option(focus,focus));
+    if ([...fields.focus.options].some(o=>o.value===focus)) fields.focus.value = focus;
+  }
+  fields.wall.parentElement.hidden = players!=='1';
+  fields.wall.checked = params.get('wall')==='1';
+  const card = form.querySelector('[role=status]');
+  const label = document.createElement('h2');
+  label.textContent = `${fields.players.value==='1'?'Solo':fields.players.value+' players'} · ${fields.duration.value} min`;
+  const detail = document.createElement('p');
+  detail.textContent = [fields.level.value,fields.focus.value].filter(Boolean).join(' · ');
+  card.replaceChildren(label,detail);
+  if (Number.isFinite(state?.pickerHeight)) card.style.minHeight = state.pickerHeight+'px';
+  const match = form.querySelector('[data-match] span');
+  match.textContent = 'Browse matching drills';
+  form.inert = true;
+  form.setAttribute('aria-busy','true');
+  form.dataset.presented = '';
+  // The parser hasn't reached the sections below the form yet. Reserve
+  // enough scroll range for this entry before the first frame is painted.
+  if (Number.isFinite(state?.pickerScroll) && performance.getEntriesByType('navigation')[0]?.type==='back_forward') {
+    root.style.setProperty('--pick-range', (innerHeight+state.pickerScroll)+'px');
+    scrollTo({top:state.pickerScroll,behavior:'instant'});
+  }
+})()</script><div class="practice-intro"><h1>Tennis practice planner <span>for 1–4 players.</span></h1><p class="lead">Start with a plan or choose your own drills.</p></div><section class="ready-plans practice-shortcut" id="ready-made-plans" aria-labelledby="plans-heading">
   <nav class="practice-nav practice-shortcut" aria-label="Practice options">
     <a href="#ready-made-plans">Quick Practice</a>
     <a href="/tennis-drills/">Browse Drills</a>
@@ -99,7 +187,27 @@
   </details>
  </article></div>
   <p>Bring a racket each and tennis balls for one court. View drills for timing and level options. Swap activities or add one from the <a href="/tennis-drills/">drill library</a>. Browse <a href="/tennis-drills/2-players/">two-player drills</a> or <a href="/tennis-drills/4-players/">four-player games</a> for alternatives.</p>
- </section><div class="notice" id="planner-notice" role="status" tabindex="-1"></div><div class="planner-layout" id="build-your-own"><form id="planner-form" class="planner-form" action="/practice-planner/"><h2>Build a Practice</h2><div class="planner-pair"><label>Players<select name="players"><option value="1" >1 player</option><option value="2" selected>2 players</option><option value="3" >3 players</option><option value="4" >4 players</option></select></label><label>Duration<select name="duration"><option value="30" >30 minutes</option><option value="45" >45 minutes</option><option value="60" selected>60 minutes</option><option value="90" >90 minutes</option><option value="custom">Custom</option></select></label><label id="custom-duration-label" hidden>Custom minutes (15–180)<input type="number" name="custom" min="15" max="180" step="1" value="60"></label></div><label>Activities in plan<select name="activityCount" aria-describedby="planner-activity-count-help"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><p id="planner-activity-count-help">Includes drills and games. One-minute transitions between activities fit within your chosen session time.</p><div class="planner-pair"><label>Level<select name="level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Mixed</option></select></label><label>Goal<select name="goal" aria-describedby="planner-priorities"><option>Fun games</option><option>Technique practice</option><option>Match preparation</option><option>A mix</option></select></label></div><label>Focus (optional)<select name="focus" aria-describedby="planner-priorities"><option value="">Any focus</option><option>Consistency</option><option>Crosscourt</option><option>Down the line</option><option>Volleys</option><option>Serve and return</option><option>Movement</option><option>Doubles teamwork</option></select></label><p id="planner-priorities">Goal sets the overall emphasis. Focus gives matching activities extra priority within a varied plan.</p><fieldset><legend>Court &amp; equipment</legend><p>One court, rackets and balls. No basket or markers needed. Activity time includes ball retrieval and short pauses.</p><label class="check-label"><input type="checkbox" name="wall">Permitted practice wall available</label></fieldset><p>Advanced uses harder variations. Mixed uses each activity’s mixed-level guidance.</p><p>Saved locally on this device. No account needed.</p><button class="button" type="submit" disabled>Generate my plan</button></form><section id="session-area" aria-label="Your practice plan"><div id="session-summary"></div><div id="session-controls" class="plan-toolbar"></div><div class="print-heading"><h2>CourtUmpire practice plan</h2><p id="print-summary"></p></div><div id="session-blocks"><div class="empty"><p class="eyebrow">Make time for a good hit</p><h2>Your next practice, mapped out.</h2><p>Generate a plan with an introductory activity, main practice and a finish. One-minute transitions between activities fit within your session time.</p><p>Use the library to add your own choices, then adjust, swap or reorder.</p></div></div></section></div><aside class="match-invite" hidden>
+ </section><div class="notice" id="planner-notice" role="status" tabindex="-1"></div><div class="planner-layout" id="build-your-own"><form id="planner-form" class="planner-form" action="/practice-planner/"><h2>Build a Practice</h2><div class="planner-pair"><label>Players<select name="players"><option value="1" >1 player</option><option value="2" selected>2 players</option><option value="3" >3 players</option><option value="4" >4 players</option></select></label><label>Duration<select name="duration"><option value="30" >30 minutes</option><option value="45" >45 minutes</option><option value="60" selected>60 minutes</option><option value="90" >90 minutes</option><option value="custom">Custom</option></select></label><label id="custom-duration-label" hidden>Custom minutes (15–180)<input type="number" name="custom" min="15" max="180" step="1" value="60"></label></div><label>Activities in plan<select name="activityCount" aria-describedby="planner-activity-count-help"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><p id="planner-activity-count-help">Includes drills and games. One-minute transitions between activities fit within your chosen session time.</p><div class="planner-pair"><label>Level<select name="level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Mixed</option></select></label><label>Goal<select name="goal" aria-describedby="planner-priorities"><option>Fun games</option><option>Technique practice</option><option>Match preparation</option><option>A mix</option></select></label></div><label>Focus (optional)<select name="focus" aria-describedby="planner-priorities"><option value="">Any focus</option><option>Consistency</option><option>Crosscourt</option><option>Down the line</option><option>Volleys</option><option>Serve and return</option><option>Movement</option><option>Doubles teamwork</option></select></label><p id="planner-priorities">Goal sets the overall emphasis. Focus gives matching activities extra priority within a varied plan.</p><fieldset><legend>Court &amp; equipment</legend><p>One court, rackets and balls. No basket or markers needed. Activity time includes ball retrieval and short pauses.</p><label class="check-label"><input type="checkbox" name="wall">Permitted practice wall available</label></fieldset><p>Advanced uses harder variations. Mixed uses each activity’s mixed-level guidance.</p><p>Saved locally on this device. No account needed.</p><button class="button" type="submit" disabled>Generate my plan</button></form><script>(function presentFields() {
+  const library = document.getElementById('library-filters');
+  const form = library || document.getElementById('planner-form');
+  const query = new URLSearchParams(location.search);
+  const back = performance.getEntriesByType('navigation')[0]?.type==='back_forward';
+  const restored = library && back && history.state?.drillReturn;
+  const values = restored?.filters || Object.fromEntries(query);
+  if (!library && !(location.hash==='#build-your-own' && values.players && values.duration)) return;
+  if (library && !['players','focus','type','level','search','wall'].some(k=>values[k])) return;
+  for (const control of form.elements) {
+    const value = values[control.name];
+    if (!value) continue;
+    if (control.type==='checkbox') control.checked = value==='1';
+    else if (control.type==='search' || (control.options && [...control.options].some(o=>o.value===value))) control.value = value;
+  }
+  if (library) {
+    form.querySelector('details').open = restored?.moreFilters ?? !!(values.focus || values.level || values.type || values.wall);
+  }
+  form.inert = true;
+  form.dataset.pendingFields = '';
+})()</script><section id="session-area" aria-label="Your practice plan"><div id="session-summary"></div><div id="session-controls" class="plan-toolbar"></div><div class="print-heading"><h2>CourtUmpire practice plan</h2><p id="print-summary"></p></div><div id="session-blocks"><div class="empty"><p class="eyebrow">Make time for a good hit</p><h2>Your next practice, mapped out.</h2><p>Generate a plan with an introductory activity, main practice and a finish. One-minute transitions between activities fit within your session time.</p><p>Use the library to add your own choices, then adjust, swap or reorder.</p></div></div></section></div><aside class="match-invite" hidden>
     <div><h2>Practice complete? Take it to the match.</h2><p>Keep score in singles from your Android phone or Wear OS watch. Hear the score announced and revisit your match history.</p>
     <a class="button" href="https://play.google.com/store/apps/details?id=com.mahmoud.courtvoice" data-play-placement="practice_plan" target="_blank" rel="noopener noreferrer">Get CourtUmpire on Google Play</a></div>
     <template><img src="/assets/screenshots/display/watch-scoring-latest.webp" width="454" height="454" alt="CourtUmpire match point on a Wear OS watch" loading="lazy"></template>
