@@ -54,9 +54,13 @@ function add(parent, tag, values = {}) {
   return attrs(child, values);
 }
 const translate = (x, y) => 'translate(' + x + ' ' + y + ')';
-function sprite(slot, id, opacity) {
+function sprite(slot, id, opacity, placement) {
   if (!opacity) {
     attrs(slot, { opacity: 0 });
+    return;
+  }
+  if (placement) {
+    attrs(slot, { href: '#drill-p' + id, opacity, transform: placement(id) });
     return;
   }
   const [cx, cy, z] = anchors[id],
@@ -89,8 +93,8 @@ function makePlayer(parent, letter) {
         state.stretch +
         ')',
     });
-    sprite(old, state.previous, 1 - state.alpha);
-    sprite(current, state.pose, state.alpha);
+    sprite(old, state.previous, 1 - state.alpha, state.placement);
+    sprite(current, state.pose, state.alpha, state.placement);
     attrs(badge, { transform: translate(x + side * 49, y - 48) });
     attrs(disc, { fill: active ? lime : white });
   };
@@ -277,7 +281,8 @@ export async function makeScene(svg, drill, signal) {
     else if (next?.[1] && next[0] - t < 0.39) name = next[1] + ' to hit';
     const active = who && next?.[1] && t > next[0] - 0.36 ? next[1] : who;
     const positions = drill.positions(t);
-    for (const [letter, draw] of players) draw(player(drill, t, letter), positions[letter], letter === active);
+    for (const [letter, draw] of players)
+      draw(player(drill, t, letter), positions[letter], letter === active);
     trail.forEach((node, index) => {
       const j = 12 - index,
         back = t - j * 0.013;

@@ -17,10 +17,11 @@ function track(keys) {
 const impact = { near: [50, 54], far: [-36, 49], net: [52, 67], receiver: [-36, 46] };
 
 // Hit = [time, player, fraction to first bounce (0 for a volley, 1 for
-// a terminal landing), feed type, optional arc, optional score on landing]. Dead = [time,'',x,y,reason].
+// a terminal landing), feed type, optional arc, optional score on landing, optional stroke]. Dead = [time,'',x,y,reason].
 // Cue = [time, title, explanation, scoreboard, optional chapter].
 export function define({
   paths,
+  badges = {},
   hits,
   cues,
   duration,
@@ -43,21 +44,31 @@ export function define({
     return Object.fromEntries(
       tracks.map(([id, at]) => {
         const [x, y] = at(t);
-        const facing = (roles[id] === 'near' || roles[id] === 'net' ? 1 : -1) * (mirror.includes(id) ? -1 : 1);
-        return [id, [x, y, -facing]];
+        const facing =
+          (roles[id] === 'near' || roles[id] === 'net' ? 1 : -1) * (mirror.includes(id) ? -1 : 1);
+        return [id, [x, y, badges[id] ?? -facing]];
       }),
     );
   };
-  const shots = hits.map(([time, id, k, kind, arc], i) => {
+  const shots = hits.map(([time, id, k, kind, arc, , stroke], i) => {
     if (!id) return [time, '', [k, kind, 0], null, null, arc];
     const [x, y] = positions(time)[id];
     const [dx, h] =
-      kind === 'serve'
+      stroke?.contact ??
+      (kind === 'serve'
         ? [25, 102]
         : roles[id] === 'receiver' && hits[i - 1]?.[2] === 0
           ? [-30, 74]
-          : impact[roles[id]];
-    return [time, id, [x + dx * (mirror.includes(id) ? -1 : 1), y, h], k, kind, arc];
+          : impact[roles[id]]);
+    return [
+      time,
+      id,
+      [x + dx * (mirror.includes(id) ? -1 : 1), y, h],
+      k,
+      kind,
+      arc,
+      ...(stroke ? [stroke] : []),
+    ];
   });
   const chapters = cues.filter((c) => c[4]).map(([t, , , , name]) => [t, name]);
   const cue = (t) => cues.findLast((c) => c[0] <= t);
@@ -75,7 +86,8 @@ export function define({
     rounds,
     splits,
     phase: (t) => chapters.findLastIndex((c) => c[0] <= t) + 1 + ' of ' + chapters.length,
-    serviceBox: (t) => (shots.findLast((s) => s[4] === 'serve' && s[0] <= t + 1.201)?.[2][0] < 220 ? 226 : 111),
+    serviceBox: (t) =>
+      shots.findLast((s) => s[4] === 'serve' && s[0] <= t + 1.201)?.[2][0] < 220 ? 226 : 111,
     // A legal serve or target hit counts when it lands, before the next player strikes.
     score(t, i = shotAt(shots, t)) {
       const [at, , fraction, , , landed] = hits[i];
