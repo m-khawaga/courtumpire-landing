@@ -51,7 +51,16 @@ async function snapshot(report) {
     if (node.nodeType !== Node.ELEMENT_NODE || node.hidden || node.matches('button,script,style,.report-header')) return;
     const tag = node.tagName.toLowerCase();
     if (tag === 'table') {
-      const rows = [...node.rows].map(row => [...row.cells].map(cell => ({text:text(cell),span:cell.colSpan})));
+      const scoreSheet = node.matches('.score-sheet-table');
+      const rows = [...node.rows].map(row => [...row.cells].map(cell => {
+        const value = {text:text(cell),span:cell.colSpan};
+        // textContent joins adjacent spans. Preserve the score sheet's own
+        // labels and their writing areas without inferring any scoring rules.
+        if (scoreSheet && cell.querySelector('.score-unit,.sheet-score-field')) {
+          value.labels = [...cell.childNodes].map(n=>n.textContent.trim()).filter(Boolean);
+        }
+        return value;
+      }));
       if (node.caption) blocks.push({kind:'heading',text:text(node.caption)});
       blocks.push({kind:'table',rows,headers:node.tHead?.rows.length || 0,writing:node.matches('.writing-table,.blank-worksheet')});
     } else if (tag === 'img' || tag === 'svg') {
@@ -98,7 +107,11 @@ function tableDefinition(block, headings) {
   const columns = Math.max(...block.rows.map(row => row.reduce((n, cell) => n + cell.span, 0)));
   const body = block.rows.map((row, index) => {
     const cells = row.flatMap(cell => [
-      {text:cell.text, colSpan:cell.span, bold:index < block.headers,
+      { ...(cell.labels ? {stack:cell.labels.map((label,i)=>({
+          text:label, fontSize:i ? 8 : 9, bold:!i && index < block.headers,
+          margin:[0,0,0,index < block.headers ? (i ? 0 : 3) : 18]
+        }))} : {text:cell.text}),
+        colSpan:cell.span, bold:index < block.headers,
         fillColor:index < block.headers ? '#e9eff6' : '#ffffff'},
       ...Array.from({length:cell.span - 1}, () => ({}))
     ]);

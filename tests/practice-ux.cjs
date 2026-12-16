@@ -96,6 +96,31 @@ function verifyActions(pdf, pages) {
         const data = await p.evaluate(()=>window.courtUmpireTakeResourcePdf());
         assert.equal(data.version,1);
         verifyActions(Buffer.from(data.base64,'base64'),3);
+
+        await p.goto(origin+'/clubs-coaches/match-score-sheet/?cu-app=1&cu-theme=light');
+        // Observe the actual definition, then let the bundled engine produce
+        // the PDF and the normal export callback.
+        await p.evaluate(()=>document.addEventListener('load',event=>{
+          if (!event.target.src?.endsWith('/pdfmake.min.js')) return;
+          const engine = window.pdfMake, create = engine.createPdf.bind(engine);
+          engine.createPdf = (definition,...args) => {
+            window.scoringRows = structuredClone(definition.content.find(block=>block.table).table.body);
+            return create(definition,...args);
+          };
+        },true));
+        const scoreSignal = p.waitForRequest(r=>r.url().includes('cu-action=save-resource-pdf'));
+        await p.click('#sheet-print');
+        await scoreSignal;
+        const rows = await p.evaluate(()=>window.scoringRows);
+        for (let i=1;i<=3;i++) {
+          assert.deepEqual(rows[0][i].stack.map(item=>item.text),['Set '+i,'Games']);
+          for (const row of rows.slice(1)) {
+            assert.deepEqual(row[i].stack.map(item=>item.text),['Games','TB points (optional)']);
+            assert(row[i].stack.every(item=>item.margin[3]>=18));
+          }
+        }
+        const score = await p.evaluate(()=>window.courtUmpireTakeResourcePdf());
+        verifyActions(Buffer.from(score.base64,'base64'),1);
       } else {
         await p.evaluate(()=>window.print=()=>{window.printReady=true});
         await p.click('.session-pdf');
