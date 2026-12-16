@@ -1,4 +1,4 @@
-import { illustrations } from './illustrations.mjs?v=lanes1';
+import { illustrations } from './illustrations.mjs?v=a1a1';
 
 // The build reads all chapters. Browser clients request only the selected definition.
 export async function loadDrill(id) {

@@ -21,6 +21,8 @@ const impact = { near: [50, 54], far: [-36, 49], net: [52, 67], receiver: [-36, 
 // Cue = [time, title, explanation, scoreboard, optional chapter].
 export function define({
   paths,
+  roleMap,
+  locate,
   badges = {},
   hits,
   cues,
@@ -32,9 +34,9 @@ export function define({
   splits = [],
   ...notes
 }) {
-  const roles = paths.C ? { A: 'near', B: 'net', C: 'far', D: 'receiver' } : { A: 'near', B: 'far' };
-  const tracks = Object.entries(paths).map(([id, path]) => [id, track(path)]);
-  const positions = (t) => {
+  const roles = roleMap ?? (paths?.C ? { A: 'near', B: 'net', C: 'far', D: 'receiver' } : { A: 'near', B: 'far' });
+  const tracks = Object.entries(paths ?? {}).map(([id, path]) => [id, track(path)]);
+  const positions = locate ?? ((t) => {
     // During a break show a team sheet with the actual partners side by side.
     const roster = rounds.find(([start, end]) => t >= start && t < end)?.[5];
     if (roster)
@@ -49,7 +51,7 @@ export function define({
         return [id, [x, y, badges[id] ?? -facing]];
       }),
     );
-  };
+  });
   const shots = hits.map(([time, id, k, kind, arc, , stroke], i) => {
     if (!id) return [time, '', [k, kind, 0], null, null, arc];
     const [x, y] = positions(time)[id];
@@ -90,12 +92,15 @@ export function define({
       shots.findLast((s) => s[4] === 'serve' && s[0] <= t + 1.201)?.[2][0] < 220 ? 226 : 111,
     // A legal serve or target hit counts when it lands, before the next player strikes.
     score(t, i = shotAt(shots, t)) {
+      if (notes.result) return notes.result(t);
       const [at, , fraction, , , landed] = hits[i];
       if (landed && t >= mix(at, hits[i + 1][0], fraction)) return landed;
       return cue(t)[3];
     },
     endLabel: 'Replay next',
   };
+  // Explicit pose sets include role changes and ball-free movement.
+  if (drill.art) return drill;
   // All possible sprite slots, including the follow-through during a fade.
   const art = new Set();
   for (const letter in roles) {

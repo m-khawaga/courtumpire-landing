@@ -1,7 +1,7 @@
 import { byId } from './catalogue.mjs?v=advanced1';
 import { total } from './core.mjs?v=advanced1';
-import { court, escape } from './render.mjs?v=ux2';
-import { preview } from './illustrations.mjs?v=lanes1';
+import { court, escape } from './render.mjs?v=a1a1';
+import { preview } from './illustrations.mjs?v=a1a1';
 
 const paths = {
   clipboard: 'M8 5H5v16h14V5h-3 M9 3h6v4H9z M9 12h6 M9 16h4',

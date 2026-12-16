@@ -171,8 +171,8 @@ class InlineRally extends HTMLElement {
       const controller = (this.controller = new AbortController());
       try {
         const [{ makeScene }, drill] = await Promise.all([
-          import('./drill-scene.mjs?v=lanes1'),
-          import('./drill-loader.mjs?v=lanes1').then(m=>m.loadDrill(this.dataset.id)),
+          import('./drill-scene.mjs?v=a1a1'),
+          import('./drill-loader.mjs?v=a1a1').then(m=>m.loadDrill(this.dataset.id)),
         ]);
         if (controller.signal.aborted) return;
 

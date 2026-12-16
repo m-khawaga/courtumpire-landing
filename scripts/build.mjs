@@ -149,14 +149,14 @@ function page(route, title, description, body, kind) {
   }
   if (['practice','planner','library','activity','players'].includes(kind)) {
     output = output.replace('<title>', practiceHead(kind)+'<title>')
-      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=ux4b2');
+      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=a1a1');
   }
   if (['practice','planner','library'].includes(kind)) {
     // Home uses only the embedded rules from weekly.css. Request them directly
     // and preload the shared practice entry without raising its priority.
     if (kind === 'practice') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
-    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux4b2"></head>');
-    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=ux4b1"></head>');
+    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=a1a1"></head>');
+    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=a1a1"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
 #library-filters[data-pending-fields] ~ :is(.filter-bottom,#results) {display:none}
 #library-filters[data-pending-fields] ~ #library-notice {display:block;margin-bottom:100vh}
@@ -173,7 +173,7 @@ function page(route, title, description, body, kind) {
     output = kind === 'library'
       ? output.replace('<!-- preview preference -->', control)
       : output.replace(slot, control+slot);
-    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=session1"></script></head>');
+    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=a1a1"></script></head>');
   }
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=session1">':'')+'</head>'));
 }

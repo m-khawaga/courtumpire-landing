@@ -80,7 +80,7 @@ fs.mkdirSync(dir, { recursive: true });
               ink('circle', { cx: x, cy: y, r: 3, fill: navy });
             };
             // For the initial print panel show the balls at rest, before either feed.
-            if (d.ballTracks && t < start) {
+            if ((d.ballTracks || d.metrics) && t < start) {
               const p = position(shots, i, t);
               ink('circle', {
                 cx: p.x,
@@ -140,10 +140,13 @@ fs.mkdirSync(dir, { recursive: true });
               if (!next[1] && k !== 1) ring(u, v);
             } else if (!who && t - start < 1) ring(a[0], a[1]);
           };
-          (d.ballTracks || [d]).forEach(drawPath);
+          if (!d.ballFree) (d.ballTracks || [d]).forEach(drawPath);
+          if (d.ballFree) {
+            for (const e of s.querySelectorAll('path[fill="#fff"]')) e.setAttribute('fill',navy);
+          }
           document.body.replaceChildren(s);
         };
-        return d.panels && { panels: d.panels, summary: d.summary, note: d.note, printKey: d.printKey };
+        return d.panels && { panels: d.panels, summary: d.summary, qr: !!d.metrics, ballFree: d.ballFree, note: d.note, printKey: d.printKey };
       }, id);
       if (metadata) {
         const frame = await sharp(await page.screenshot())
