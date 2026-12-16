@@ -84,17 +84,31 @@ function presentFields() {
   const query = new URLSearchParams(location.search);
   const back = performance.getEntriesByType('navigation')[0]?.type==='back_forward';
   const restored = library && back && history.state?.drillReturn;
-  const values = restored?.filters || Object.fromEntries(query);
-  if (!library && !(location.hash==='#build-your-own' && values.players && values.duration)) return;
-  if (library && !['players','focus','type','level','search','wall'].some(k=>values[k])) return;
+  const values = restored?.filters || (!library && history.state?.builderFields) || Object.fromEntries(query);
+  if (library) {
+    if (matchMedia('(max-width:760px)').matches) document.body.dataset.layout = 'list';
+    try {
+      const mode = restored?.layout || sessionStorage.getItem('cu.drillLayout');
+      if (['list','grid'].includes(mode)) document.body.dataset.layout = mode;
+    } catch { /* Default responsive layout. */ }
+  }
+  if (!library && !history.state?.builderFields && !(location.hash==='#build-your-own' && values.players && values.duration)) return;
+  if (library && !['players','focus','type','level','search','wall','guide','equipment'].some(k=>values[k])) return;
   for (const control of form.elements) {
     const value = values[control.name];
     if (!value) continue;
     if (control.type==='checkbox') control.checked = value==='1';
     else if (control.type==='search' || (control.options && [...control.options].some(o=>o.value===value))) control.value = value;
   }
+  if (!library && form.elements.players.value==='1') {
+    form.elements.wall.disabled = false;
+    form.elements.wall.closest('label').hidden = false;
+  }
   if (library) {
-    form.querySelector('details').open = restored?.moreFilters ?? !!(values.focus || values.level || values.type || values.wall);
+    form.querySelector('details').open = restored?.moreFilters ?? !!(values.guide || values.equipment || values.type || values.wall);
+  }
+  for (const button of form.querySelectorAll('[data-choice-value]')) {
+    button.setAttribute('aria-pressed',button.dataset.choiceValue === button.parentElement.querySelector('select').value);
   }
   form.inert = true;
   form.dataset.pendingFields = '';

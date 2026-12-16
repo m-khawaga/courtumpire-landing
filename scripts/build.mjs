@@ -8,9 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { activities } from '../practice/catalogue.mjs';
-import { card, court, instructions, editorial, video, escape } from '../practice/render.mjs';
+import { card, court, editorial, video, escape } from '../practice/render.mjs';
 import { navigation, playerPages, playUrl } from '../practice/site-config.mjs';
-import { activityCounts, goals, levels, focuses } from '../practice/core.mjs';
+import { defaults, activityCounts, goals, levels, focuses } from '../practice/core.mjs';
 import { buildToolPages } from '../tools/pages.mjs';
 import { routeDefinitions, routeByPath, publicPaths, canonicalPaths, canonicalUrl, ancestors } from '../practice/routes.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,7 +20,7 @@ function navFor(section='',route='/') {
   return `<nav aria-label="Main navigation">${navigation.map(n => n.children ? `<details name="primary-navigation" class="nav-group ${section===n.section?'active':''}"><summary aria-expanded="false" aria-controls="menu-${n.section}"><span class="nav-indicator" aria-hidden="true">▸</span><span>${escape(n.label)}</span></summary><div class="nav-submenu" id="menu-${n.section}">${n.children.map(child=>`<a href="${child.href}" ${child.href===route?'aria-current="page" class="active"':''}>${escape(child.label)}</a>`).join('')}</div></details>` : `<a ${n.app ? 'class="button small-button" data-play-placement="header" target="_blank" rel="noopener noreferrer"' : ''} href="${n.href}">${escape(n.label)}</a>`).join('')}</nav>`;
 }
 function footerMarkup(){return `<footer class="site-footer"><div class="container footer-columns"><div><strong>Court<span class="accent-text">Umpire</span></strong><p>Practice, play and every point counted.</p></div>${navigation.filter(n=>n.children).map(n=>`<div><h2>${escape(n.label)}</h2><ul>${n.children.map(c=>`<li><a href="${c.href}">${escape(c.label)}</a></li>`).join('')}</ul></div>`).join('')}</div><div class="container footer-bottom"><div class="footer-links"><a href="/site-map/">Site map</a><a href="/privacy.html">Privacy Policy</a><a href="/impressum.html">Impressum / Legal Notice</a><a href="/contact.html">Contact</a><button type="button" class="analytics-settings" data-analytics-settings hidden>Analytics settings</button></div></div></footer>`;}
-const options = (values, any = '') => (any ? `<option value="">${any}</option>` : '') + values.map(v => `<option>${escape(v)}</option>`).join('');
+const options = (values, any = '', selected) => (any ? `<option value="">${any}</option>` : '') + values.map(v => `<option${v===selected?" selected":""}>${escape(v)}</option>`).join('');
 function playerCards(level=3) { return `<div class="player-grid">${playerPages.map(p => `<a class="player-card" href="/tennis-drills/${p.slug}/"><span class="player-number" aria-hidden="true">0${p.count}</span><h${level}>${p.title}</h${level}><p>${p.subtitle}</p></a>`).join('')}</div>`; }
 for (const name of ['index.html','contact.html','privacy.html','impressum.html']) {
   let html = read(name).replace(/<nav aria-label="Main navigation">[\s\S]*?<\/nav>/,navFor());
@@ -149,25 +149,29 @@ function page(route, title, description, body, kind) {
   }
   if (['practice','planner','library','activity','players'].includes(kind)) {
     output = output.replace('<title>', practiceHead(kind)+'<title>')
-      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=ux4a2');
+      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=ux4b2');
   }
   if (['practice','planner','library'].includes(kind)) {
     // Home uses only the embedded rules from weekly.css. Request them directly
     // and preload the shared practice entry without raising its priority.
-    if (kind === 'practice') output = output.replace('/weekly/weekly.css','/weekly/embedded.css')
-      .replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux4a2"></head>');
+    if (kind === 'practice') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
+    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux4b2"></head>');
+    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=ux4b1"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
 #library-filters[data-pending-fields] ~ :is(.filter-bottom,#results) {display:none}
-#library-filters[data-pending-fields] ~ #library-notice {display:block}
+#library-filters[data-pending-fields] ~ #library-notice {display:block;margin-bottom:100vh}
 #library-filters[data-pending-fields] ~ #library-notice::before {content:"Finding matching drills…"}
 </style></head>`);
-    if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux4a2"></head>');
+    if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux4b1"></head>');
+  }
+  if (['library','players','activity','planner'].includes(kind)) {
+    output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=ux4b2" media="screen"></head>');
   }
   if (hasPreviews) {
     const control = '<button class="preview-toggle" type="button" hidden>Pause previews</button>';
     const slot = kind === 'planner' ? '<!-- preview preference -->' : '<div class="activity-grid"';
     output = kind === 'library'
-      ? output.replace('<button class="secondary" type="button" id="reset-filters"', control+'<button class="secondary" type="button" id="reset-filters"')
+      ? output.replace('<!-- preview preference -->', control)
       : output.replace(slot, control+slot);
     output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=session1"></script></head>');
   }
@@ -197,13 +201,61 @@ page('/practice/','Practice','Plan a tennis practice or find an illustrated dril
   `<section class="quick-entry practice-shortcut"><div><p class="eyebrow">Quick Practice</p><h2>60 or 90 minutes on court?</h2><p>Choose a singles or doubles session, from the warm-up to the final points.</p></div><a class="button" href="/practice-planner/#ready-made-plans">Choose a practice</a></section><div class="task-grid">${taskCard('01 · Plan','Build a Practice','Choose players, time, level and focus. Adjust your session, take it courtside or print the complete instructions.','/practice-planner/#build-your-own','Build a session')}${taskCard('02 · Explore','Browse Drills',`Search ${activities.length} illustrated activities by group size, focus and level. Add your choices to the same practice plan.`,'/tennis-drills/','Browse Drills')}</div></details><section id="player-collections" class="practice-collections"><h2>Find your group.</h2><p class="lead">These collections explain useful formats and fair rotations for the people on your court.</p>${playerCards()}</section>`,'practice');
 page('/practice-planner/','Build your next tennis practice','Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players.',
   `<template id="group-picker">${picker(null)}</template>${initialChoices}<div class="practice-intro"><h1>Tennis practice planner <span>for 1–4 players.</span></h1><p class="lead">Start with a plan or choose your own drills.</p></div>`+
-  `${readyPlans(practiceNav(true))}<div class="notice" id="planner-notice" role="status" tabindex="-1"></div><div class="planner-layout" id="build-your-own"><form id="planner-form" class="planner-form"><h2>Build a Practice</h2><div class="planner-pair"><label>Players<select name="players">${[1,2,3,4].map(n=>`<option value="${n}" ${n===2?'selected':''}>${n} player${n>1?'s':''}</option>`).join('')}</select></label><label>Duration<select name="duration">${[30,45,60,90].map(n=>`<option value="${n}" ${n===60?'selected':''}>${n} minutes</option>`).join('')}<option value="custom">Custom</option></select></label><label id="custom-duration-label" hidden>Custom minutes (15–180)<input type="number" name="custom" min="15" max="180" step="1" value="60"></label></div><label>Activities in plan<select name="activityCount" aria-describedby="planner-activity-count-help">${activityCounts.map(count=>`<option value="${count}">${count}</option>`).join('')}</select></label><p id="planner-activity-count-help">Includes drills and games. One-minute transitions between activities fit within your chosen session time.</p><div class="planner-pair"><label>Level<select name="level">${options(levels)}</select></label><label>Goal<select name="goal" aria-describedby="planner-priorities">${options(goals)}</select></label></div><label>Focus (optional)<select name="focus" aria-describedby="planner-priorities">${options(focuses,'Any focus')}</select></label><p id="planner-priorities">Goal sets the overall emphasis. Focus gives matching activities extra priority within a varied plan.</p><fieldset><legend>Court &amp; equipment</legend><p>One court, rackets and balls. No basket or markers needed. Activity time includes ball retrieval and short pauses.</p><label class="check-label"><input type="checkbox" name="wall">Permitted practice wall available</label></fieldset><p>Advanced uses harder variations. Mixed uses each activity’s mixed-level guidance.</p><p>Saved locally on this device. No account needed.</p><button class="button" type="submit" disabled>Generate my plan</button></form>${initialFields}<section id="session-area" aria-label="Your practice plan"><div id="session-summary"></div><div id="session-controls" class="plan-toolbar"></div><div class="print-heading"><h2>CourtUmpire practice plan</h2><p id="print-summary"></p></div><div id="session-blocks"><div class="empty"><p class="eyebrow">Make time for a good hit</p><h2>Your next practice, mapped out.</h2><p>Generate a plan with an introductory activity, main practice and a finish. One-minute transitions between activities fit within your session time.</p><p>Use the library to add your own choices, then adjust, swap or reorder.</p></div></div></section></div>`,'planner');
+  `${readyPlans(practiceNav(true))}<div class="notice" id="planner-notice" role="status" tabindex="-1"></div><div class="planner-layout" id="build-your-own"><form id="planner-form" class="planner-form" autocomplete="off">
+    <h2>Build a practice</h2>
+    <fieldset><legend>Players</legend>
+      ${segments('players','Players in practice',[1,2,3,4],2,['1','2','3','4'])}
+    </fieldset>
+    <fieldset><legend>Practice time</legend>
+      ${segments('duration','Practice time',[30,45,60,90,'custom'],60,['30 min','45 min','60 min','90 min','Custom'])}
+      <label id="custom-duration-label" hidden>Custom minutes (15–180)<input type="number" inputmode="numeric" name="custom" required min="15" max="180" step="1" value="60"></label>
+    </fieldset>
+    <div class="planner-pair">
+      <label>Drills<select name="activityCount">${activityCounts.map(count=>`<option value="${count}">${count}</option>`).join('')}</select></label>
+      <label>Practice level<select name="level" aria-describedby="level-help">${options(levels)}</select></label>
+    </div>
+    <p id="level-help">Practice level can include easier drills. Library difficulty matches the exact drill level.</p>
+    <label>Skill focus<select name="focus" aria-describedby="planner-priorities">${options(focuses,'Any skill')}</select></label>
+    <label>Training goal<select name="goal" aria-describedby="planner-priorities">${options(goals,'',defaults.goal)}</select></label>
+    <label class="check-label" hidden><input type="checkbox" name="wall" disabled value="1">Permitted practice wall available</label>
+    <div id="builder-feedback" role="status" aria-atomic="true"></div>
+    <button id="adjust-plan" type="button" class="secondary" hidden></button>
+    <button class="button" type="submit" disabled>Review practice</button>
+    <details><summary>Court, equipment &amp; planning notes</summary>
+      <p>One court, rackets and balls. No basket or markers needed. Activity time includes ball retrieval and short pauses.</p>
+      <p id="planner-priorities">Goal sets the overall emphasis. Focus gives matching activities extra priority within a varied plan.</p>
+      <p>Advanced uses harder variations. Mixed uses each activity’s mixed-level guidance.</p>
+      <p>Saved locally on this device. No account needed.</p>
+    </details>
+  </form><section id="builder-review" hidden></section>${initialFields}<section id="session-area" aria-label="Your practice plan"><div id="session-summary"></div><div id="session-controls" class="plan-toolbar"></div><div class="print-heading"><h2>CourtUmpire practice plan</h2><p id="print-summary"></p></div><div id="session-blocks"><div class="empty"><p class="eyebrow">Make time for a good hit</p><h2>Your next practice, mapped out.</h2><p>Generate a plan with an introductory activity, main practice and a finish. One-minute transitions between activities fit within your session time.</p><p>Use the library to add your own choices, then adjust, swap or reorder.</p></div></div></section></div>`,'planner');
 page('/tennis-drills/','Tennis games and drills for 1–4 players',`Find ${activities.length} illustrated tennis drills and practice games. Filter by players, level, focus and activity type, then add them to your practice plan.`,
-  intro('Less searching. More playing.','Tennis games and drills<br><span>for 1–4 players</span>','Search by player count or focus. Each drill includes instructions and variations.')+
-  `${practiceNav()}<form class="filters" id="library-filters"><label>Search activities<input name="search" type="search" placeholder="Serve, volley…"></label><label>Players<select name="players"><option value="">Any players</option>${[1,2,3,4].map(n=>`<option value="${n}">${n} player${n>1?'s':''}</option>`).join('')}</select></label><details class="filter-options"><summary>More filters<span></span></summary><div><label>Activity type<select name="type">${options(['Cooperative drill','Competitive game','Match format'],'Any type')}</select></label><label>Focus<select name="focus">${options(focuses,'Any focus')}</select></label><label>Drill difficulty<select name="level">${options(['Beginner','Intermediate'],'Any difficulty')}</select></label></div></details></form>${initialFields}<div class="filter-bottom"><h2 id="result-count" class="library-results-heading" role="status">${activities.length} activities</h2><button class="secondary" type="button" id="reset-filters" hidden>Clear filters</button></div><div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid" id="results">${activities.map(card).join('')}</div>`,'library');
+  `<div class="library-title"><h1>Drill library</h1><button type="button" id="view-switch" hidden></button></div>
+  <form class="filters" id="library-filters" autocomplete="off">
+    <input name="search" type="search" aria-label="Search activities" placeholder="Search drills or skills">
+    ${segments('players','Players', ['',1,2,3,4], '', ['All','Solo','2','3','4'])}
+    <select name="focus" aria-label="Skill focus">${options(focuses,'All skills')}</select>
+    <select name="level" aria-label="Exact drill difficulty">${options(['Beginner','Intermediate'],'All difficulties')}</select>
+    <details class="filter-options"><summary>Filters<span></span></summary><div>
+      <label>Guide<select name="guide"><option value="">All guides</option><option value="animated">Animated</option><option value="static">Static</option></select></label>
+      <label>Equipment<select name="equipment"><option value="">Any equipment</option><option value="balls">Rackets and balls</option><option value="none">No ball needed</option><option value="pair">Two balls required</option></select></label>
+      <label>Facility<select name="wall"><option value="">Any facility</option><option value="exclude">No wall needed</option><option value="required">Wall required</option></select></label>
+      <label>Drill type<select name="type">${options(['Cooperative drill','Competitive game','Match format'],'Any type')}</select></label>
+    </div><p>Difficulty matches the drill exactly. Practice level can include easier drills.</p></details>
+    <!-- preview preference -->
+  </form>${initialFields}
+  <div class="filter-bottom"><h2 id="result-count" class="library-results-heading" role="status">${activities.length} drills</h2><button class="secondary" type="button" id="reset-filters" hidden>Clear filters</button></div>
+  <div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid" id="results">${activities.map(card).join('')}</div>
+  <section class="library-more"><h2>Tennis games and drills for 1–4 players</h2><p>Search by player count or focus. Each drill includes instructions and variations.</p>${practiceNav()}${playerCards()}</section>`,'library');
+
+function segments(name, label, values, active, labels) {
+  return `<div class="segments" role="group" aria-label="${label}">
+    <select aria-label="${label}" name="${name}">${values.map((n,i)=>`<option value="${n}" ${active===n?'selected':''}>${labels[i]}</option>`).join('')}</select>
+    ${values.map((n,i)=>`<button type="button" data-choice-value="${n}" aria-label="${name==='players' && n ? (n===1 ? (labels[i]==='Solo'?'Solo, 1 player':'1 Solo player') : n+' players') : labels[i]}" aria-pressed="${active===n}">${name==='players' && label==='Players in practice' ? `<b>${n}</b> ${n===1?'Solo':'players'}` : labels[i]}</button>`).join('')}
+  </div>`;
+}
 for (const p of playerPages) page(`/tennis-drills/${p.slug}/`,`Tennis games and drills for ${p.count} player${p.count>1?'s':''}`,p.count === 4 ? 'Choose tennis drills and practice games for 4 players on one court. Compare cooperative rallies, doubles serve and return, and partner rotations by level and time.' : p.intro,
   intro(`On court with ${p.count}`,`Tennis drills for ${p.count} player${p.count>1?'s':''}<br><span>Make every minute count.</span>`,p.intro)+
-  `${practiceNav()}<section class="practice-banner" id="player-introduction">${p.count === 4 ? fourPlayerChoices() : `<h2>${p.count === 3 ? 'A turn for everyone.' : 'Before your first ball.'}</h2>`}<p>${p.advice}</p><a class="button" href="/practice-planner/?players=${p.count}">Plan a ${p.count}-player session</a>${planLinks(p.count)}</section><h2>Activities for ${p.count === 1 ? 'solo practice' : `${p.count} players`}</h2><div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid">${activities.filter(a=>a.players.includes(p.count)).map(card).join('')}</div>`,'players');
+  `${practiceNav()}<section class="practice-banner" id="player-introduction">${p.count === 4 ? fourPlayerChoices() : `<h2>${p.count === 3 ? 'A turn for everyone.' : 'Before your first ball.'}</h2>`}<p>${p.advice}</p><a class="button" href="/practice-planner/?players=${p.count}">Plan a ${p.count}-player session</a><a class="text-link" href="/tennis-drills/?players=${p.count}">Filter these drills →</a>${planLinks(p.count)}</section><h2>Activities for ${p.count === 1 ? 'solo practice' : `${p.count} players`}</h2><div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid">${activities.filter(a=>a.players.includes(p.count)).map(card).join('')}</div>`,'players');
 const drills = Object.fromEntries(await Promise.all([...illustrations.keys()].map(async id => [id,await loadDrill(id)])));
 function drillDemo(a) {
   if (!illustrations.has(a.id)) return court(a);
@@ -227,9 +279,37 @@ function relatedDrills(a) {
   return activities.filter(b => b.id !== a.id && b.players.some(n => a.players.includes(n)))
     .sort((x,y) => rank(y) - rank(x) || x.id.localeCompare(y.id)).slice(0,3);
 }
+function coaching(a) {
+  const section = (name, body) => `<details><summary>${name}</summary>${body}</details>`;
+  return `<div class="written-instructions">
+    ${section('Setup &amp; instructions', `<p>${escape(a.objective)}</p><p>${escape(a.setup)}</p>
+      <dl class="activity-requirements">
+        <div><dt>Equipment</dt><dd>${a.equipment.map(escape).join(', ')}${a.equipment.includes('balls')?'':' (no ball used)'}</dd></div>
+        <div><dt>Space</dt><dd>${a.facilities.includes('wall')?'Permitted practice wall and clear rebound area':'One tennis court with clear run-off space'}</dd></div>
+        <div><dt>Minimum time</dt><dd>${a.minimum} minutes</dd></div>
+      </dl><h3>How to play</h3><ol>${a.instructions.map(step=>`<li>${escape(step)}</li>`).join('')}</ol>`)}
+    ${section('Scoring &amp; rotation', `<h3>${escape(a.type)}</h3><p>${escape(a.scoring)}</p><h3>Rotation &amp; roles</h3><p>${escape(a.rotation)}</p>`)}
+    ${section('Easier &amp; harder variations', `<h3>Make it easier</h3><p>${escape(a.easier)}</p><h3>Add a challenge</h3><p>${escape(a.harder)}</p>`)}
+    ${section('Coaching &amp; safety', `<h3>Mixed levels</h3><p>${escape(a.mixed)}</p>${a.safety?`<h3>Safety &amp; spacing</h3><p>${escape(a.safety)}</p>`:''}`)}
+  </div>`;
+}
 for (const a of activities) page(`/tennis-drills/${a.slug}/`,a.title,drillDescription(a),
-  intro(`${a.players.join(' / ')} player${a.players[0]>1?'s':''} · ${a.level} · ${a.suggested} minutes`,escape(a.title),escape(drillIntroductions[a.id]?.lead ?? a.description))+
-  `<p class="tags">${a.type} · ${a.focus.join(' · ')} · Minimum ${a.minimum} minutes${a.facilities.includes('wall')?' · Practice wall required':''}</p><dl class="activity-requirements"><div><dt>Equipment</dt><dd>${a.equipment.map(escape).join(', ')}${!a.equipment.includes('balls')?' (no ball used)':''}</dd></div><div><dt>Space</dt><dd>${a.facilities.includes('wall')?'Permitted practice wall and clear rebound area':'One tennis court with clear run-off space'}</dd></div><div><dt>Suggested block</dt><dd>${a.suggested} minutes; allow at least ${a.minimum}</dd></div></dl><div class="plan-toolbar"><button class="button" data-add="${a.id}" type="button" hidden>Add to my session</button><a class="text-link" href="/practice-planner/">Open practice planner →</a></div><div id="library-notice" class="notice" role="status" tabindex="-1"></div><section id="complete-instructions"><h2>Drill instructions</h2><div class="detail-grid"${illustrations.has(a.id) ? ` data-drill="${a.id}"` : ''}>${drillDemo(a)}${instructions(a)}</div>${illustrations.has(a.id)?'':video(a)}${editorial(a)}</section><section class="related"><h2>Keep the session going.</h2>${practiceNav()}<div class="activity-grid">${relatedDrills(a).map(card).join('')}</div></section>`,'activity');
+  intro(`${a.players.join(' / ')} player${a.players[0]>1?'s':''} · ${a.level} · ${a.suggested} min suggested`,escape(a.title),escape(drillIntroductions[a.id]?.lead ?? a.description))+
+  `<section id="complete-instructions" aria-label="Drill instructions">
+    <h2 class="drill-link-name">Drill instructions</h2>
+    <div class="detail-grid"${illustrations.has(a.id) ? ` data-drill="${a.id}"` : ''}>
+      ${drillDemo(a)}
+      <div class="guide-copy">
+        <button class="button" data-add="${a.id}" type="button" hidden>Add to session</button>
+        <p id="assigned-times" role="status"></p>
+        <div id="library-notice" class="notice" role="status" tabindex="-1"></div>
+        <p class="guide-meta">${a.equipment.includes('balls')?'Rackets &amp; balls':'Rackets · no ball needed'}${a.facilities.includes('wall')?' · Wall required':''} · ${a.focus.join(' · ')}</p>
+        ${coaching(a)}
+        ${illustrations.has(a.id)?'':video(a)}${editorial(a)}
+        <a class="text-link" href="/practice-planner/">Open practice planner →</a>
+      </div>
+    </div>
+  </section><section class="related"><h2>Keep the session going.</h2>${practiceNav()}<div class="activity-grid">${relatedDrills(a).map(card).join('')}</div></section>`,'activity');
 page('/tools/','Free tennis practice tools','Free tennis practice planner, illustrated drill instructions and printable session plans for one to four players.',
   intro('Your existing link still works','Practice resources<br><span>have a new home.</span>','The planner, drill library and player-count collections now belong together in Practice.')+`<p><a class="button" href="/practice/">Go to Practice</a></p><p class="muted">This older resources URL stays available for bookmarks. Club and coach guidance is in <a href="/clubs-coaches/">Clubs & Coaches</a>.</p>`,'tools');
 buildToolPages({page,intro,taskCard,playerCards});

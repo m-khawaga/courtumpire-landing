@@ -73,7 +73,7 @@ const KEY = 'courtumpire.practice.v1';
     assert.equal(activities.filter(a=>a.players.includes(3)).length,13);
     assert.equal(activities.filter(a=>a.focus.includes('Down the line')).length,9);
     const visibleIds=()=>page.locator('.activity-card [data-add]').evaluateAll(nodes=>nodes.map(el=>el.dataset.add));
-    await page.locator('select[name=players]').selectOption('3');
+    await page.click('[data-choice-value="'+'3'+'"]');
     assert.deepEqual(await visibleIds(),activities.filter(a=>a.players.includes(3)).map(a=>a.id),'3-player filter');
     await page.getByRole('button',{name:'Clear filters'}).click();
     await page.locator('.filter-options summary').click();
@@ -91,10 +91,23 @@ const KEY = 'courtumpire.practice.v1';
     await open('/practice-planner/'); check(await page.locator('.session-block').count()===1,'library addition restores in planner');
     check((await page.locator('#session-summary').textContent()).includes('1 player'),'correct session count');
     page.on('dialog',dialog=>dialog.accept());
+    // Every generation here starts with prior saved data, including the corrupt-data case.
+    async function confirmGeneratedPlan(p) {
+      const read=()=>p.evaluate(key=>localStorage.getItem(key),KEY);
+      const old=await read();
+      await p.click('#planner-form [type=submit]');
+      assert.equal(await p.locator('#builder-review li').count(),3);
+      assert.equal(await read(),old);
+      await p.click('#builder-review [data-use]');
+      check(await read()===old,'review does not overwrite existing data');
+      await p.getByRole('button',{name:'Replace session'}).click();
+      await p.waitForSelector('#planner-form');
+      assert.notEqual(await read(),old);
+    }
     for(const players of ['1','2','3','4']) {
-      await page.locator('select[name=players]').selectOption(players);
-      await page.locator('select[name=duration]').selectOption('45');
-      await page.getByRole('button',{name:'Generate my plan'}).click();
+      await page.click('[data-choice-value="'+players+'"]');
+      await page.click('[data-choice-value="'+'45'+'"]');
+      await confirmGeneratedPlan(page);
       check((await page.locator('.plan-total').textContent()).includes('45 planned / 45 target'),'exact browser total '+players);
       const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),KEY);
       check(saved.settings.players===Number(players)&&saved.blocks.length===3,'saved plan '+players);
@@ -105,18 +118,18 @@ const KEY = 'courtumpire.practice.v1';
     const minutes=page.locator('[data-minutes="0"]'); await minutes.fill('20'); await minutes.press('Tab');
     check(!(await page.locator('.plan-total').textContent()).includes('45 planned / 45 target'),'manual edit totals are honest');
     // A compatible unused alternative can be swapped without changing duration.
-    await page.locator('select[name=players]').selectOption('2');
+    await page.click('[data-choice-value="'+'2'+'"]');
     await page.locator('select[name=level]').selectOption('Intermediate');
-    await page.getByRole('button',{name:'Generate my plan'}).click();
+    await confirmGeneratedPlan(page);
     const swap=page.locator('[data-swap]:not([disabled])').first();
     const swapIndex=await swap.getAttribute('data-swap');
     const oldTitle=await page.locator(`[data-block="${swapIndex}"] h3`).first().textContent();
     await swap.click(); check(await page.locator(`[data-block="${swapIndex}"] h3`).first().textContent()!==oldTitle,'compatible swap changes activity');
     check((await page.locator('.plan-total').textContent()).includes('45 planned / 45 target'),'swap preserves total');
     await page.locator('[data-remove="2"]').click(); check(await page.locator('.session-block').count()===2,'remove activity');
-    await page.locator('select[name=players]').selectOption('4');
+    await page.click('[data-choice-value="'+'4'+'"]');
     await page.locator('select[name=level]').selectOption('Beginner');
-    await page.getByRole('button',{name:'Generate my plan'}).click();
+    await confirmGeneratedPlan(page);
     // Copy fallback is selectable if clipboard is denied.
     await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(new Error('denied'))},configurable:true}));
     await page.getByRole('button',{name:'Copy session summary'}).click(); check(await page.getByLabel('Session summary to copy').isVisible(),'clipboard fallback');
@@ -159,7 +172,7 @@ const KEY = 'courtumpire.practice.v1';
     await page.click('[data-confirm]');
     await page.waitForFunction(k=>localStorage.getItem(k)===null,KEY); check(await page.evaluate(key=>localStorage.getItem(key),KEY)===null,'clear persisted plan');
     await page.evaluate(key=>localStorage.setItem(key,'{bad'),KEY); await page.reload(); await page.waitForFunction(()=>document.body.dataset.practiceReady==='true'); check((await page.locator('#planner-notice').textContent()).includes('invalid'),'invalid saved data handled');
-    await page.getByRole('button',{name:'Generate my plan'}).click(); check(await page.locator('.session-block').count()===3,'usable after invalid storage');
+    await confirmGeneratedPlan(page); check(await page.locator('.session-block').count()===3,'usable after invalid storage');
     // Ready video controls and error fallback, using only an in-memory local fixture.
     await page.route('**/assets/videos/test.mp4',route=>route.fulfill({status:200,contentType:'video/mp4',body:Buffer.from('invalid local test media')}));
     await page.evaluate(async()=>{
@@ -179,17 +192,25 @@ const KEY = 'courtumpire.practice.v1';
     check((await blockedPage.locator('#planner-notice').textContent()).includes('storage is unavailable'),'unavailable storage message');
     // Storage access can fail even when there is a saved plan. Exercise both
     // responses to the existing confirmation instead of auto-dismissing it.
-    const generateBlocked=blockedPage.getByRole('button',{name:'Generate my plan'});
-    const dialogs=[];
-    blockedPage.on('dialog',dialog=>{
-      dialogs.push([dialog.type(),dialog.message()]);
-      return dialogs.length===1 ? dialog.dismiss() : dialog.accept();
-    });
-    await generateBlocked.click();
-    check(await blockedPage.locator('.session-block').count()===0,'cancel generation with unavailable storage');
-    await generateBlocked.click();
-    assert.equal(dialogs.length,2);
-    assert(dialogs.every(([type,message])=>type==='confirm'&&message.includes('Generate a new plan')));
+    const generateBlocked=blockedPage.locator('#planner-form [type=submit]');
+    const confirmations=[];
+    // The compare screen replaces window.confirm. Require a second deliberate
+    // action on both attempts, even if the storage getter throws.
+    for(const accept of [false,true]) {
+      await generateBlocked.click();
+      assert.equal(await blockedPage.locator('#builder-review li').count(),3);
+      await blockedPage.click('#builder-review [data-use]');
+      const compare=blockedPage.locator('#builder-review');
+      confirmations.push(await compare.innerText());
+      assert.equal(await compare.getByRole('button',{name:'Replace session'}).count(),1);
+      assert.equal(await blockedPage.locator('.session-block').count(),0);
+      await compare.getByRole('button',{name:accept?'Replace session':'Cancel'}).click();
+      await blockedPage.waitForSelector('#planner-form');
+      if(!accept) check(await blockedPage.locator('.session-block').count()===0,'cancel generation with unavailable storage');
+    }
+    assert.equal(confirmations.length,2);
+    assert(confirmations.every(text=>text.includes('Replace your session?') &&
+      text.includes('Saved practice cannot be verified') && text.includes('Proposed practice')));
     check(await blockedPage.locator('.session-block').count()===3,'planner runs with unavailable storage');
     check((await blockedPage.locator('#planner-notice').textContent()).includes('Copy or print'),'storage failure reminder survives generation');await blocked.close();
     // An explicit analytics opt-in on localhost still cannot emit production tracking.

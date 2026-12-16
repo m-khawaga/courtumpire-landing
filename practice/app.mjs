@@ -2,8 +2,9 @@ import { mountOverview } from './session-overview.mjs?v=ux2';
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs?v=ux2';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=advanced1';
-import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs?v=advanced1';
-import { card, linkedPreview, instructions, escape } from './render.mjs?v=ux2';
+import { defaults, SESSION_KEY, compatible, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs?v=advanced1';
+import { illustrations } from './illustrations.mjs?v=lanes1';
+import { linkedPreview, instructions, escape } from './render.mjs?v=ux2';
 import { hydrateVideos } from './video.mjs';
 import { printReport } from './print-plan.mjs?v=ux2';
 import { adMode } from './ads-config.mjs';
@@ -58,7 +59,7 @@ async function exportPractice(button) {
 }
 function visit(mode) {
   if (!session?.blocks.length) return;
-  if (page !== 'planner' || $('#pick-review:not([hidden])')) {
+  if (page !== 'planner' || $('#pick-review:not([hidden]), #builder-review:not([hidden])')) {
     if (!savedHere) {
       overview.notify('Storage unavailable. Export your session here before leaving this page.');
       return;
@@ -184,9 +185,14 @@ function exposeAdd() {
   for (const {id} of session?.blocks || []) counts.set(id,(counts.get(id) || 0)+1);
   for (const button of document.querySelectorAll('[data-add]')) {
     button.hidden = false;
-    if (!button.closest('.activity-card')) continue;
+
     const id = button.dataset.add;
     const count = counts.get(id) || 0;
+    if (button.closest('.guide-copy')) {
+      const blocks = session?.blocks.filter(block=>block.id===id) || [];
+      $('#assigned-times').textContent = count ? 'Assigned in My session: '+blocks.map((b,i)=>
+        (count>1 ? 'No. '+(i+1)+' · ' : '')+b.minutes+' min').join(' / ') : '';
+    }
     const label = count ? (count > 1 ? count+' in session' : 'In session')+' · Add again' : 'Add to session';
     if (button.textContent !== label) {
       button.textContent = label;
@@ -232,6 +238,7 @@ document.addEventListener('click', event => {
   if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const form = document.querySelector('#library-filters');
   const drillReturn = {
+    layout: document.body.dataset.layout,
     moreFilters: form?.querySelector('details').open,
     filters: form && Object.fromEntries(new FormData(form)),
     expanded: [...document.querySelectorAll('.preset-card details[open]')].map(details => details.closest('.preset-card').id),
@@ -243,26 +250,23 @@ document.addEventListener('click', event => {
 function restorePreviewPosition() {
   const state = history.state?.drillReturn;
   if (!state || performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return;
-  const form = document.querySelector('#library-filters');
-  if (form && state.filters) {
-    for (const [key,value] of Object.entries(state.filters)) form.elements.namedItem(key).value = value;
-    form.querySelector('details').open = !!state.moreFilters;
-    form.dispatchEvent(new Event('input'));
-  }
   for (const id of state.expanded) {
     const details = document.getElementById(id)?.querySelector('details');
     if (details) details.open = true;
   }
   requestAnimationFrame(() => {
     const link = document.querySelectorAll('.drill-link, .activity-card a, .preset-card li a')[state.index];
-    if (link?.pathname === state.path) window.scrollBy({top:link.getBoundingClientRect().top-state.top,behavior:'instant'});
+    if (link?.pathname === state.path) {
+      link.focus({preventScroll:true});
+      window.scrollBy({top:link.getBoundingClientRect().top-state.top,behavior:'instant'});
+    }
   });
 }
 const params = new URLSearchParams(location.search);
 const desiredPlayers = Number(params.get('players'));
 const groupEntry = page === 'planner' && [1,2,3,4].includes(desiredPlayers);
 if (page === 'practice' || (groupEntry && !location.hash)) {
-  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=ux4a2');
+  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=ux4b1');
   if (groupEntry) {
     // The existing Android group chooser opens the planner with ?players=N.
     // Reuse its four preset records and keep the original form and anchors below.
@@ -301,6 +305,21 @@ if (page === 'practice' || (groupEntry && !location.hash)) {
     }
   });
 }
+// Keep a single native form value for deep links, restoration and submission.
+for (const group of document.querySelectorAll('.segments')) {
+  const field = group.querySelector('select');
+  const choices = group.querySelectorAll('button');
+  const reflect = () => {
+    for (const b of choices) b.setAttribute('aria-pressed', b.dataset.choiceValue === field.value);
+  };
+  field.form.addEventListener('input',reflect);
+  field.form.addEventListener('change',reflect);
+  for (const b of choices) b.onclick = () => {
+    field.value = b.dataset.choiceValue;
+    for (const type of ['input','change']) field.dispatchEvent(new Event(type,{bubbles:true}));
+  };
+  reflect();
+}
 if (page === 'library') {
   const form = $('#library-filters');
   // Older URLs used Advanced and Mixed for adaptations, not catalogue levels.
@@ -308,31 +327,64 @@ if (page === 'library') {
     const level = params.get('level');
     form.elements.level.add(new Option(level+' adaptations (all levels)',level));
   }
-  if (params.get('wall') === 'exclude') {
-    form.querySelector('.filter-options div').insertAdjacentHTML('beforeend',
-      '<label>Equipment<select name="wall"><option value="">Any equipment</option><option value="exclude">No wall needed</option></select></label>');
+  const restored = performance.getEntriesByType('navigation')[0]?.type === 'back_forward' && history.state?.drillReturn;
+  for (const [key,value] of Object.entries(restored?.filters || Object.fromEntries(params))) {
+    const field = form.elements.namedItem(key);
+    if (field && field.name && 'value' in field) field.value = value;
   }
-  for (const key of ['players','focus','type','level','search','wall']) { const control = form.elements.namedItem(key); if (control && params.has(key)) control.value = params.get(key); }
+  form.dispatchEvent(new Event('input'));
   const options = form.querySelector('.filter-options');
   const extraCount = () => [...options.querySelectorAll('select')].filter(s=>s.value).length;
-  options.open = extraCount() > 0;
+  options.open = restored?.moreFilters ?? (extraCount() > 0);
+  const grid = $('#results');
+  const mode = $('#view-switch');
+  const compact = matchMedia('(max-width:760px)');
+  let chosen = restored?.layout;
+  try { chosen ||= sessionStorage.getItem('cu.drillLayout'); } catch { /* Optional. */ }
+  function layout() {
+    const list = (chosen || (compact.matches?'list':'grid')) === 'list';
+    document.body.dataset.layout = list ? 'list' : 'grid';
+    mode.textContent = list ? 'Grid' : 'List';
+    mode.setAttribute('aria-label',list ? 'Grid view' : 'List view');
+    mode.hidden = false;
+  }
+  layout();
+  compact.addEventListener?.('change',layout);
+  mode.onclick = () => {
+    chosen = document.body.dataset.layout === 'grid' ? 'list' : 'grid';
+    try { sessionStorage.setItem('cu.drillLayout',chosen); } catch { /* Per-page layout. */ }
+    layout();
+  };
+
   function filter() {
     options.querySelector('summary span').textContent = extraCount() ? ' ('+extraCount()+')' : '';
-    const data = new FormData(form), search = String(data.get('search')).trim().toLocaleLowerCase();
-    const filtered = activities.filter(a => (!data.get('players') || a.players.includes(Number(data.get('players')))) &&
-      (data.get('wall') !== 'exclude' || !a.facilities.includes('wall')) &&
-      (!data.get('type') || a.type === data.get('type')) && (!data.get('focus') || a.focus.includes(data.get('focus'))) &&
-      (!data.get('level') || ['Advanced','Mixed'].includes(data.get('level')) || a.level === data.get('level')) &&
-      `${a.title} ${a.description} ${a.focus.join(' ')} ${a.facilities.join(' ')}`.toLocaleLowerCase().includes(search));
-    $('#result-count').textContent = `${filtered.length} activit${filtered.length===1?'y':'ies'}${['Advanced','Mixed'].includes(data.get('level')) ? ' · use the listed level adaptations' : ''}`;
-    $('#results').innerHTML = filtered.length ? filtered.map(card).join('') : `<div class="empty"><h2>No activities match yet.</h2><p>Try fewer filters or clear them to explore all ${activities.length} activities.</p></div>`;
+    const data = Object.fromEntries(new FormData(form));
+    const search = data.search.trim().toLowerCase();
+    const filtered = activities.filter(a =>
+      (!data.players || a.players.includes(Number(data.players))) &&
+      (!data.wall || a.facilities.includes('wall') === (data.wall === 'required')) &&
+      (!data.guide || illustrations.has(a.id) === (data.guide === 'animated')) &&
+      (!data.equipment || (data.equipment === 'pair' ? a.id === 'parallel-lane-pairs' :
+        a.equipment.includes('balls') === (data.equipment === 'balls'))) &&
+      (!data.type || a.type === data.type) && (!data.focus || a.focus.includes(data.focus)) &&
+      (!data.level || ['Advanced','Mixed'].includes(data.level) || a.level === data.level) &&
+      `${a.title} ${a.description} ${a.focus.join(' ')} ${a.facilities.join(' ')}`.toLowerCase().includes(search));
+    $('#result-count').textContent = `${filtered.length} ${filtered.length===1?'drill':filtered.length?'drills':'activities'}${['Advanced','Mixed'].includes(data.level) ? ' · use the listed level adaptations' : ''}`;
+    // Keep the original SVG nodes, detaching non-matches so preview observers stop.
+    grid.replaceChildren(...filtered.map(a=>cards.get(a.id)));
+    if (!filtered.length) grid.innerHTML = '<div class="empty"><h2>No activities match yet.</h2><p>Try fewer filters or clear them to explore all '+activities.length+' activities.</p></div>';
     exposeAdd(); mountAds();
   }
-  form.addEventListener('input',filter); form.addEventListener('submit',event => event.preventDefault());
+  const cards = new Map([...grid.querySelectorAll('.activity-card')].map(card=>[card.querySelector('[data-add]').dataset.add,card]));
+  form.addEventListener('input',filter);
+  form.onsubmit = event => event.preventDefault();
   $('#reset-filters').hidden = false;
-  $('#reset-filters').addEventListener('click',() => { form.reset(); filter(); form.elements.search.focus(); });
-  // The unfiltered HTML already contains the full catalogue. Keep its images,
-  // preview observers and any expanded instructions intact on first load.
+  $('#reset-filters').onclick = () => {
+    form.reset();
+    options.open = false;
+    form.dispatchEvent(new Event('input'));
+    form.elements.search.focus();
+  };
   if ([...new FormData(form).values()].some(Boolean)) filter();
 }
 if (page === 'planner') {
@@ -346,9 +398,20 @@ if (page === 'planner') {
     if (count) count.value = String(s.activityCount ?? defaults.activityCount);
     form.elements.duration.value = [30,45,60,90].includes(s.duration) ? String(s.duration) : 'custom';
     form.elements.custom.value = s.duration;
-    form.elements.wall.checked = s.facilities.includes('wall'); updateCustom();
+    if (s.players === 1) form.elements.wall.checked = s.facilities.includes('wall');
+    form.dispatchEvent(new Event('input'));
   }
-  function updateCustom() { $('#custom-duration-label').hidden = form.elements.duration.value !== 'custom'; }
+
+  // Hydrate the existing preset tab and saved plan in one render. Otherwise
+  // selecting the tab above an already visible fragment moves the form by two cards.
+  const [{showProposal,describe}, entry] = await Promise.all([
+    import('./practice-home.mjs?v=ux4b1'),
+    customEntry ? import('./recommend.mjs?v=ux4a') : null
+  ]);
+  const keepBuilder = location.hash === '#build-your-own' && !history.state?.drillReturn &&
+    !history.state?.reviewCustom && scrollY > 0;
+  const previousTop = keepBuilder ? form.getBoundingClientRect().top : null;
+
   // Use the same validated session, form controls and save/print path as a generated plan.
   const presets = $('#ready-made-plans');
   if (presets) {
@@ -406,8 +469,7 @@ if (page === 'planner') {
     }
   }
   if (customEntry) {
-    const {preferences} = await import('./recommend.mjs?v=ux4a');
-    fill(preferences(params));
+    fill(entry.preferences(params));
     if ([1,3].includes(desiredPlayers)) {
       const showPresets = () => { presets.hidden = location.hash === '#build-your-own'; };
       showPresets();
@@ -416,26 +478,137 @@ if (page === 'planner') {
   } else {
     fill(groupEntry ? {...defaults, players:desiredPlayers} : session?.settings || defaults);
   }
-  form.elements.duration.addEventListener('change',updateCustom);
-  form.addEventListener('submit',event => {
-    event.preventDefault();
-    const data = new FormData(form);
-    const settings = { players:Number(data.get('players')), duration:Number(data.get('duration') === 'custom' ? data.get('custom') : data.get('duration')), goal:data.get('goal'), level:data.get('level'), focus:data.get('focus'), facilities:['court',...(data.has('wall')?['wall']:[])], equipment:['rackets','balls'], activityCount:data.has('activityCount') ? Number(data.get('activityCount')) : defaults.activityCount };
+
+  const review = $('#builder-review');
+  const adjust = $('#adjust-plan');
+  const submit = form.querySelector('[type=submit]');
+  const fields = form.elements;
+  let committed = false;
+
+  function proposal() {
+    // Wall availability is a solo preference. Keep its checkbox state on group
+    // switches, but never let an irrelevant facility affect the generator seed.
+    const solo = fields.players.value === '1';
+    fields.wall.disabled = !solo;
+    fields.wall.closest('label').hidden = !solo;
+    const custom = fields.duration.value === 'custom';
+    $('#custom-duration-label').hidden = !custom;
+    fields.custom.disabled = !custom;
+    const settings = {
+      players:Number(fields.players.value), duration:Number(custom ? fields.custom.value : fields.duration.value),
+      goal:fields.goal.value, level:fields.level.value, focus:fields.focus.value,
+      facilities:['court',...(solo && fields.wall.checked?['wall']:[])], equipment:['rackets','balls'],
+      activityCount:Number(fields.activityCount.value)
+    };
+    const pool = compatible(settings);
+    const gaps = settings.activityCount-1;
+    const feedback = $('#builder-feedback');
+    const summary = document.createElement('strong');
+    summary.textContent = !custom || fields.custom.validity.valid ?
+      `${settings.duration-gaps} min of drills · ${gaps} min to change` : 'Check your practice time';
+    const note = document.createElement('p');
+    note.textContent = `${pool.length} eligible drills · 1 min between drills. `+
+      (settings.focus && !pool.some(a=>a.focus.includes(settings.focus)) ?
+        'No exact skill matches. Other skills will be used.' : 'Focus is a preference.');
+    feedback.replaceChildren(summary,note);
+    adjust.hidden = true;
     try {
-      const next = generate(settings);
-      const saved = load(storage);
-      if ((session?.blocks.length || saved.session || saved.invalid || saved.unavailable) && !confirm('Generate a new plan? This replaces the current activities and any edits.')) return;
-      session = next;
-      track('plan_generated',{tool_id:'practice_planner'});
-      courtsideIndex = null;
-      renderPlan();
-      if (persist()) announce(`Plan generated with ${activityLabel(session.blocks.length)}. One-minute transitions are included in your session time.`);
-      $('#session-area').scrollIntoView({ behavior:'instant', block:'start' });
+      const plan = generate(settings);
+      submit.disabled = false;
+      return {plan,custom:true};
+    } catch (error) {
+      submit.disabled = true;
+      const warning = document.createElement('p');
+      warning.textContent = error.message;
+      feedback.append(warning);
+      // Ask the generator itself for a feasible change. Do not copy its ranking or minimum rules.
+      if (custom && !fields.custom.validity.valid) return;
+      for (let count=settings.activityCount; count>=3; count--) {
+        if (count > pool.length) continue;
+        // Feasibility is monotonic for a fixed count. Find the first working minute.
+        const fits = duration => {
+          try { generate({...settings,duration,activityCount:count}); return true; }
+          catch { return false; }
+        };
+        if (fits(180)) {
+          let minutes = settings.duration, end = 180;
+          while (minutes < end) {
+            const mid = Math.floor((minutes + end)/2);
+            if (fits(mid)) end = mid;
+            else minutes = mid+1;
+          }
+          const alternative = {...settings,duration:minutes,activityCount:count};
+          adjust.textContent = `Use ${count} drills · ${minutes} min`;
+          adjust.hidden = false;
+          adjust.onclick = () => { fill(alternative); submit.focus(); };
+          return;
+        }
+      }
     }
-    catch(error) { notice(error.message);track('tool_error',{tool_id:'practice_planner',error_category:'validation'}); }
+  }
+
+  function update() {
+    const draft = proposal();
+    history.replaceState({...history.state,builderFields:Object.fromEntries(new FormData(form)),soloWall:fields.wall.checked},'');
+    return draft;
+  }
+  function display(draft, focus) {
+    review.hidden = !draft;
+    if (!draft) {
+      review.replaceChildren();
+      if (focus) submit.focus({preventScroll:true});
+      return;
+    }
+    showProposal(review,draft,{
+      read() {
+        const saved = load(storage);
+        const current = saved.session || session;
+        if (current?.blocks.length) return {label:describe(current), signature:JSON.stringify(current)};
+        if (saved.invalid || saved.unavailable) return {label:'Saved practice cannot be verified on this device.',signature:'unknown'};
+        return null;
+      },
+      apply(plan) {
+        session = plan;
+        track('plan_generated',{tool_id:'practice_planner'});
+        courtsideIndex = null;
+        renderPlan();
+        if (persist()) announce(`Plan generated with ${activityLabel(session.blocks.length)}. One-minute transitions are included in your session time.`);
+        committed = true;
+      }
+    },focus);
+  }
+
+  const stored = history.state?.builderFields;
+  if (stored) {
+    for (const [name,value] of Object.entries(stored)) {
+      const field = fields.namedItem(name);
+      if (field && field.type !== 'checkbox') field.value = value;
+    }
+    fields.wall.checked = history.state.soloWall ?? (stored.players==='1' && stored.wall==='1');
+  }
+  form.addEventListener('input',update);
+  form.dispatchEvent(new Event('input'));
+  if (history.state?.reviewCustom) display(proposal(),false);
+  form.onsubmit = event => {
+    event.preventDefault();
+    const draft = update();
+    if (!draft) return;
+    history.pushState({...history.state,reviewCustom:true},'');
+    display(draft,true);
+  };
+  window.addEventListener('popstate',()=>{
+    if (!!history.state?.reviewCustom === !review.hidden) return;
+    display(history.state?.reviewCustom ? proposal() : null, true);
+    if (committed) {
+      committed = false;
+      requestAnimationFrame(()=>visit('edit'));
+    }
   });
   renderPlan();
   if (session && groupEntry && desiredPlayers !== session.settings.players && !$('#practice-picker')) announce(`Your saved ${session.settings.players}-player session is open. Use the form to create a ${desiredPlayers}-player plan.`);
+  if (previousTop !== null && previousTop >= 0 && previousTop < innerHeight) {
+    window.scrollBy({top:form.getBoundingClientRect().top-previousTop,behavior:'instant'});
+  }
 }
 function renderBlock(block,index,active=false) {
   const a = byId.get(block.id);
