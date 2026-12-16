@@ -426,6 +426,22 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
     font-size:.96rem;line-height:1.2;letter-spacing:0;
   }
   .activity-card [data-add]::before {content:"＋";margin-right:5px}
+  html body .activity-grid .activity-card button[data-in-session] {
+    background:var(--cu-selected,#1a332e);color:var(--cu-action,var(--green));
+    border:1px solid currentColor;font:700 .875rem/1.2 Arial,Helvetica,sans-serif;
+  }
+  .activity-card [data-in-session]::before {content:"✓"}
+  .activity-card .card-copy {container-type:inline-size}
+  @container (max-width: 296px) {
+    .activity-card .card-actions {gap:8px}
+    html body .activity-grid .activity-card button[data-in-session] {
+      font-size:.8125rem;padding-inline:3px;
+    }
+  }
+  @container (max-width: 280px) {
+    .activity-card .drill-links a span {display:none}
+    .activity-card [data-in-session]::before {margin-right:2px}
+  }
   .activity-card .drill-links a {display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:.9rem}
   .filter-bottom {flex-wrap:wrap;gap:4px 12px}
   .filter-bottom h2 {margin-right:auto}
@@ -508,7 +524,31 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
   }
   .session-number {min-width:1.15em;text-align:center;font-weight:650}
   .session-name {flex:1;min-width:0;font-weight:650;overflow-wrap:anywhere}
-  .session-duration {color:var(--muted);white-space:nowrap;font-size:.88rem}
+  #session-sheet button.session-duration {
+    color:var(--accent);white-space:nowrap;font-size:.84rem;
+    min-width:4.65em;margin-inline-start:8px;position:relative;isolation:isolate;
+    font-variant-numeric:tabular-nums;
+  }
+  #session-sheet button.session-duration::before {
+    content:"";position:absolute;inset:6px 0;background:var(--tint);
+    border-radius:10px;z-index:-1;
+  }
+  #session-sheet li.editing-time > :not(.minute-editor) {visibility:hidden}
+  #session-sheet .minute-editor {
+    position:absolute;inset:0;display:flex;gap:8px;align-items:center;
+    font-size:.875rem;font-weight:650;
+  }
+  .minute-label {flex:1;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .minute-stepper {display:flex;align-items:center;background:var(--tint);border-radius:12px}
+  #session-sheet .minute-stepper button {width:42px;font-size:1.35rem;color:var(--accent)}
+  #session-sheet .minute-stepper input {
+    width:54px;height:40px;padding:2px;text-align:center;border-radius:8px;
+    background:var(--surface);color:var(--white);border:1px solid var(--line);
+    appearance:textfield;font-size:1rem;font-weight:650;
+  }
+  #session-sheet .minute-stepper input::-webkit-inner-spin-button,
+  #session-sheet .minute-stepper input::-webkit-outer-spin-button {appearance:none;margin:0}
+  #session-sheet button[data-done] {min-width:44px;color:var(--accent)}
   .session-thumb {
     display:grid;place-items:center;flex:none;width:62px;height:54px;
     border-radius:9px;overflow:hidden;background:#10254a;
@@ -587,6 +627,10 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
     #session-sheet .session-number {font-size:.84rem}
     #session-sheet [data-grip], #session-sheet [data-drop] {width:34px}
     #session-sheet .session-thumb {width:48px}
+  }
+  @media(max-width:370px) {
+    #session-sheet .minute-editor {gap:5px;font-size:.8125rem}
+    #session-sheet .session-thumb {width:42px}
   }
   @media(max-height:500px){
     #session-sheet {max-height:100dvh;padding-top:4px}

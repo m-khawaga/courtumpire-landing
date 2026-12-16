@@ -142,8 +142,8 @@ function page(route, title, description, body, kind) {
   const hasPreviews = body.includes('<cu-rally');
   let output = html;
   if (kind === 'practice' || hasPreviews || body.includes('class="activity-card"') || body.includes('class="drill-still"')) {
-    output = output.replace('/practice/practice.css"', '/practice/practice.css?v=session1"')
-      .replace('/practice/site.mjs"', '/practice/site.mjs?v=session1"');
+    output = output.replace('/practice/practice.css"', '/practice/practice.css?v=session2"')
+      .replace('/practice/site.mjs"', '/practice/site.mjs?v=session2"');
   }
   if (hasPreviews) {
     const control = '<button class="preview-toggle" type="button" hidden>Pause previews</button>';

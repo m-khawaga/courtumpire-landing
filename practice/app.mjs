@@ -1,4 +1,4 @@
-import { mountOverview } from './session-overview.mjs?v=session1';
+import { mountOverview } from './session-overview.mjs?v=session2';
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=advanced1';
@@ -81,7 +81,7 @@ function visit(mode) {
 }
 
 const overview = mountOverview({
-  read:()=>session, visit, remove, move, undo, clear,
+  read:()=>session, visit, remove, move, undo, clear, setMinutes,
   async print(button) {
     if (!browserReady && !document.documentElement.dataset.cuApp) {
       enableBrowserPlan(import('./browser-plan.mjs?v=session1'), () => !document.documentElement.dataset.cuApp);
@@ -152,12 +152,15 @@ function clear() {
   session = null;
   courtsideIndex = null;
   renderPlan();
-  overview.refresh();
+  refreshSession();
   overview.notify(cleared ? 'Session cleared.' : 'Cleared for this visit. A saved session may return after reloading.');
 }
 function persist(keepUndo = false) {
   if (!keepUndo) forgetRemovals();
-  overview.refresh();
+  refreshSession();
+  return saveSession();
+}
+function saveSession() {
   const saved = save(storage,session);
   savedHere = saved;
   if (!saved) {
@@ -170,7 +173,28 @@ function persist(keepUndo = false) {
 function announce(message) {
   const node = $('#planner-notice') || $('#library-notice'); if (node) node.textContent = message;
 }
-function exposeAdd() { document.querySelectorAll('[data-add]').forEach(button => { button.hidden = false; }); }
+function refreshSession() {
+  overview.refresh();
+  exposeAdd();
+}
+// Derive card membership from the same blocks as the overview, including
+// deliberate repeats. Filtering can replace the cards without changing a plan.
+function exposeAdd() {
+  const counts = new Map();
+  for (const {id} of session?.blocks || []) counts.set(id,(counts.get(id) || 0)+1);
+  for (const button of document.querySelectorAll('[data-add]')) {
+    button.hidden = false;
+    if (!button.closest('.activity-card')) continue;
+    const id = button.dataset.add;
+    const count = counts.get(id) || 0;
+    const label = count ? (count > 1 ? count+' in session' : 'In session')+' · Add again' : 'Add to session';
+    if (button.textContent !== label) {
+      button.textContent = label;
+      button.setAttribute('aria-label',label+': '+byId.get(id).title);
+      button.toggleAttribute('data-in-session',count > 0);
+    }
+  }
+}
 exposeAdd();
 document.addEventListener('click',event => {
   const button = event.target.closest('[data-add]');
@@ -355,11 +379,24 @@ function focusControl(attribute,index) {
   if (node && !node.disabled) node.focus();
   else ($(`[data-minutes="${index}"]`) || $('[data-start]') || $('#planner-form button[type=submit]'))?.focus();
 }
+// Both editors change one block by position, never the catalogue suggestion.
+function setMinutes(index,minutes) {
+  const block = session?.blocks[index];
+  if (!block || !Number.isInteger(minutes) || minutes < byId.get(block.id).minimum || minutes > 180) return false;
+  if (block.minutes === minutes) return true;
+  block.minutes = minutes;
+  session.edited = true;
+  forgetRemovals();
+  renderPlan();
+  overview.refreshTotals();
+  saveSession();
+  return true;
+}
 document.addEventListener('change',event => {
   const node = event.target.closest('[data-minutes]'); if (!node || !session) return;
   const index = Number(node.dataset.minutes), minutes = Number(node.value), minimum = byId.get(session.blocks[index].id).minimum;
-  if (!Number.isInteger(minutes) || minutes < minimum || minutes > 180) { node.value = session.blocks[index].minutes; notice(`Choose a whole duration from ${minimum} to 180 minutes for this activity.`); return; }
-  session.blocks[index].minutes = minutes; session.edited = true; renderPlan(); persist(); focusControl('data-minutes',index);
+  if (!setMinutes(index,minutes)) { node.value = session.blocks[index].minutes; notice(`Choose a whole duration from ${minimum} to 180 minutes for this activity.`); return; }
+  focusControl('data-minutes',index);
 });
 document.addEventListener('click',async event => {
   if (page !== 'planner') return;
@@ -421,7 +458,7 @@ window.addEventListener('afterprint',() => {
 window.addEventListener('storage',event => {
   if (event.key !== null && event.key !== SESSION_KEY) return;
   forgetRemovals();
-  session = load(storage).session; savedHere = !!session; courtsideIndex = null; overview.refresh(); renderPlan(); announce('Session updated from another tab. Reload before generating if you want its saved settings in the form.');
+  session = load(storage).session; savedHere = !!session; courtsideIndex = null; refreshSession(); renderPlan(); announce('Session updated from another tab. Reload before generating if you want its saved settings in the form.');
 });
 // Reviewed local videos only; native controls, no autoplay, no remote embeds.
 hydrateVideos();
@@ -443,6 +480,6 @@ window.addEventListener('pageshow', event => {
     savedHere = !!session;
     courtsideIndex = null;
     renderPlan();
-    overview.refresh();
+    refreshSession();
   }
 });

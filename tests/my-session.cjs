@@ -20,7 +20,7 @@ const dialog = (p,selector,accept=false) => {
   const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL});
   const errors = [];
   const {restore,total} = await import('../practice/core.mjs');
-  const {activities} = await import('../practice/catalogue.mjs');
+  const {activities,byId} = await import('../practice/catalogue.mjs');
   const {illustrations} = await import('../practice/illustrations.mjs');
   const {sessionFor,plans} = await import('../scripts/practice-plans.mjs');
   const open = async(p,route)=>{
@@ -30,13 +30,146 @@ const dialog = (p,selector,accept=false) => {
     if (await reject.isVisible()) await reject.click();
   };
   const page = async(width=390)=>{
-    const p = await browser.newPage({viewport:{width,height:844},hasTouch:width<800,isMobile:width<800});
+    const context = await browser.newContext({viewport:{width,height:844},hasTouch:width<800,isMobile:width<800});
+    const p = await context.newPage();
     p.setDefaultTimeout(7500);
     p.on('pageerror',e=>errors.push(e.message));
     await p.route('**/*',r=>new URL(r.request().url()).origin===origin ? r.continue() : r.abort());
     return p;
   };
   try {
+    // The cards are views of the saved practice, including duplicate blocks.
+    const pairs = '[data-add=parallel-lane-pairs]';
+    const membership = async (p,selector,count) => {
+      const button = p.locator('.activity-card '+selector);
+      const label = count === 0 ? 'Add to session' :
+        (count === 1 ? 'In session' : count+' in session')+' · Add again';
+      await p.waitForFunction(([selector,label])=>
+        document.querySelector('.activity-card '+selector)?.textContent===label,[selector,label]);
+      const title = byId.get(await button.getAttribute('data-add')).title;
+      assert.equal(await button.getAttribute('aria-label'),label+': '+title);
+      assert.equal(await button.evaluate(b=>b.hasAttribute('data-in-session')),count>0);
+      assert(await button.evaluate(b=>{
+        const link=b.nextElementSibling.querySelector('a');
+        const text=document.createRange();
+        text.selectNodeContents(b);
+        return text.getClientRects().length===1 && b.scrollWidth<=b.clientWidth &&
+          Math.abs(link.offsetTop-b.offsetTop)<3;
+      }), 'One line beside View drill');
+    };
+    for (const [width,theme] of [[360,'light'],[390,'dark'],[1366,'']]) {
+      const q=await page(width);
+      const suffix=theme?'?cu-app=1&cu-theme='+theme:'';
+      await open(q,'/tennis-drills/'+suffix);
+      await membership(q,pairs,0);
+      await q.click(pairs);
+      await membership(q,pairs,1);
+      const first=await read(q);
+      await dialog(q,pairs);
+      assert.deepEqual(await read(q),first);
+      await membership(q,pairs,1);
+      await dialog(q,pairs,true);
+      const twice=await read(q);
+      assert.deepEqual(twice.blocks,[first.blocks[0],first.blocks[0]]);
+      await membership(q,pairs,2);
+      await q.selectOption('select[name=players]','4');
+      await membership(q,pairs,2);
+      await q.reload();
+      await membership(q,pairs,2);
+      await q.click(bar);
+      // Same drill twice, edited by block position. Keep the second suggestion.
+      const duration=q.locator('.session-duration').first();
+      const bounds=await duration.boundingBox();
+      await duration.click();
+      const input=q.locator('.minute-editor input');
+      const plus=q.locator('[data-step="1"]'), minus=q.locator('[data-step="-1"]');
+      const activity=byId.get(first.blocks[0].id);
+      assert.equal(Number(await input.getAttribute('min')),activity.minimum);
+      assert.equal(Number(await input.getAttribute('max')),180);
+      assert(await q.locator('[data-drop]').first().isHidden());
+      assert(await q.locator('[data-grip]').first().isHidden());
+      const box=await q.locator('.minute-editor').boundingBox();
+      assert(box.x>=0 && box.x+box.width<=width);
+      assert(await input.evaluate(e=>document.activeElement===e));
+      for (const bad of ['',String(activity.minimum-1),'12.5','181']) {
+        await input.fill(bad);
+        assert.equal(await input.getAttribute('aria-invalid'),'true');
+        await q.click('[data-done]');
+        assert(await input.isVisible());
+        assert.deepEqual(await read(q),twice);
+      }
+      await input.fill(String(activity.minimum));
+      assert(await minus.isDisabled());
+      await input.fill('180');
+      assert(await plus.isDisabled());
+      await input.fill('14');
+      assert.match(await q.locator('.session-meta').textContent(),/25 min$/);
+      await plus.click();
+      assert.equal((await read(q)).blocks[0].minutes,15);
+      await minus.click();
+      await q.click('[data-done]');
+      assert.deepEqual(await duration.boundingBox(),bounds);
+      assert.equal(await duration.textContent(),'14 min');
+      assert.equal(await q.locator('.session-duration').last().textContent(),activity.suggested+' min');
+      const edited=await read(q);
+      assert.deepEqual(edited.blocks.map(b=>b.minutes),[14,10]);
+      assert.equal(total(edited),25);
+      assert.match(await q.locator('.session-time').textContent(),/24 min drills\s+\+\s+1 min transitions/);
+      await duration.click();
+      await input.fill('19');
+      await input.press('Escape');
+      assert.deepEqual(await read(q),edited);
+      assert(await duration.isVisible());
+      assert(await q.locator(sheet).isVisible());
+      await duration.click();
+      await input.fill('16');
+      await input.press('Enter');
+      const updated=await read(q);
+      assert.deepEqual(updated.blocks.map(b=>b.minutes),[16,10]);
+      const viewer=await q.context().newPage();
+      await open(viewer,'/practice-planner/'+suffix);
+      assert.equal(await viewer.inputValue('[data-minutes="0"]'),'16');
+      assert.equal(await viewer.inputValue('[data-minutes="1"]'),'10');
+      await viewer.click('[data-start]');
+      assert.equal(await viewer.locator('.block-time').textContent(),'16 min');
+      await viewer.click('[data-next]');
+      assert.equal(await viewer.locator('.block-time').textContent(),'10 min');
+      await viewer.close();
+      await q.locator('[data-drop]').first().click();
+      await membership(q,pairs,1);
+      await q.click(undo);
+      await membership(q,pairs,2);
+      assert.deepEqual(await read(q),updated);
+      await q.click('#session-title');
+      await q.locator(sheet).waitFor({state:'hidden'});
+      await q.locator('.activity-card').filter({has:q.locator(pairs)}).locator('.drill-link').click();
+      await q.waitForURL('**/parallel-lane-pairs/**');
+      await q.click(bar);
+      await q.locator('[data-drop]').first().click();
+      await q.click('#session-title');
+      await q.locator(sheet).waitFor({state:'hidden'});
+      await q.goBack();
+      await membership(q,pairs,1);
+      await q.click(bar);
+      await q.click('[data-more]');
+      await q.click('[data-clear]');
+      await q.click('[data-confirm]');
+      await membership(q,pairs,0);
+      assert.equal(await read(q),null);
+      await q.click('#reset-filters');
+      const planner=await q.context().newPage();
+      await open(planner,'/practice-planner/'+suffix);
+      await planner.click('#doubles-90 [data-preset]');
+      const id=(await read(q)).blocks[0].id;
+      await membership(q,'[data-add="'+id+'"]',1);
+      await planner.click('[data-remove="0"]');
+      await membership(q,'[data-add="'+id+'"]',0);
+      await dialog(planner,'#singles-60 [data-preset]',true);
+      await membership(q,'[data-add=crosscourt-rally]',1);
+      await planner.close();
+      await q.context().close();
+    }
+    console.log('Inline minutes, limits, independent repeats, courtside, card membership, filtering, Back, Undo, clear and cross-tab planner edits passed');
     const p = await page();
     await open(p,'/tennis-drills/');
     assert(await p.locator(bar).isHidden());
@@ -146,6 +279,13 @@ const dialog = (p,selector,accept=false) => {
       await q.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[key,three]);
       await open(q,'/tennis-drills/4-players/');
       await q.click(bar);
+      assert(await q.locator(rows).evaluateAll(items=>{
+        const times=items.map(li=>li.querySelector('.session-duration').getBoundingClientRect());
+        return items.every((li,i)=>{
+          const title=li.querySelector('.session-name').getBoundingClientRect();
+          return times[i].left-title.right>=12 && Math.abs(times[i].right-times[0].right)<1;
+        });
+      }),'Separated titles and aligned durations');
       const grip=q.locator('[data-grip]').first(), dest=q.locator(rows).nth(2);
       if (width===1366) {
         await grip.dragTo(dest);
@@ -167,7 +307,7 @@ const dialog = (p,selector,accept=false) => {
       await q.locator(undo).waitFor();
       await q.locator(undo).waitFor({state:'hidden',timeout:10000});
       assert.deepEqual((await read(q)).blocks,moved.blocks.slice(1));
-      await q.close();
+      await q.context().close();
     }
     console.log('Touch and mouse handles, assigned times and Undo timeout passed');
     for(const a of activities) {

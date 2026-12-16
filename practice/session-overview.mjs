@@ -17,7 +17,7 @@ const icon = name => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${na
 const count = (n, label) => n+' '+label+(n===1?'':'s');
 
 // The planner owns the session. This view keeps only transient UI state.
-export function mountOverview({ read, visit, print, remove, undo, move, clear }) {
+export function mountOverview({ read, visit, print, remove, undo, move, clear, setMinutes }) {
   const dock = document.createElement('div');
   dock.id = 'session-dock';
   dock.hidden = true;
@@ -115,7 +115,10 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear })
   confirm.onclose = () => { if (sheet.open) more.focus(); };
   sheet.addEventListener('keydown',e=>{
     if (e.key !== 'Escape' || confirm.open) return;
-    if (!menu.hidden) {
+    if (editor.parentElement) {
+      e.preventDefault();
+      finishMinutes(true);
+    } else if (!menu.hidden) {
       e.preventDefault();
       hideMenu();
       more.focus();
@@ -125,6 +128,95 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear })
       grip.click();
       grip.focus();
     }
+  });
+
+  // Temporarily cover just this row. Its original content keeps the row
+  // height, and its drag and remove controls are unavailable while editing.
+  const editor = document.createElement('div');
+  editor.className = 'minute-editor';
+  editor.setAttribute('role','group');
+  editor.innerHTML = `<span class="minute-label"></span>
+    <div class="minute-stepper">
+      <button type="button" data-step="-1" aria-label="Subtract one minute">−</button>
+      <input type="number" required step="1" max="180" inputmode="numeric" enterkeyhint="done">
+      <button type="button" data-step="1" aria-label="Add one minute">+</button>
+    </div>
+    <button type="button" data-done>Done</button>`;
+  const field = editor.querySelector('input');
+  const label = editor.querySelector('.minute-label');
+  const [less,moreTime] = editor.querySelectorAll('[data-step]');
+  function updateEditor() {
+    const row = editor.parentElement;
+    const valid = field.validity.valid && field.value !== '';
+    const minutes = field.valueAsNumber;
+    field.setAttribute('aria-invalid',String(!valid));
+    label.textContent = valid ? row.querySelector('.session-name').textContent : 'Use '+field.min+'–180 whole minutes';
+    less.disabled = !valid || minutes <= Number(field.min);
+    moreTime.disabled = !valid || minutes >= 180;
+    // Preview typed values without saving partial numbers while entering digits.
+    refreshTotals(valid ? minutes-read().blocks[+row.dataset.row].minutes : 0);
+  }
+  function commitMinutes() {
+    const row = editor.parentElement;
+    if (!row) return;
+    const index = +row.dataset.row;
+    if (!setMinutes(index,field.valueAsNumber)) return;
+    const button = row.querySelector('.session-duration');
+    button.textContent = read().blocks[index].minutes+' min';
+    button.setAttribute('aria-label',button.textContent+' · '+editor.getAttribute('aria-label'));
+    status.textContent = button.textContent+' assigned. '+total(read())+' min total.';
+  }
+  // Removing a focused number input can fire change synchronously. A
+  // cancelled edit must never overwrite a restored or newly reordered row.
+  function detachEditor() {
+    field.onchange = null;
+    editor.remove();
+  }
+  function finishMinutes(focus = false) {
+    const row = editor.parentElement;
+    if (!row) return;
+    detachEditor();
+    row.classList.remove('editing-time');
+    refreshTotals();
+    if (focus) row.querySelector('.session-duration').focus({preventScroll:true});
+  }
+  function editMinutes(row,index) {
+    finishMinutes();
+    const block = read().blocks[index], activity = byId.get(block.id);
+    const name = 'Edit minutes for '+activity.title+', position '+(index+1);
+    editor.setAttribute('aria-label',name);
+    field.setAttribute('aria-label',name);
+    field.onchange = commitMinutes;
+    field.min = activity.minimum;
+    field.value = block.minutes;
+    row.classList.add('editing-time');
+    row.append(editor);
+    updateEditor();
+    row.scrollIntoView({block:'nearest',behavior:'instant'});
+    field.focus({preventScroll:true});
+  }
+  field.oninput = updateEditor;
+  field.onfocus = () => field.select();
+  editor.onclick = event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-step')) {
+      field.value = field.valueAsNumber + Number(button.dataset.step);
+      commitMinutes();
+      updateEditor();
+    } else if (field.reportValidity()) {
+      commitMinutes();
+      finishMinutes(true);
+    }
+  };
+  field.onkeydown = event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      editor.querySelector('[data-done]').click();
+    }
+  };
+  sheet.addEventListener('focusin',event=>{
+    if (!editor.contains(event.target)) finishMinutes();
   });
 
   // Tap the handle for the button alternative. Only a deliberate drag on
@@ -137,9 +229,11 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear })
   }
   list.addEventListener('click',event=>{
     const button = event.target.closest('button');
-    if (!button) return;
+    if (!button || !button.closest('li') || editor.contains(button)) return;
     const row = button.closest('li'), i = +row.dataset.row;
-    if (button.hasAttribute('data-grip')) {
+    if (button.classList.contains('session-duration')) {
+      editMinutes(row,i);
+    } else if (button.hasAttribute('data-grip')) {
       const expand = button.getAttribute('aria-expanded') !== 'true';
       for (const handle of list.querySelectorAll('[data-grip]')) {
         const active = handle === button && expand;
@@ -156,6 +250,7 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear })
     }
   });
   list.addEventListener('keydown',event=>{
+    if (editor.contains(event.target)) return;
     if (event.altKey && ['ArrowDown','ArrowUp'].includes(event.key)) {
       const row = event.target.closest('li');
       if (!row) return;
@@ -211,8 +306,20 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear })
   list.addEventListener('pointercancel',cancelDrag);
 
   let afterClose, opener;
+  function refreshTotals(delta = 0) {
+    const s = read(), n = s?.blocks.length || 0;
+    const planned = n ? total(s)+delta : 0;
+    const summary = n ? count(n,'drill') + ' · ' + planned + ' min' : '';
+    bar.querySelector('small').textContent = summary;
+    if (!sheet.open) return;
+    find('.session-meta').textContent = n ? count(s.settings.players,'player')+' · '+summary : 'No drills yet';
+    find('footer').hidden = find('.session-time').hidden = !n;
+    const gaps = Math.max(0, n-1);
+    find('.session-time span').textContent = n ? (planned-gaps)+' min drills  +  '+gaps+' min transitions' : '';
+  }
   function refresh() {
     const s = read(), n = s?.blocks.length || 0;
+    detachEditor();
     cancelDrag();
     if (confirm.open) confirm.close();
     hideMenu();
@@ -221,13 +328,8 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear })
     more.hidden = !n;
     status.textContent = n ? '' : 'Your session is empty.';
     document.body.classList.toggle('has-session', !!n);
-    const summary = n ? count(n,'drill') + ' · ' + total(s) + ' min' : '';
-    bar.querySelector('small').textContent = summary;
+    refreshTotals();
     if (!sheet.open) return;
-    find('.session-meta').textContent = n ? count(s.settings.players,'player')+' · '+summary : 'No drills yet';
-    find('footer').hidden = find('.session-time').hidden = !n;
-    const gaps = Math.max(0, n-1);
-    find('.session-time span').textContent = n ? (total(s)-gaps)+' min drills  +  '+gaps+' min transitions' : '';
     const top = list.scrollTop;
     list.innerHTML = (s?.blocks || []).map(({id,minutes},i)=>{
       const a = byId.get(id);
@@ -236,7 +338,8 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear })
         <button type="button" data-grip aria-expanded="false" aria-label="Reorder ${name}, position ${i+1}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag or tap to reorder">${icon('grip')}</button>
         <span class="session-number">${i+1}</span>
         <span class="session-thumb" aria-hidden="true">${preview(id,true) || court(a,true)}</span>
-        <span class="session-name">${escape(a.title)}</span><span class="session-duration">${minutes} min</span>
+        <span class="session-name">${escape(a.title)}</span>
+        <button type="button" class="session-duration" aria-label="${minutes} min · Edit minutes for ${name}, position ${i+1}">${minutes} min</button>
         <button type="button" data-drop aria-label="Remove ${name}, position ${i+1}">${icon('minus')}</button>
         <div class="move-options" hidden>
           <button type="button" data-shift="-1" ${i?'':'disabled'}>${icon('up')}Move up</button>
@@ -257,6 +360,8 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear })
     document.dispatchEvent(new Event('session-visibility'));
   }
   function collapse() {
+    commitMinutes();
+    finishMinutes();
     cancelDrag();
     if (confirm.open) confirm.close();
     sheet.close();
@@ -311,5 +416,5 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear })
   });
   dock.prepend(feedback);
   refresh();
-  return {refresh, notify, offerUndo, focusUndo:()=>undoButton.focus({preventScroll:true})};
+  return {refresh, refreshTotals, notify, offerUndo, focusUndo:()=>undoButton.focus({preventScroll:true})};
 }
