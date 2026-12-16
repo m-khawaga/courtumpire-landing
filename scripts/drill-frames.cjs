@@ -24,7 +24,7 @@ fs.mkdirSync(dir, { recursive: true });
       const metadata = await page.evaluate(async (id) => {
         const { loadDrill } = await import('/practice/drill-loader.mjs');
         const { makeScene } = await import('/practice/drill-scene.mjs');
-        const { pos, shotAt } = await import('/practice/drill-motion.mjs?v=quick3');
+        const { pos, shotAt } = await import('/practice/drill-motion.mjs?v=advanced1');
         const d = await loadDrill(id),
           svg = document.querySelector('svg');
         const draw = await makeScene(svg, d, new AbortController().signal);

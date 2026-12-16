@@ -1,5 +1,5 @@
-import { illustrations, preview } from './illustrations.mjs?v=coach6';
-import { sources } from './catalogue.mjs?v=coach6';
+import { illustrations, preview } from './illustrations.mjs?v=advanced1';
+import { sources } from './catalogue.mjs?v=advanced1';
 import { escape } from './html.mjs';
 export { escape } from './html.mjs';
 let diagramId = 0;

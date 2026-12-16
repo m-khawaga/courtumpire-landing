@@ -1,6 +1,6 @@
 // Contacts: [seconds, hitter (empty on second bounce), [x, ground y, height], bounce fraction (0 = volley next), feed type].
 // The last waypoint controls the outgoing ball after the final visible hit.
-import { ease, lerp } from './drill-motion.mjs?v=quick3';
+import { ease, lerp } from './drill-motion.mjs?v=advanced1';
 export const drills = {
   'crosscourt-rally': {
     duration: 23.2,

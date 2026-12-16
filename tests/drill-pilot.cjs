@@ -62,7 +62,7 @@ const { createHash } = require('node:crypto');
           assert(await diagram.isHidden());
           const pdf = await p.locator('.drill-options a').getAttribute('href');
           const url = new URL(pdf, origin);
-          assert.equal(url.href, origin + '/assets/drills/' + id + '.pdf?v=coach6');
+          assert.equal(url.href, origin + '/assets/drills/' + id + '.pdf?v=advanced1');
           const response = await c.request.get(url.href);
           assert.equal(response.status(), 200);
           assert.equal(response.headers()['content-type'], 'application/pdf');

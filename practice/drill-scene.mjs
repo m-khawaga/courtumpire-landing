@@ -1,4 +1,4 @@
-import { clip, mix, shotAt, pos, player } from './drill-motion.mjs?v=quick3';
+import { clip, mix, shotAt, pos, player } from './drill-motion.mjs?v=advanced1';
 const lime = '#f0ff47',
   navy = '#10254a',
   white = '#fff';
@@ -54,9 +54,13 @@ function add(parent, tag, values = {}) {
   return attrs(child, values);
 }
 const translate = (x, y) => 'translate(' + x + ' ' + y + ')';
-function sprite(slot, id, opacity) {
+function sprite(slot, id, opacity, placement) {
   if (!opacity) {
     attrs(slot, { opacity: 0 });
+    return;
+  }
+  if (placement) {
+    attrs(slot, { href: '#drill-p' + id, opacity, transform: placement(id) });
     return;
   }
   const [cx, cy, z] = anchors[id],
@@ -89,8 +93,8 @@ function makePlayer(parent, letter) {
         state.stretch +
         ')',
     });
-    sprite(old, state.previous, 1 - state.alpha);
-    sprite(current, state.pose, state.alpha);
+    sprite(old, state.previous, 1 - state.alpha, state.placement);
+    sprite(current, state.pose, state.alpha, state.placement);
     attrs(badge, { transform: translate(x + side * 49, y - 48) });
     attrs(disc, { fill: active ? lime : white });
   };
@@ -135,7 +139,10 @@ function guides(svg, drill) {
   for (const [start, end, heading, teams, order] of drill.rounds) {
     const group = layer(start, end);
     add(group, 'rect', { width: 440, height: 490, fill: navy, class: 'roster' });
-    add(group, 'rect', {
+    const card = drill.roundCardOffsetY
+      ? add(group, 'g', { transform: translate(0, drill.roundCardOffsetY) })
+      : group;
+    add(card, 'rect', {
       x: 48,
       y: 210,
       width: 344,
@@ -150,7 +157,7 @@ function guides(svg, drill) {
       [277, teams, 27, white],
       [309, order, 16, lime],
     ])
-      add(group, 'text', { x: 220, y, 'text-anchor': 'middle', 'font-size': size, fill }).textContent = text;
+      add(card, 'text', { x: 220, y, 'text-anchor': 'middle', 'font-size': size, fill }).textContent = text;
   }
   return (t) => {
     for (const [start, end, node] of ranges)
@@ -164,7 +171,7 @@ function poseBlob(id) {
   if (!poses.has(id))
     poses.set(
       id,
-      fetch('/assets/drills/poses/p' + id + '.png')
+      fetch('/assets/drills/poses/p' + id + '.png' + (id === 27 ? '?v=b5aa59d3956d' : ''))
         .then((response) => {
           if (!response.ok) throw new Error('Missing drill illustration');
           return response.blob();
@@ -277,7 +284,8 @@ export async function makeScene(svg, drill, signal) {
     else if (next?.[1] && next[0] - t < 0.39) name = next[1] + ' to hit';
     const active = who && next?.[1] && t > next[0] - 0.36 ? next[1] : who;
     const positions = drill.positions(t);
-    for (const [letter, draw] of players) draw(player(drill, t, letter), positions[letter], letter === active);
+    for (const [letter, draw] of players)
+      draw(player(drill, t, letter), positions[letter], letter === active);
     trail.forEach((node, index) => {
       const j = 12 - index,
         back = t - j * 0.013;

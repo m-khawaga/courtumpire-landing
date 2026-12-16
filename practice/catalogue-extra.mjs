@@ -139,7 +139,7 @@ export const additionalActivities = [
   {
     id:'slice-low-lane', title:'Low slice lane', players:[2], level:'Intermediate', focus:['Down the line','Consistency'], suggested:10, minimum:5,
     description:'Control an underspin groundstroke through a broad straight lane.',
-    setup:'A and B stand at opposite service lines on the same half of the singles court. T is the far part of that lane. Start closer only if both can keep comfortable clearance over the net.',
+    setup:'A and B stand at opposite service lines on the same half of the singles court. The target marks the far part of that lane. Start closer only if both can keep comfortable clearance over the net.',
     instructions:['A drop-feeds gently to B. B returns after one bounce using a controlled slice, then A does the same.', 'Keep every return in the agreed half-court lane and give the partner a playable bounce. Do not try to skim the tape.', 'A miss, second bounce or wrong lane ends the sequence. Reset before starting again.', 'Alternate feeder every sequence. After five sequences switch lanes and finish the current sequence when time ends.'],
     scoring:'Count consecutive in-lane slice returns, excluding the feed. Aim for four and then six, valuing control over low height.',
     rotation:'Both switch lanes on dead balls after five sequences; alternate the feeder each time.',
@@ -161,9 +161,9 @@ export const additionalActivities = [
   {
     id:'controlled-overhead-feed', title:'Controlled overhead to target', players:[2], level:'Intermediate', focus:['Volleys','Movement'], suggested:10, minimum:5,
     description:'Practise turning and setting up for an overhead without a live chase.',
-    setup:'A starts near the near service line and B near the far service line. T is a broad far backcourt target away from B. B feeds a gentle high ball that stays within A’s comfortable range.',
-    instructions:['B gently lobs towards A. A turns sideways and moves with small controlled steps rather than backpedalling.', 'A lets the ball bounce once if needed and plays a controlled overhead towards T. Power is not the objective.', 'End on the overhead’s first bounce or a miss. B retrieves only when the ball is dead and A has stopped.', 'After five attempts swap roles. Finish the current attempt when time ends.'],
-    scoring:'One point for balanced preparation and one for an overhead landing in T. A safely abandoned feed is simply replayed.',
+    setup:'A starts near the near service line and B near the far service line. Use a broad target in the far backcourt away from B. B feeds a gentle high ball that stays within A’s comfortable range.',
+    instructions:['B gently lobs towards A. A turns sideways and moves with small controlled steps rather than backpedalling.', 'A lets the ball bounce once if needed and plays a controlled overhead towards the far target. Power is not the objective.', 'End on the overhead’s first bounce or a miss. B retrieves only when the ball is dead and A has stopped.', 'After five attempts swap roles. Finish the current attempt when time ends.'],
+    scoring:'One point for balanced preparation and one for an overhead landing in the target. A safely abandoned feed is simply replayed.',
     rotation:'Swap feeder and overhead hitter after five playable feeds. Pause between attempts to check both players are ready.',
     easier:'Always allow a bounce and feed almost vertically into a comfortable hitting position.', harder:'Take a comfortable feed before the bounce, retaining a controlled target and pace.', mixed:'Adjust lob depth separately for each player and allow a bounce for either at any time.',
     safety:'Do not run backwards or hit towards the feeder. Let a ball that travels behind you bounce and stop; check overhead clearance.',

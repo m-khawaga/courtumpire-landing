@@ -53,7 +53,9 @@ export function player({ roles, shots, mirror, splits }, t, l) {
     pink = roles[l] === 'receiver';
   let r = near ? 0 : blue ? 3 : pink ? 10 : 9;
   const evt = shots.find(
-    ([when, name, , k, kind]) => l === name && t >= when - (kind ? 1.21 : 0.66) && t <= when + 0.95,
+    ([when, name, , k, kind, , stroke]) =>
+      l === name &&
+      (stroke ? t >= when - 2.1 && t <= when + 2 : t >= when - (kind ? 1.21 : 0.66) && t <= when + 0.95),
   );
   let poses = [[0, r]],
     u = 0,
@@ -113,6 +115,7 @@ export function player({ roles, shots, mirror, splits }, t, l) {
           ])
         : 0;
   }
+  if (evt?.[6]) return evt[6].sample(u, tilt * 0.36, 1 + (stretch - 1) * 0.86);
   const keys = poses.filter(([time]) => time <= u + 0.065),
     idx = Math.max(0, keys.length - 1);
   const alpha = idx ? ease((u - poses[idx][0] + 0.065) / 0.13) : 1;

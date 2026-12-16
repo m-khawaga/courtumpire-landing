@@ -29,11 +29,14 @@ export const illustrations = new Map([
     'pressure-point-team-budget',
     'A and B plan a bonus point before A serves from deuce to C with D covering the net.',
   ],
+  ['forehand-backhand-eight','A starts behind the near right baseline to feed diagonally to B, who returns straight.'],
+  ['controlled-overhead-feed','B prepares to lob to A near the service line, away from the shaded far right target.'],
+  ['slice-low-lane','A and B face each other across the net in the left singles half with the far lane shaded.'],
 ]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';
-  const frame = `<img class="drill-still" src="/assets/drills/${id}-preview.webp?v=coach6" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
+  const frame = `<img class="drill-still" src="/assets/drills/${id}-preview.webp?v=advanced1" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
   return eager ? frame : `<cu-rally data-id="${id}">${frame}</cu-rally>`;
 }
 
-export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=coach6`;
+export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=advanced1`;
