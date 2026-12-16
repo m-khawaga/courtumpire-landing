@@ -13,6 +13,7 @@ const $ = selector => document.querySelector(selector);
 const storage = { getItem:key => localStorage.getItem(key), setItem:(key,value) => localStorage.setItem(key,value) };
 const loaded = load(storage);
 let session = loaded.session;
+let savedHere = !!session;
 let courtsideIndex = null;
 let printDetails = [], previousCourtside = null;
 const page = document.body.dataset.page;
@@ -58,6 +59,10 @@ async function exportPractice(button) {
 function visit(mode) {
   if (!session?.blocks.length) return;
   if (page !== 'planner') {
+    if (!savedHere) {
+      overview.notify('Storage unavailable. Export your session here before leaving this page.');
+      return;
+    }
     const url = new URL('/practice-planner/', location.origin);
     if (document.documentElement.dataset.cuApp === '1') {
       url.searchParams.set('cu-app','1');
@@ -76,14 +81,13 @@ function visit(mode) {
 }
 
 const overview = mountOverview({
-  read:()=>session, visit,
+  read:()=>session, visit, remove, move, undo, clear,
   async print(button) {
     if (!browserReady && !document.documentElement.dataset.cuApp) {
       enableBrowserPlan(import('./browser-plan.mjs?v=session1'), () => !document.documentElement.dataset.cuApp);
     }
-    overviewPrinting = true;
-    try { await exportPractice(button); }
-    finally { overviewPrinting = false; }
+    overviewPrinting = document.documentElement.dataset.cuNativePdf !== '1';
+    await exportPractice(button);
   }
 });
 function notice(message, actions = []) {
@@ -97,10 +101,70 @@ function notice(message, actions = []) {
   }
   node.focus();
 }
-function persist() {
+// Undo keeps only removed blocks, never a competing session. Any other edit,
+// including a cross-tab replacement, retires the stack.
+const removals = [];
+let expiry;
+function forgetRemovals() {
+  clearTimeout(expiry);
+  removals.length = 0;
+  overview.offerUndo(null);
+}
+function showLatest() {
+  clearTimeout(expiry);
+  const last = removals.at(-1);
+  overview.offerUndo(last && byId.get(last.block.id).title);
+  if (last) expiry = setTimeout(forgetRemovals, Math.max(0,last.until-Date.now()));
+}
+function remove(index) {
+  if (!session?.blocks[index]) return;
+  const [block] = session.blocks.splice(index,1);
+  removals.push({block,index,edited:session.edited,until:Date.now()+8000});
+  session.edited = true;
+  renderPlan();
+  persist(true);
+  showLatest();
+}
+function undo() {
+  const last = removals.at(-1);
+  if (!last || !session || last.until <= Date.now()) return forgetRemovals();
+  removals.pop();
+  session.blocks.splice(last.index,0,last.block);
+  session.edited = last.edited;
+  renderPlan();
+  persist(true);
+  showLatest();
+  return last.index;
+}
+function move(from,to) {
+  if (from===to || !session?.blocks[from] || !session.blocks[to]) return;
+  const [block] = session.blocks.splice(from,1);
+  session.blocks.splice(to,0,block);
+  session.edited = true;
+  renderPlan();
+  persist();
+}
+function clear() {
+  forgetRemovals();
+  let cleared = false;
+  try { localStorage.removeItem(SESSION_KEY); cleared = localStorage.getItem(SESSION_KEY)===null; }
+  catch { /* Report the persistence failure. */ }
+  session = null;
+  courtsideIndex = null;
+  renderPlan();
+  overview.refresh();
+  overview.notify(cleared ? 'Session cleared.' : 'Cleared for this visit. A saved session may return after reloading.');
+}
+function persist(keepUndo = false) {
+  if (!keepUndo) forgetRemovals();
   overview.refresh();
   const saved = save(storage,session);
-  if (!saved) notice('Your plan works for this visit, but local storage is unavailable. Copy or print it before leaving.');
+  savedHere = saved;
+  if (!saved) {
+    const warning = 'Your plan works for this visit, but local storage is unavailable. Copy or print it before leaving.';
+    announce(warning);
+    overview.notify(warning);
+  }
   return saved;
 }
 function announce(message) {
@@ -113,12 +177,13 @@ document.addEventListener('click',event => {
   if (!button) return;
   const a = byId.get(button.dataset.add);
   if (!a) return;
-  const current = session || { version:1, settings:structuredClone(defaults), blocks:[], edited:false };
+  const compatible = () => ({ version:1, settings:{ ...structuredClone(defaults), players:a.players[0], facilities:[...a.facilities] }, blocks:[], edited:false });
+  const current = session?.blocks.length ? session : compatible();
   const issues = conflicts(a,current.settings);
   if (issues.length) {
     notice(issues.join(' ')+' Start a new compatible session to add it. This replaces your current saved plan.',[
       { label:'Start new compatible session', run:() => {
-        session = add({ version:1, settings:{ ...structuredClone(defaults), players:a.players[0], facilities:[...a.facilities] }, blocks:[], edited:false },a.id);
+        session = add(compatible(),a.id);
         added(a,persist());
       } }, { label:'Keep my current session', run:() => announce('Your current session is unchanged.') }
     ]);
@@ -129,9 +194,10 @@ document.addEventListener('click',event => {
 });
 function added(a,stored) {
   track('drill_used',{player_count:String(a.players[0]),source_context:page});
-  notice(`${a.title} added. Your session now has ${activityLabel(session.blocks.length)}, ${total(session)} planned / ${session.settings.duration} target minutes.${stored?'':' Local storage is unavailable. Copy or print your plan before leaving.'}`);
-  const n = $('#library-notice');
-  if (n) { const link = document.createElement('a'); link.href = '/practice-planner/'; link.className = 'text-link'; link.textContent = 'Open my session →'; n.append(link); }
+  if (stored) {
+    announce('');
+    overview.notify(a.title+' added.');
+  }
   if (page === 'planner') renderPlan();
 }
 // Some WebViews rebuild the document on Back. Keep UI state on this history
@@ -268,12 +334,11 @@ function renderPlan() {
   if (!session?.blocks.length) {
     $('#session-summary').innerHTML = '<h2>A plan that fits your court.</h2><p class="muted">Choose a time and activity count to generate a session, or add activities from the library.</p>';
     $('#session-controls').innerHTML = '<a class="secondary" href="/tennis-drills/">Browse games & drills</a>';
-    if (session) $('#session-controls').insertAdjacentHTML('beforeend','<button class="secondary" type="button" data-clear>Clear saved session</button>');
     $('#session-blocks').innerHTML = ''; $('#print-summary').textContent = ''; return;
   }
   const planned = total(session), target = session.settings.duration;
   $('#session-summary').innerHTML = `<h2>Your practice, ready to play.</h2><p class="plan-total ${planned!==target?'over-target':''}">${planned} planned / ${target} target minutes</p><p class="muted">${session.settings.players} player${session.settings.players>1?'s':''} · ${escape(session.settings.level)} · ${escape(session.settings.goal)} · ${activityLabel(session.blocks.length)}${session.edited?' · Edited plan':''}<br>Includes ${Math.max(0,session.blocks.length-1)} one-minute transitions for retrieval, water and role changes. Pause longer if you need to.</p>${planned!==target?'<p class="notice">Your edited plan differs from the target. Adjust block minutes, remove activities or regenerate to match it.</p>':''}`;
-  $('#session-controls').innerHTML = '<button class="button" type="button" data-start>Start session</button><button class="secondary" type="button" data-print>Print / Save PDF</button><button class="secondary" type="button" data-copy>Copy session summary</button><a class="secondary" href="/tennis-drills/">Add activities</a><button class="secondary" type="button" data-clear>Clear saved session</button>';
+  $('#session-controls').innerHTML = '<button class="button" type="button" data-start>Start session</button><button class="secondary" type="button" data-print>Print / Save PDF</button><button class="secondary" type="button" data-copy>Copy session summary</button><a class="secondary" href="/tennis-drills/">Add activities</a>';
   $('#print-summary').textContent = `${session.settings.players} players · ${session.settings.level} · ${activityLabel(session.blocks.length)} · ${planned} planned / ${target} target minutes · Includes one-minute transitions.`;
   if (active) {
     courtsideIndex = Math.max(0,Math.min(courtsideIndex,session.blocks.length-1));
@@ -298,12 +363,6 @@ document.addEventListener('change',event => {
 document.addEventListener('click',async event => {
   if (page !== 'planner') return;
   const button = event.target.closest('button'); if (!button) return;
-  if (button.hasAttribute('data-clear')) {
-    if (!confirm('Clear the saved practice session from this device?')) return;
-    let cleared = false;
-    try { localStorage.removeItem(SESSION_KEY); cleared = localStorage.getItem(SESSION_KEY)===null; } catch { /* Report the persistence failure. */ }
-    session = null; courtsideIndex = null; overview.refresh(); renderPlan(); announce(cleared?'Saved session cleared.':'Session cleared for this visit. Local storage could not be cleared; a previous saved session may return after reloading.'); return;
-  }
   if (!session?.blocks.length) return;
   if (button.hasAttribute('data-start')) { courtsideIndex = 0; renderPlan(); $('[data-exit]').focus(); return; }
   if (button.hasAttribute('data-exit')) { courtsideIndex = null; renderPlan(); $('[data-start]').focus(); return; }
@@ -320,10 +379,22 @@ document.addEventListener('click',async event => {
     } return;
   }
   let index, focusAttribute;
-  if (button.hasAttribute('data-remove')) { index=Number(button.dataset.remove); session.blocks.splice(index,1); focusAttribute='data-remove'; }
-  else if (button.hasAttribute('data-up')) { index=Number(button.dataset.up); if (index===0) return; [session.blocks[index-1],session.blocks[index]]=[session.blocks[index],session.blocks[index-1]]; index--; focusAttribute='data-up'; }
-  else if (button.hasAttribute('data-down')) { index=Number(button.dataset.down); if (index>=session.blocks.length-1) return; [session.blocks[index+1],session.blocks[index]]=[session.blocks[index],session.blocks[index+1]]; index++; focusAttribute='data-down'; }
-  else if (button.hasAttribute('data-swap')) { index=Number(button.dataset.swap); const options = swapOptions(session,index); if (!options.length) return; session.blocks[index].id = options[0].id; announce(`Swapped to ${options[0].title}. Duration preserved.`); focusAttribute='data-swap'; }
+  if (button.hasAttribute('data-remove')) {
+    index=Number(button.dataset.remove);
+    remove(index);
+    if (session.blocks.length) focusControl('data-remove',Math.min(index,session.blocks.length-1));
+    else overview.focusUndo();
+    return;
+  }
+  if (button.hasAttribute('data-up') || button.hasAttribute('data-down')) {
+    const up = button.hasAttribute('data-up');
+    const from = Number(up ? button.dataset.up : button.dataset.down);
+    const to = from + (up ? -1 : 1);
+    move(from,to);
+    focusControl(up ? 'data-up' : 'data-down',to);
+    return;
+  }
+  if (button.hasAttribute('data-swap')) { index=Number(button.dataset.swap); const options = swapOptions(session,index); if (!options.length) return; session.blocks[index].id = options[0].id; announce(`Swapped to ${options[0].title}. Duration preserved.`); focusAttribute='data-swap'; }
   else return;
   session.edited = true; renderPlan(); persist(); focusControl(focusAttribute,Math.min(index,session.blocks.length-1));
 });
@@ -341,13 +412,15 @@ window.addEventListener('beforeprint',() => {
   }
 });
 window.addEventListener('afterprint',() => {
+  overviewPrinting = false;
   document.getElementById('print-report')?.remove();
   printDetails.forEach(([node,wasOpen])=> { node.open = wasOpen; });
   if (previousCourtside !== null) { courtsideIndex = previousCourtside; renderPlan(); }
 });
 window.addEventListener('storage',event => {
-  if (event.key !== SESSION_KEY) return;
-  session = load(storage).session; courtsideIndex = null; overview.refresh(); renderPlan(); announce('Session updated from another tab. Reload before generating if you want its saved settings in the form.');
+  if (event.key !== null && event.key !== SESSION_KEY) return;
+  forgetRemovals();
+  session = load(storage).session; savedHere = !!session; courtsideIndex = null; overview.refresh(); renderPlan(); announce('Session updated from another tab. Reload before generating if you want its saved settings in the form.');
 });
 // Reviewed local videos only; native controls, no autoplay, no remote embeds.
 hydrateVideos();
@@ -364,7 +437,9 @@ window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
   const saved = load(storage);
   if (!saved.unavailable && JSON.stringify(saved.session) !== JSON.stringify(session)) {
+    forgetRemovals();
     session = saved.session;
+    savedHere = !!session;
     courtsideIndex = null;
     renderPlan();
     overview.refresh();

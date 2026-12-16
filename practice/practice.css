@@ -536,3 +536,78 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
     #session-sheet .session-actions button {font-size:.94rem}
   }
 }
+
+@media screen {
+  #session-sheet [data-more] {position:absolute;right:-6px;top:0;width:44px}
+  #session-sheet .session-menu {
+    position:absolute;right:0;top:43px;background:var(--surface);
+    border:1px solid var(--line);border-radius:12px;padding:4px;
+    box-shadow:0 6px 16px #020f2233;z-index:1;
+  }
+  #session-sheet [data-clear] {padding-inline:16px;color:#ffaba5}
+  html[data-cu-theme="light"] #session-sheet [data-clear] {color:#a22533}
+  #session-sheet .session-confirm {
+    padding:20px; margin:auto; width:min(390px,92vw); max-width:92vw;
+    border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--white);
+  }
+  #session-sheet .session-confirm::backdrop {background:#06122380}
+  #session-sheet .session-confirm h2 {margin:0;font-size:1.28rem}
+  #session-sheet .session-confirm p {margin:10px 0 22px}
+  #session-sheet button[data-confirm] {background:#ad2835;border-color:#ad2835;color:white}
+  #session-sheet button[data-confirm]:hover {background:#942230}
+  .session-status {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #session-sheet:has(ol:empty) .session-status {position:static;clip-path:none;width:auto;height:auto;margin-bottom:12px}
+  #session-sheet ol:empty {display:none}
+  #session-sheet li {flex-wrap:wrap;gap:6px;position:relative}
+  #session-sheet [data-grip],#session-sheet [data-drop] {
+    color:var(--muted);width:38px;flex-shrink:0;
+  }
+  #session-sheet [data-grip] {cursor:grab;touch-action:none;user-select:none; margin-left:-6px}
+  #session-sheet [data-drop] {margin-right:-6px}
+  #session-sheet [data-grip][aria-expanded=true] {background:var(--tint);color:var(--accent)}
+  #session-sheet li.dragging {background:var(--tint);cursor:grabbing}
+  #session-sheet li.drop-before {box-shadow:inset 0 3px var(--accent)}
+  #session-sheet li.drop-after {box-shadow:inset 0 -3px var(--accent)}
+  #session-sheet .move-options {width:100%;display:flex;justify-content:space-evenly}
+  #session-sheet .move-options button {font-size:.875rem;flex:1;color:var(--accent)}
+  #session-sheet button:disabled {opacity:.5;cursor:default}
+  .session-feedback:not([hidden]) {
+    background:#102a49;color:white;border:1px solid #45607e;
+    padding:6px 12px;border-radius:12px;display:flex;align-items:center;
+    font-weight:600;min-height:44px;gap:10px;font-size:.92rem;margin:6px 0;
+  }
+  .session-feedback span {flex:auto}
+  #session-dock .session-feedback span {font-size:.94rem}
+  :is(#session-sheet,#session-dock) .session-feedback button {color:#72defd;min-width:76px}
+  #session-sheet .session-feedback button:hover {background:#1b3d60}
+  @media(max-width:440px) {
+    #session-sheet li {gap:4px}
+    #session-sheet .session-name {font-size:.875rem}
+    #session-sheet .session-duration {font-size:.82rem}
+    #session-sheet .session-number {font-size:.84rem}
+    #session-sheet [data-grip], #session-sheet [data-drop] {width:34px}
+    #session-sheet .session-thumb {width:48px}
+  }
+  @media(max-height:500px){
+    #session-sheet {max-height:100dvh;padding-top:4px}
+    #session-sheet header {margin-bottom:4px}
+    #session-sheet li {min-height:54px}
+    #session-sheet footer {padding-top:0}
+    #session-sheet .session-pdf {margin:0}
+    #session-sheet .session-time {padding:4px}
+  }
+}
+@media screen {
+  @media(max-width:760px) {
+    #session-dock::before {
+      content:"";position:absolute;inset:-7px -10px calc(-1 * var(--session-edge));z-index:-1;
+      background:var(--ink);border-top:1px solid var(--line);pointer-events:none;
+    }
+    #session-dock .session-feedback {margin-top:0}
+    #session-sheet [data-drop], #session-sheet [data-grip] {width:40px}
+  }
+  /* Leave room for Undo even when the last activity is removed. */
+  body:not(.has-session):has(#session-dock:not([hidden])) {padding-bottom:calc(80px + var(--session-edge))}
+  #session-sheet:has(.session-confirm[open]) {overflow:hidden}
+  #session-sheet:has(.session-confirm[open]) .session-confirm {overflow:auto}
+}

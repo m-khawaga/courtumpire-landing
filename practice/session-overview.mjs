@@ -17,7 +17,7 @@ const icon = name => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${na
 const count = (n, label) => n+' '+label+(n===1?'':'s');
 
 // The planner owns the session. This view keeps only transient UI state.
-export function mountOverview({ read, visit, print }) {
+export function mountOverview({ read, visit, print, remove, undo, move, clear }) {
   const dock = document.createElement('div');
   dock.id = 'session-dock';
   dock.hidden = true;
@@ -27,22 +27,199 @@ export function mountOverview({ read, visit, print }) {
   sheet.id = 'session-sheet';
   sheet.setAttribute('aria-labelledby','session-title');
   sheet.innerHTML = `<header>
+    <button type="button" data-more aria-expanded="false" aria-label="More session options" aria-controls="session-menu">${icon('more')}</button>
+    <div class="session-menu" id="session-menu" hidden><button type="button" data-clear>Clear session</button></div>
     <button type="button" id="session-title" aria-label="Collapse My session" autofocus>My session ${icon('down')}</button>
     <div class="session-meta"></div></header>
     <div class="session-time">${icon('clock')}<span></span></div>
     <ol aria-label="Session activities" tabindex="0"></ol>
-    <div class="session-feedback" role="status"></div>
+    <div class="session-status" role="status"></div>
+    <dialog class="session-confirm" aria-labelledby="clear-label" aria-describedby="clear-description">
+      <h2 id="clear-label">Clear this session?</h2><p id="clear-description"></p>
+      <div class="session-actions"><button type="button" data-cancel autofocus>Cancel</button>
+      <button type="button" data-confirm>Clear session</button></div>
+    </dialog>
     <footer><button type="button" class="session-pdf">${icon('file')}Export PDF</button>
     <div class="session-actions"><button type="button" data-visit="edit">Edit session</button>
     <button type="button" class="primary" data-visit="start">${icon('play')}Start practice</button></div></footer>`;
   document.body.append(dock, sheet);
   const bar = dock.querySelector('button'), list = sheet.querySelector('ol');
   const find = selector => sheet.querySelector(selector);
-  const status = find('.session-feedback');
+  const status = find('.session-status');
+  const menu = find('.session-menu');
+  const more = find('[data-more]');
+  const confirm = find('.session-confirm');
+  const feedback = document.createElement('div');
+  feedback.className = 'session-feedback';
+  feedback.setAttribute('role','status');
+  feedback.hidden = true;
+  feedback.innerHTML = `<span></span><button type="button">${icon('undo')}Undo</button>`;
+  const undoButton = feedback.querySelector('button');
+  let toastTimer;
+  function showMessage(message, canUndo) {
+    clearTimeout(toastTimer);
+    feedback.hidden = !message;
+    feedback.firstElementChild.textContent = message || '';
+    undoButton.hidden = !canUndo;
+    dock.hidden = !read()?.blocks.length && !message;
+    if (message && !canUndo) toastTimer = setTimeout(()=>showMessage(null), 3000);
+  }
+  function notify(message) {
+    showMessage(message, false);
+  }
+  function offerUndo(title) {
+    showMessage(title ? title+' removed.' : null, !!title);
+    if (!title && sheet.open && !read()?.blocks.length) {
+      status.textContent = 'Your session is empty.';
+      find('#session-title').focus();
+    }
+  }
+  function focusRow(index,control='grip') {
+    const row = list.children[index];
+    if (!row) return;
+    row.querySelector('[data-'+control+']').focus({preventScroll:true});
+    row.scrollIntoView({block:'nearest',behavior:'instant'});
+  }
+  undoButton.onclick = () => {
+    const restored = undo();
+    if (restored == null) return;
+    if (sheet.open) focusRow(restored);
+    else bar.focus({preventScroll:true});
+    if (feedback.hidden) notify('Drill restored.');
+  };
+  function hideMenu() {
+    menu.hidden = true;
+    more.setAttribute('aria-expanded','false');
+  }
+  more.onclick = () => {
+    if (!menu.hidden) return hideMenu();
+    menu.hidden = false;
+    more.setAttribute('aria-expanded','true');
+    menu.firstElementChild.focus();
+  };
+  sheet.addEventListener('click',e=>{
+    if (!more.contains(e.target) && !menu.contains(e.target)) hideMenu();
+  });
+  find('[data-clear]').onclick = () => {
+    hideMenu();
+    confirm.querySelector('p').textContent = read().blocks.length === 1 ? 'This will remove the only drill in your current practice.' :
+      'This will remove all '+count(read().blocks.length,'drill')+' from your current practice.';
+    confirm.showModal();
+    confirm.querySelector('[data-cancel]').focus();
+  };
+  find('[data-cancel]').onclick = () => confirm.close();
+  find('[data-confirm]').onclick = () => {
+    confirm.close();
+    close(clear);
+  };
+  confirm.onclose = () => { if (sheet.open) more.focus(); };
+  sheet.addEventListener('keydown',e=>{
+    if (e.key !== 'Escape' || confirm.open) return;
+    if (!menu.hidden) {
+      e.preventDefault();
+      hideMenu();
+      more.focus();
+    } else if (list.querySelector('[aria-expanded=true]')) {
+      e.preventDefault();
+      const grip = list.querySelector('[aria-expanded=true]');
+      grip.click();
+      grip.focus();
+    }
+  });
+
+  // Tap the handle for the button alternative. Only a deliberate drag on
+  // the handle captures a pointer. All other row surfaces scroll normally.
+  function reorder(from,to) {
+    if (from===to || !list.children[to]) return;
+    move(from,to);
+    focusRow(to);
+    status.textContent = byId.get(read().blocks[to].id).title+' moved to position '+(to+1)+'.';
+  }
+  list.addEventListener('click',event=>{
+    const button = event.target.closest('button');
+    if (!button) return;
+    const row = button.closest('li'), i = +row.dataset.row;
+    if (button.hasAttribute('data-grip')) {
+      const expand = button.getAttribute('aria-expanded') !== 'true';
+      for (const handle of list.querySelectorAll('[data-grip]')) {
+        const active = handle === button && expand;
+        handle.setAttribute('aria-expanded',String(active));
+        handle.parentNode.querySelector('.move-options').hidden = !active;
+      }
+      if (expand) row.scrollIntoView({block:'nearest',behavior:'instant'});
+    } else if (button.hasAttribute('data-shift')) {
+      reorder(i,i+Number(button.dataset.shift));
+    } else if (button.hasAttribute('data-drop')) {
+      remove(i);
+      if (list.children.length) focusRow(Math.min(i,list.children.length-1),'drop');
+      else undoButton.focus();
+    }
+  });
+  list.addEventListener('keydown',event=>{
+    if (event.altKey && ['ArrowDown','ArrowUp'].includes(event.key)) {
+      const row = event.target.closest('li');
+      if (!row) return;
+      event.preventDefault();
+      const i = +row.dataset.row;
+      reorder(i,i+(event.key==='ArrowDown'?1:-1));
+    }
+  });
+  let drag;
+  function cancelDrag() {
+    if (!drag) return;
+    cancelAnimationFrame(drag.frame);
+    drag.source.classList.remove('dragging');
+    drag.target?.classList.remove('drop-before','drop-after');
+    drag = null;
+  }
+  function markTarget() {
+    const rows = [...list.children];
+    let row = rows.find(n=>n.getBoundingClientRect().bottom > drag.y) || rows.at(-1);
+    drag.target?.classList.remove('drop-before','drop-after');
+    drag.target = row;
+    if (row!==drag.source) row.classList.add(+row.dataset.row < +drag.source.dataset.row?'drop-before':'drop-after');
+  }
+  function edgeScroll() {
+    const box = list.getBoundingClientRect();
+    const delta = drag.y < box.top+26 ? -6 : drag.y > box.bottom-26 ? 6 : 0;
+    if (delta) { list.scrollTop += delta; markTarget(); }
+    drag.frame = requestAnimationFrame(edgeScroll);
+  }
+  list.addEventListener('pointerdown',e=>{
+    const grip = e.target.closest('[data-grip]');
+    if (!grip || e.button!==0 || !e.isPrimary || confirm.open) return;
+    drag = {source:grip.closest('li'),pointer:e.pointerId,start:e.clientY};
+    grip.setPointerCapture(e.pointerId);
+  });
+  list.addEventListener('pointermove',e=>{
+    if (drag?.pointer !== e.pointerId) return;
+    if (!drag.frame) {
+      if (Math.abs(e.clientY-drag.start)<8) return;
+      drag.source.classList.add('dragging');
+      drag.frame = requestAnimationFrame(edgeScroll);
+    }
+    drag.y = e.clientY;
+    markTarget();
+  });
+  list.addEventListener('pointerup',e=>{
+    if (drag?.pointer !== e.pointerId) return;
+    const {source,target} = drag;
+    cancelDrag();
+    if (target && source!==target) reorder(+source.dataset.row,+target.dataset.row);
+  });
+  list.addEventListener('lostpointercapture',cancelDrag);
+  list.addEventListener('pointercancel',cancelDrag);
+
   let afterClose, opener;
   function refresh() {
     const s = read(), n = s?.blocks.length || 0;
-    dock.hidden = !n;
+    cancelDrag();
+    if (confirm.open) confirm.close();
+    hideMenu();
+    dock.hidden = !n && feedback.hidden;
+    bar.hidden = !n;
+    more.hidden = !n;
+    status.textContent = n ? '' : 'Your session is empty.';
     document.body.classList.toggle('has-session', !!n);
     const summary = n ? count(n,'drill') + ' · ' + total(s) + ' min' : '';
     bar.querySelector('small').textContent = summary;
@@ -54,26 +231,41 @@ export function mountOverview({ read, visit, print }) {
     const top = list.scrollTop;
     list.innerHTML = (s?.blocks || []).map(({id,minutes},i)=>{
       const a = byId.get(id);
-      return `<li data-row="${i}"><span class="session-number">${i+1}</span>
+      const name = escape(a.title);
+      return `<li data-row="${i}">
+        <button type="button" data-grip aria-expanded="false" aria-label="Reorder ${name}, position ${i+1}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag or tap to reorder">${icon('grip')}</button>
+        <span class="session-number">${i+1}</span>
         <span class="session-thumb" aria-hidden="true">${preview(id,true) || court(a,true)}</span>
-        <span class="session-name">${escape(a.title)}</span><span class="session-duration">${minutes} min</span></li>`;
+        <span class="session-name">${escape(a.title)}</span><span class="session-duration">${minutes} min</span>
+        <button type="button" data-drop aria-label="Remove ${name}, position ${i+1}">${icon('minus')}</button>
+        <div class="move-options" hidden>
+          <button type="button" data-shift="-1" ${i?'':'disabled'}>${icon('up')}Move up</button>
+          <button type="button" data-shift="1" ${i===n-1?'disabled':''}>${icon('down')}Move down</button>
+        </div></li>`;
     }).join('');
     list.scrollTop = top;
   }
   function display() {
     if (!read()?.blocks.length || sheet.open) return;
+    if (undoButton.hidden) showMessage(null);
     opener = document.activeElement;
     bar.setAttribute('aria-expanded','true');
+    find('footer').before(feedback);
     sheet.showModal();
     refresh();
     list.scrollTop = 0;
     document.dispatchEvent(new Event('session-visibility'));
   }
   function collapse() {
+    cancelDrag();
+    if (confirm.open) confirm.close();
     sheet.close();
+    dock.prepend(feedback);
     bar.setAttribute('aria-expanded','false');
     list.replaceChildren();
-    if (opener?.isConnected && !dock.hidden) opener.focus({preventScroll:true});
+    if (opener?.isConnected && !bar.hidden) opener.focus({preventScroll:true});
+    else if (!undoButton.hidden) undoButton.focus({preventScroll:true});
+    else document.querySelector('#main-content')?.focus({preventScroll:true});
     document.dispatchEvent(new Event('session-visibility'));
     const fn = afterClose;
     afterClose = null;
@@ -109,6 +301,15 @@ export function mountOverview({ read, visit, print }) {
     const button = e.currentTarget;
     close(()=>print(button));
   };
+  // Keep tab stops clear of the fixed dock, including when a toast is visible.
+  document.addEventListener('focusin',event=>{
+    if (sheet.open || dock.hidden || dock.contains(event.target) || !event.target.matches(':focus-visible')) return;
+    const rect = event.target.getBoundingClientRect(), edge = dock.getBoundingClientRect();
+    if (edge.height && rect.right>edge.left && rect.bottom>edge.top-6 && rect.height<innerHeight/2) {
+      event.target.scrollIntoView({block:'center',behavior:'instant'});
+    }
+  });
+  dock.prepend(feedback);
   refresh();
-  return {refresh};
+  return {refresh, notify, offerUndo, focusUndo:()=>undoButton.focus({preventScroll:true})};
 }
