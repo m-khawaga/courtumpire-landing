@@ -497,7 +497,7 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
   #session-dock small {display:block; font-size:.875rem; font-weight:400; margin-top:2px;color:#e3eefa}
   #session-dock svg:first-child {width:26px;height:26px;color:var(--green)}
   html[data-cu-app] #session-dock svg:first-child {color:white}
-  html:has(#session-sheet[open]) {overflow:hidden}
+  html.session-locked, html:has(#session-sheet[open]) {overflow:hidden}
   #session-sheet::backdrop {background:rgb(2 10 24 / 42%)}
   #session-sheet {
     position:fixed; inset:0 0 0 auto; margin:0; width:min(465px,100%); max-width:none;
@@ -657,3 +657,26 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
 }
 
 .drill-link-name {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* WebView chrome is outside the visual viewport. The list alone takes
+   remaining space, even with text scaling or an on-screen keyboard. */
+@media screen {
+  #session-viewport.web-layer {
+    position:fixed; z-index:1000; display:flex; align-items:flex-end; justify-content:flex-end;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    overflow:hidden; background:rgb(2 10 24 / 42%); overscroll-behavior:contain;
+  }
+  #session-viewport #session-sheet[aria-modal] {
+    position:relative; inset:auto; max-height:100%; overflow:auto;
+  }
+  #session-sheet[aria-modal] :is(header,footer,.session-time,.session-feedback) {flex:none}
+  #session-sheet[aria-modal] ol {min-height:64px}
+  #session-viewport.compact #session-sheet {padding-block:4px var(--session-edge)}
+  #session-viewport.compact #session-sheet header {margin-bottom:0}
+  #session-viewport.compact #session-sheet :is(.session-time,.session-meta) {display:none}
+  #session-viewport.short #session-sheet:has(.editing-time) footer {display:none}
+  @media(max-width:680px) {
+    #session-viewport #session-sheet[aria-modal] {max-height:94%}
+    #session-viewport.compact #session-sheet[aria-modal] {max-height:100%}
+  }
+}

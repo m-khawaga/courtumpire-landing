@@ -42,7 +42,11 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear, s
     <footer><button type="button" class="session-pdf">${icon('file')}Export PDF</button>
     <div class="session-actions"><button type="button" data-visit="edit">Edit session</button>
     <button type="button" class="primary" data-visit="start">${icon('play')}Start practice</button></div></footer>`;
-  document.body.append(dock, sheet);
+  const layer = document.createElement('div');
+  layer.id = 'session-viewport';
+  layer.hidden = true;
+  layer.append(sheet);
+  document.body.append(dock, layer);
   const bar = dock.querySelector('button'), list = sheet.querySelector('ol');
   const find = selector => sheet.querySelector(selector);
   const status = find('.session-status');
@@ -306,18 +310,18 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear, s
   list.addEventListener('pointercancel',cancelDrag);
 
   let afterClose, opener;
-  function refreshTotals(delta = 0) {
+  function refreshTotals(delta = 0, preparing = false) {
     const s = read(), n = s?.blocks.length || 0;
     const planned = n ? total(s)+delta : 0;
     const summary = n ? count(n,'drill') + ' · ' + planned + ' min' : '';
     bar.querySelector('small').textContent = summary;
-    if (!sheet.open) return;
+    if (!sheet.open && !preparing) return;
     find('.session-meta').textContent = n ? count(s.settings.players,'player')+' · '+summary : 'No drills yet';
     find('footer').hidden = find('.session-time').hidden = !n;
     const gaps = Math.max(0, n-1);
-    find('.session-time span').textContent = n ? (planned-gaps)+' min drills  +  '+gaps+' min transitions' : '';
+    find('.session-time span').textContent = n ? (planned-gaps)+' min drills  +  '+gaps+' min transition'+(gaps===1?'':'s') : '';
   }
-  function refresh() {
+  function refresh(preparing = false) {
     const s = read(), n = s?.blocks.length || 0;
     detachEditor();
     cancelDrag();
@@ -328,8 +332,8 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear, s
     more.hidden = !n;
     status.textContent = n ? '' : 'Your session is empty.';
     document.body.classList.toggle('has-session', !!n);
-    refreshTotals();
-    if (!sheet.open) return;
+    refreshTotals(0, preparing);
+    if (!sheet.open && !preparing) return;
     const top = list.scrollTop;
     list.innerHTML = (s?.blocks || []).map(({id,minutes},i)=>{
       const a = byId.get(id);
@@ -348,14 +352,78 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear, s
     }).join('');
     list.scrollTop = top;
   }
+  // In a WebView, avoid the top-layer dialog's implicit bottom anchoring.
+  // Keep the content and its backdrop in the same visible coordinate space.
+  let blocked = [], frame;
+  function fit() {
+    const view = window.visualViewport;
+    const height = view?.height || innerHeight;
+    Object.assign(layer.style, {
+      top:(view?.offsetTop || 0)+'px', left:(view?.offsetLeft || 0)+'px',
+      width:(view?.width || innerWidth)+'px', height:height+'px'
+    });
+    layer.classList.toggle('compact',height < 440);
+    layer.classList.toggle('short',height < 320);
+    if (editor.isConnected) {
+      const row = editor.getBoundingClientRect(), box = list.getBoundingClientRect();
+      list.scrollTop += Math.max(0,row.bottom-box.bottom) + Math.min(0,row.top-box.top);
+    }
+    const bounds = sheet.getBoundingClientRect(), viewport = layer.getBoundingClientRect();
+    if (!bounds.width || Math.min(bounds.bottom,viewport.bottom)-Math.max(bounds.top,viewport.top) < 60) {
+      // Fail closed rather than trapping the user behind an unreachable scrim.
+      close();
+    }
+  }
+  function resize() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(fit);
+  }
+  function showLayer() {
+    layer.classList.add('web-layer');
+    document.documentElement.classList.add('session-locked');
+    layer.hidden = false;
+    sheet.setAttribute('aria-modal','true');
+    sheet.open = true;
+    blocked = [...document.body.children].filter(el=>el!==layer && !el.inert && !el.matches('script,link,style'));
+    blocked.forEach(el=>{ el.inert = true; });
+    window.addEventListener('resize',resize);
+    window.visualViewport?.addEventListener('resize',resize);
+    window.visualViewport?.addEventListener('scroll',resize);
+    fit();
+    find('#session-title').focus({preventScroll:true});
+  }
+  function hideLayer() {
+    cancelAnimationFrame(frame);
+    window.removeEventListener('resize',resize);
+    window.visualViewport?.removeEventListener('resize',resize);
+    window.visualViewport?.removeEventListener('scroll',resize);
+    blocked.forEach(el=>{ el.inert = false; });
+    blocked = [];
+    document.documentElement.classList.remove('session-locked');
+    layer.classList.remove('web-layer');
+    sheet.removeAttribute('aria-modal');
+    sheet.open = false;
+    layer.hidden = true;
+  }
+  layer.onclick = e => { if (e.target===layer) close(); };
+  layer.addEventListener('keydown',e=>{
+    if (sheet.hasAttribute('aria-modal') && e.key==='Escape' && !e.defaultPrevented && !confirm.open) {
+      e.preventDefault();
+      close();
+    }
+  });
   function display() {
     if (!read()?.blocks.length || sheet.open) return;
     if (undoButton.hidden) showMessage(null);
     opener = document.activeElement;
     bar.setAttribute('aria-expanded','true');
     find('footer').before(feedback);
-    sheet.showModal();
-    refresh();
+    refresh(true);
+    if (document.documentElement.dataset.cuApp || !sheet.showModal) showLayer();
+    else {
+      layer.hidden = false;
+      try { sheet.showModal(); } catch { showLayer(); }
+    }
     list.scrollTop = 0;
     document.dispatchEvent(new Event('session-visibility'));
   }
@@ -364,7 +432,11 @@ export function mountOverview({ read, visit, print, remove, undo, move, clear, s
     finishMinutes();
     cancelDrag();
     if (confirm.open) confirm.close();
-    sheet.close();
+    if (sheet.hasAttribute('aria-modal')) hideLayer();
+    else {
+      sheet.close();
+      layer.hidden = true;
+    }
     dock.prepend(feedback);
     bar.setAttribute('aria-expanded','false');
     list.replaceChildren();

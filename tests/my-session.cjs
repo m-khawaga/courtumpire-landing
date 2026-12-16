@@ -114,7 +114,7 @@ const dialog = (p,selector,accept=false) => {
       const edited=await read(q);
       assert.deepEqual(edited.blocks.map(b=>b.minutes),[14,10]);
       assert.equal(total(edited),25);
-      assert.match(await q.locator('.session-time').textContent(),/24 min drills\s+\+\s+1 min transitions/);
+      assert.match(await q.locator('.session-time').textContent(),/24 min drills\s+\+\s+1 min transition$/);
       await duration.click();
       await input.fill('19');
       await input.press('Escape');
