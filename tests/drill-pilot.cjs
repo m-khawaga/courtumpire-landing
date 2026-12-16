@@ -53,9 +53,9 @@ const { createHash } = require('node:crypto');
             diagram = p.locator('.drill-demo .court-figure'),
             slider = p.locator('.drill-track input');
 
-          await watch.waitFor();
+          await p.locator('.drill-options a').waitFor();
           assert.equal(await p.evaluate(() => scrollY), 0);
-          assert.equal(await watch.innerText(), 'Show simple diagram');
+          assert.equal(await watch.count(), 0);
           assert(!urls.some((x) => x.endsWith('.pdf')));
           await p.locator('.drill-demo').evaluate((n) => n.scrollIntoView({ block: 'center' }));
           await slider.waitFor();
@@ -143,10 +143,9 @@ const { createHash } = require('node:crypto');
           assert(await watch.isHidden());
           assert(await slider.isHidden());
           await p.emulateMedia({ media: 'screen' });
-          await watch.press('Enter');
-          assert(await diagram.isVisible());
-          assert(await slider.isHidden());
-          await watch.click();
+          assert(await diagram.isHidden());
+          assert(await slider.isVisible());
+          assert.equal(await watch.count(), 0);
           await slider.waitFor();
           urls.length = 0;
           if (width === 360) await p.route('**/weekly/embedded.mjs', (r) => r.abort());
@@ -154,7 +153,7 @@ const { createHash } = require('node:crypto');
 
           await p.locator('.drill-demo').evaluate((n) => n.scrollIntoView({ block: 'center' }));
           await slider.waitFor();
-          assert(await watch.isVisible());
+          assert.equal(await watch.count(),0);
           assert(await p.locator('.drill-options a').isHidden());
           assert.equal(await slider.inputValue(), '0');
           assert(!urls.some((x) => x.endsWith('.pdf')));

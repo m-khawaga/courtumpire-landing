@@ -139,7 +139,7 @@ async function interactionEdges(browser, origin) {
     await p.goto(url);
     await p.waitForSelector('body[data-practice-ready]');
     await center(court);
-    await p.waitForFunction((e) => e.toggle?.hidden === true, await court.elementHandle());
+    await p.waitForFunction((e) => (e.classList.contains('unavailable') || e.controller?.signal.aborted) && e.shadowRoot.querySelector('svg').hasAttribute('hidden'), await court.elementHandle());
     const fallback = fail === '-preview.webp' ? '.thumbnail > svg' : 'cu-rally img';
     assert(await p.locator('.activity-card:has(cu-rally)').first().locator(fallback).isVisible());
     const link = p.locator('.activity-card:has(cu-rally) .drill-link').first();
@@ -192,12 +192,10 @@ async function interactionEdges(browser, origin) {
             u.pathname,
           ) &&
           u.search !==
-            (u.pathname.endsWith('.css')
-              ? '?v=quick3'
-              : '?v=lanes1')
+            (/drill-(player|loader|scene)\.mjs$/.test(u.pathname) ? '?v=lanes1' : '?v=session1')
         )
           return r.abort();
-        if (u.pathname === '/practice/drill.css' && !u.search) return r.abort();
+        if (['/practice/drill.css','/practice/session-overview.mjs'].includes(u.pathname) && u.search !== '?v=session1') return r.abort();
         return r.continue();
       });
       const activate = (el) => (mobile ? el.tap() : el.click());
@@ -220,7 +218,7 @@ async function interactionEdges(browser, origin) {
               link.href === view.href &&
               link.querySelector('figure') &&
               view.textContent.trim() === 'View drill →' &&
-              card.querySelector('[data-add]').textContent === 'Add to my session'
+              card.querySelector('[data-add]').textContent === 'Add to session'
             );
           }),
         ),
@@ -237,17 +235,20 @@ async function interactionEdges(browser, origin) {
         await play(p, court, mobile, 'card' + i + '-');
         const rect = await court.boundingBox();
         assert(rect.y + rect.height <= (await card.locator('.card-copy').boundingBox()).y);
-        await activate(card.locator('.preview-toggle'));
+        await activate(p.locator('.preview-toggle'));
         const at = await time(court);
         await center(court);
         if (!mobile) await court.hover();
         await p.waitForTimeout(360);
         assert.equal(await time(court), at);
-        assert.equal(await p.getByText('Resume previews', { exact: true }).count(), 18);
-        await activate(card.locator('.preview-toggle'));
-        await activate(card.locator('summary'));
-        assert(await card.locator('.written-instructions').isVisible());
-        await activate(card.locator('summary'));
+        assert.equal(await p.getByText('Resume previews', { exact: true }).count(), 1);
+        await activate(p.locator('.preview-toggle'));
+        assert.equal(await card.locator('summary,.preview-toggle').count(),0);
+        const detail = await browser.newPage();
+        await detail.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+        await detail.goto(await card.locator('.drill-link').evaluate(a => a.href));
+        assert(await detail.locator('#complete-instructions .written-instructions').isVisible());
+        await detail.close();
       }
       await p.locator('#library-filters [name=search]').fill('crosscourt');
       await p.locator('.drill-link cu-rally').first().waitFor();

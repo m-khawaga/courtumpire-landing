@@ -611,3 +611,5 @@ cu-rally .drill-still { height:100%; object-fit:contain; border-radius:inherit; 
   #session-sheet:has(.session-confirm[open]) {overflow:hidden}
   #session-sheet:has(.session-confirm[open]) .session-confirm {overflow:auto}
 }
+
+.drill-link-name {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

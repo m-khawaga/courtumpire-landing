@@ -8,7 +8,7 @@ export function court(a, thumbnail = false, illustrated = false) {
   // markers separate so printed arrows never point into the hidden editor.
   const prefix = illustrated && !thumbnail ? 'session-court' : 'court';
   const d = a.diagram, id = `${prefix}-${a.id}-${++diagramId}`;
-  return `<figure class="court-figure${thumbnail ? ' thumbnail' : ''}">${illustrated ? preview(a.id) : ''}<svg viewBox="0 0 360 400" role="img" aria-labelledby="${id}-title ${id}-desc" xmlns="http://www.w3.org/2000/svg">
+  return `<figure class="court-figure${thumbnail ? ' thumbnail' : ''}"${thumbnail ? ' aria-hidden="true"' : ''}>${illustrated ? preview(a.id) : ''}<svg viewBox="0 0 360 400" role="img" aria-labelledby="${id}-title ${id}-desc" xmlns="http://www.w3.org/2000/svg">
     <title id="${id}-title">${escape(a.title)}: court pattern</title><desc id="${id}-desc">${escape(d.description)}</desc>
     <defs><marker id="${id}-ball" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0,0 L7,3.5 L0,7Z" fill="#dfff00"/></marker><marker id="${id}-move" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7Z" fill="#91cfff"/></marker></defs>
     <rect class="court-background" width="360" height="400" rx="16" fill="#0a1c33"/><rect class="court-surface" x="55" y="32" width="250" height="336" fill="#174a4c" stroke="#e5f2ef" stroke-width="2"/>
@@ -23,7 +23,8 @@ export function court(a, thumbnail = false, illustrated = false) {
 }
 // Keep links in the light DOM so embedded navigation can preserve the app theme.
 function drillLink(a, content) {
-  return `<a class="drill-link" href="/tennis-drills/${a.slug}/" aria-label="View drill: ${escape(a.title)}">${content}</a>`;
+  // Keep the link name separate from the court's individual marker letters.
+  return `<a class="drill-link" href="/tennis-drills/${a.slug}/" aria-description="${escape(illustrations.get(a.id) || a.diagram.description)}"><span class="drill-link-name">View drill: ${escape(a.title)}</span>${content}</a>`;
 }
 
 export function linkedPreview(a, content = court(a, false, true)) {
@@ -34,7 +35,8 @@ export function linkedPreview(a, content = court(a, false, true)) {
 export function card(a) {
   const title = escape(a.title);
   const setup = a.facilities.includes('wall') ? 'Practice wall required' :
-    !a.equipment.includes('balls') ? 'No ball needed' : '';
+    !a.equipment.includes('balls') ? 'No ball needed' :
+    a.id === 'parallel-lane-pairs' ? 'Two balls required' : '';
   return `<article class="activity-card">
     <div class="card-heading"><h3><a href="/tennis-drills/${a.slug}/">${title}</a></h3>
       <p class="eyebrow">${a.players.join(' / ')} player${a.players[0] === 1 ? '' : 's'} · ${escape(a.level)} · ${a.suggested} min</p></div>

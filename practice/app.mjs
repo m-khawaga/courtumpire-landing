@@ -178,7 +178,8 @@ document.addEventListener('click',event => {
   const a = byId.get(button.dataset.add);
   if (!a) return;
   const compatible = () => ({ version:1, settings:{ ...structuredClone(defaults), players:a.players[0], facilities:[...a.facilities] }, blocks:[], edited:false });
-  const current = session?.blocks.length ? session : compatible();
+  if (!session && load(storage).invalid && !confirm('This device has a saved practice that cannot be read. Replace it?')) return;
+  const current = session || compatible();
   const issues = conflicts(a,current.settings);
   if (issues.length) {
     notice(issues.join(' ')+' Start a new compatible session to add it. This replaces your current saved plan.',[
