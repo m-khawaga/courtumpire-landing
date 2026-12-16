@@ -34,24 +34,27 @@ export function define({
   splits = [],
   ...notes
 }) {
-  const roles = roleMap ?? (paths?.C ? { A: 'near', B: 'net', C: 'far', D: 'receiver' } : { A: 'near', B: 'far' });
+  const roles =
+    roleMap ?? (paths?.C ? { A: 'near', B: 'net', C: 'far', D: 'receiver' } : { A: 'near', B: 'far' });
   const tracks = Object.entries(paths ?? {}).map(([id, path]) => [id, track(path)]);
-  const positions = locate ?? ((t) => {
-    // During a break show a team sheet with the actual partners side by side.
-    const roster = rounds.find(([start, end]) => t >= start && t < end)?.[5];
-    if (roster)
+  const positions =
+    locate ??
+    ((t) => {
+      // During a break show a team sheet with the actual partners side by side.
+      const roster = rounds.find(([start, end]) => t >= start && t < end)?.[5];
+      if (roster)
+        return Object.fromEntries(
+          [...roster].map((letter, i) => [letter, [i % 2 ? 300 : 140, i < 2 ? 170 : 455, i % 2 ? 1 : -1]]),
+        );
       return Object.fromEntries(
-        [...roster].map((letter, i) => [letter, [i % 2 ? 300 : 140, i < 2 ? 170 : 455, i % 2 ? 1 : -1]]),
+        tracks.map(([id, at]) => {
+          const [x, y] = at(t);
+          const facing =
+            (roles[id] === 'near' || roles[id] === 'net' ? 1 : -1) * (mirror.includes(id) ? -1 : 1);
+          return [id, [x, y, badges[id] ?? -facing]];
+        }),
       );
-    return Object.fromEntries(
-      tracks.map(([id, at]) => {
-        const [x, y] = at(t);
-        const facing =
-          (roles[id] === 'near' || roles[id] === 'net' ? 1 : -1) * (mirror.includes(id) ? -1 : 1);
-        return [id, [x, y, badges[id] ?? -facing]];
-      }),
-    );
-  });
+    });
   const shots = hits.map(([time, id, k, kind, arc, , stroke], i) => {
     if (!id) return [time, '', [k, kind, 0], null, null, arc];
     const [x, y] = positions(time)[id];

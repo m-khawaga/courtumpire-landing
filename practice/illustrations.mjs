@@ -44,3 +44,10 @@ export function preview(id, eager = false) {
 }
 
 export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=advanced1`;
+
+export function openingKey(id) {
+  if (id === 'shadow-recovery') return 'Dashes = walk · No ball';
+  if (id === 'solo-serve-targets') return 'T = shaded wide half';
+  if (id === 'three-player-volley') return 'A feeds to B · No bounces';
+  return 'Arrow = ball path · Ring = bounce';
+}

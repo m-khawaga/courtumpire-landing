@@ -174,7 +174,9 @@ function poseBlob(id) {
   if (!poses.has(id))
     poses.set(
       id,
-      fetch('/assets/drills/poses/p' + id + '.png' + (id >= 28 ? '?v=a1a1' : id === 27 ? '?v=b5aa59d3956d' : ''))
+      fetch(
+        '/assets/drills/poses/p' + id + '.png' + (id >= 28 ? '?v=a1a1' : id === 27 ? '?v=b5aa59d3956d' : ''),
+      )
         .then((response) => {
           if (!response.ok) throw new Error('Missing drill illustration');
           return response.blob();
@@ -187,7 +189,7 @@ function poseBlob(id) {
   return poses.get(id);
 }
 export async function makeScene(svg, drill, signal) {
-  const tracks = drill.ballFree ? [] : drill.ballTracks ?? [drill];
+  const tracks = drill.ballFree ? [] : (drill.ballTracks ?? [drill]);
   svg.innerHTML = court;
   const defs = svg.querySelector('defs');
   await Promise.all(
@@ -237,8 +239,13 @@ export async function makeScene(svg, drill, signal) {
     .map((letter) => [letter, makePlayer(svg, letter, drill.mountFeet)]);
 
   const flights = tracks.map((track, i) => makeFlight(svg, track, markers[i], drill, box, steps));
-  const scoreboard = drill.ballTracks ? makeCounters(svg, drill) : drill.metrics && makeMetrics(svg, drill.metrics);
-  const label = add(svg, 'g', { 'font-size': drill.ballTracks || drill.metrics ? 16 : 12, 'letter-spacing': 1 });
+  const scoreboard = drill.ballTracks
+    ? makeCounters(svg, drill)
+    : drill.metrics && makeMetrics(svg, drill.metrics);
+  const label = add(svg, 'g', {
+    'font-size': drill.ballTracks || drill.metrics ? 16 : 12,
+    'letter-spacing': 1,
+  });
   const status = add(label, 'text', { x: 17, y: 506, fill: '#caf3e9', 'text-anchor': 'start' });
   const score = add(label, 'text', { x: 423, y: 506, fill: lime, 'text-anchor': 'end' });
   return (t) => {
@@ -250,8 +257,11 @@ export async function makeScene(svg, drill, signal) {
     const positions = drill.positions(t);
     const stopped = drill.stopped?.(t);
     for (const [letter, draw] of players)
-      draw(drill.poseAt?.(t, letter) ?? player(drill, t, letter), positions[letter],
-        !stopped && (drill.ballFree || frames.some((f) => f.active === letter)));
+      draw(
+        drill.poseAt?.(t, letter) ?? player(drill, t, letter),
+        positions[letter],
+        !stopped && (drill.ballFree || frames.some((f) => f.active === letter)),
+      );
     scoreboard?.(t, stopped);
     // Both players hold this frame before looping. Make the cut to the
     // opening setup explicit, even on a silent card with no caption.
@@ -371,14 +381,20 @@ function makeCounters(svg, drill) {
 function makeMetrics(svg, metrics) {
   const width = 428 / metrics.length;
   const tiles = metrics.map(([label, value], i) => {
-    const group = add(svg, 'g', {transform: translate(10 + i * width, 10), 'data-counter': label});
-    add(group, 'rect', {width: width - 8, height: 46, rx: 10, fill: '#193962'});
-    add(group, 'text', {x: 10, y: 29, fill: white, 'font-size': 16}).textContent = label;
-    const node = add(group, 'text', {x: width - 18, y: 30, fill: lime, 'text-anchor': 'end', 'font-size': 21});
-    return t => {
+    const group = add(svg, 'g', { transform: translate(10 + i * width, 10), 'data-counter': label });
+    add(group, 'rect', { width: width - 8, height: 46, rx: 10, fill: '#193962' });
+    add(group, 'text', { x: 10, y: 29, fill: white, 'font-size': 16 }).textContent = label;
+    const node = add(group, 'text', {
+      x: width - 18,
+      y: 30,
+      fill: lime,
+      'text-anchor': 'end',
+      'font-size': 21,
+    });
+    return (t) => {
       const result = String(value(t));
       if (node.textContent !== result) node.textContent = result;
     };
   });
-  return t => tiles.forEach(update => update(t));
+  return (t) => tiles.forEach((update) => update(t));
 }

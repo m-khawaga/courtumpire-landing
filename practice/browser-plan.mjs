@@ -1,4 +1,4 @@
-import { illustrations, openingPath } from './illustrations.mjs?v=a1a1';
+import { illustrations, openingKey, openingPath } from './illustrations.mjs?v=a1a1';
 import { getClubLogo } from '../tools/club-logo.mjs';
 import { brand } from '../tools/brand.mjs?v=ux2';
 import { byId } from './catalogue.mjs?v=advanced1';
@@ -43,7 +43,7 @@ function diagram(a) {
   const panel = images.get(a.id);
   if (!panel?.naturalWidth) return court(a);
   return `<figure class="court-figure"><img src="${panel.src}" alt="${illustrations.get(a.id)}">
-    <figcaption>Arrow = ball path · Ring = bounce</figcaption></figure>`;
+    <figcaption>${openingKey(a.id)}</figcaption></figure>`;
 }
 
 function note(label, text) {

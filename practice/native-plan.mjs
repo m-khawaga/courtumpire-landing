@@ -1,7 +1,7 @@
 import { brand } from '../tools/brand.mjs?v=ux2';
 import { byId } from './catalogue.mjs?v=advanced1';
 import { activityLabel, total } from './core.mjs?v=advanced1';
-import { illustrations, openingPath } from './illustrations.mjs?v=a1a1';
+import { illustrations, openingKey, openingPath } from './illustrations.mjs?v=a1a1';
 
 const navy = '#112952',
   teal = '#00766e',
@@ -81,7 +81,7 @@ export async function practiceDefinition(session, report, imageData) {
                 { image: id, fit: [166, compact ? 131 : 153], alignment: 'center' },
                 {
                   text: illustrated
-                    ? 'Arrow = ball path · Ring = bounce'
+                    ? openingKey(id)
                     : 'Letter = player · T = target\nSolid arrow = ball · Dashed = movement',
                   alignment: 'center',
                   fontSize: 8,
