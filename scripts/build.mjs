@@ -161,7 +161,7 @@ function page(route, title, description, body, kind) {
 #library-filters[data-pending-fields] ~ #library-notice {display:block}
 #library-filters[data-pending-fields] ~ #library-notice::before {content:"Finding matching drills…"}
 </style></head>`);
-    if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux4a2"></head>');
+    if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux4b1"></head>');
   }
   if (['library','players','activity','planner'].includes(kind)) {
     output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=ux4b1" media="screen"></head>');
@@ -200,7 +200,33 @@ page('/practice/','Practice','Plan a tennis practice or find an illustrated dril
   `<section class="quick-entry practice-shortcut"><div><p class="eyebrow">Quick Practice</p><h2>60 or 90 minutes on court?</h2><p>Choose a singles or doubles session, from the warm-up to the final points.</p></div><a class="button" href="/practice-planner/#ready-made-plans">Choose a practice</a></section><div class="task-grid">${taskCard('01 · Plan','Build a Practice','Choose players, time, level and focus. Adjust your session, take it courtside or print the complete instructions.','/practice-planner/#build-your-own','Build a session')}${taskCard('02 · Explore','Browse Drills',`Search ${activities.length} illustrated activities by group size, focus and level. Add your choices to the same practice plan.`,'/tennis-drills/','Browse Drills')}</div></details><section id="player-collections" class="practice-collections"><h2>Find your group.</h2><p class="lead">These collections explain useful formats and fair rotations for the people on your court.</p>${playerCards()}</section>`,'practice');
 page('/practice-planner/','Build your next tennis practice','Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players.',
   `<template id="group-picker">${picker(null)}</template>${initialChoices}<div class="practice-intro"><h1>Tennis practice planner <span>for 1–4 players.</span></h1><p class="lead">Start with a plan or choose your own drills.</p></div>`+
-  `${readyPlans(practiceNav(true))}<div class="notice" id="planner-notice" role="status" tabindex="-1"></div><div class="planner-layout" id="build-your-own"><form id="planner-form" class="planner-form"><h2>Build a Practice</h2><div class="planner-pair"><label>Players<select name="players">${[1,2,3,4].map(n=>`<option value="${n}" ${n===2?'selected':''}>${n} player${n>1?'s':''}</option>`).join('')}</select></label><label>Duration<select name="duration">${[30,45,60,90].map(n=>`<option value="${n}" ${n===60?'selected':''}>${n} minutes</option>`).join('')}<option value="custom">Custom</option></select></label><label id="custom-duration-label" hidden>Custom minutes (15–180)<input type="number" name="custom" min="15" max="180" step="1" value="60"></label></div><label>Activities in plan<select name="activityCount" aria-describedby="planner-activity-count-help">${activityCounts.map(count=>`<option value="${count}">${count}</option>`).join('')}</select></label><p id="planner-activity-count-help">Includes drills and games. One-minute transitions between activities fit within your chosen session time.</p><div class="planner-pair"><label>Level<select name="level">${options(levels)}</select></label><label>Goal<select name="goal" aria-describedby="planner-priorities">${options(goals)}</select></label></div><label>Focus (optional)<select name="focus" aria-describedby="planner-priorities">${options(focuses,'Any focus')}</select></label><p id="planner-priorities">Goal sets the overall emphasis. Focus gives matching activities extra priority within a varied plan.</p><fieldset><legend>Court &amp; equipment</legend><p>One court, rackets and balls. No basket or markers needed. Activity time includes ball retrieval and short pauses.</p><label class="check-label"><input type="checkbox" name="wall">Permitted practice wall available</label></fieldset><p>Advanced uses harder variations. Mixed uses each activity’s mixed-level guidance.</p><p>Saved locally on this device. No account needed.</p><button class="button" type="submit" disabled>Generate my plan</button></form>${initialFields}<section id="session-area" aria-label="Your practice plan"><div id="session-summary"></div><div id="session-controls" class="plan-toolbar"></div><div class="print-heading"><h2>CourtUmpire practice plan</h2><p id="print-summary"></p></div><div id="session-blocks"><div class="empty"><p class="eyebrow">Make time for a good hit</p><h2>Your next practice, mapped out.</h2><p>Generate a plan with an introductory activity, main practice and a finish. One-minute transitions between activities fit within your session time.</p><p>Use the library to add your own choices, then adjust, swap or reorder.</p></div></div></section></div>`,'planner');
+  `${readyPlans(practiceNav(true))}<div class="notice" id="planner-notice" role="status" tabindex="-1"></div><div class="planner-layout" id="build-your-own"><form id="planner-form" class="planner-form" autocomplete="off">
+    <h2>Build a practice</h2>
+    <fieldset><legend>Players</legend>
+      ${segments('players','Players in practice',[1,2,3,4],2,['1','2','3','4'])}
+    </fieldset>
+    <fieldset><legend>Practice time</legend>
+      ${segments('duration','Practice time',[30,45,60,90,'custom'],60,['30 min','45 min','60 min','90 min','Custom'])}
+      <label id="custom-duration-label" hidden>Custom minutes (15–180)<input type="number" inputmode="numeric" name="custom" required min="15" max="180" step="1" value="60"></label>
+    </fieldset>
+    <div class="planner-pair">
+      <label>Drills<select name="activityCount">${activityCounts.map(count=>`<option value="${count}">${count}</option>`).join('')}</select></label>
+      <label>Practice level<select name="level" aria-describedby="level-help">${options(levels)}</select></label>
+    </div>
+    <p id="level-help">Practice level can include easier drills. Library difficulty matches the exact drill level.</p>
+    <label>Skill focus<select name="focus" aria-describedby="planner-priorities">${options(focuses,'Any skill')}</select></label>
+    <label>Training goal<select name="goal" aria-describedby="planner-priorities">${options(goals)}</select></label>
+    <label class="check-label"><input type="checkbox" name="wall" value="1">Permitted practice wall available</label>
+    <div id="builder-feedback" role="status" aria-atomic="true"></div>
+    <button id="adjust-plan" type="button" class="secondary" hidden></button>
+    <button class="button" type="submit" disabled>Review practice</button>
+    <details><summary>Court, equipment &amp; planning notes</summary>
+      <p>One court, rackets and balls. No basket or markers needed. Activity time includes ball retrieval and short pauses.</p>
+      <p id="planner-priorities">Goal sets the overall emphasis. Focus gives matching activities extra priority within a varied plan.</p>
+      <p>Advanced uses harder variations. Mixed uses each activity’s mixed-level guidance.</p>
+      <p>Saved locally on this device. No account needed.</p>
+    </details>
+  </form><section id="builder-review" hidden></section>${initialFields}<section id="session-area" aria-label="Your practice plan"><div id="session-summary"></div><div id="session-controls" class="plan-toolbar"></div><div class="print-heading"><h2>CourtUmpire practice plan</h2><p id="print-summary"></p></div><div id="session-blocks"><div class="empty"><p class="eyebrow">Make time for a good hit</p><h2>Your next practice, mapped out.</h2><p>Generate a plan with an introductory activity, main practice and a finish. One-minute transitions between activities fit within your session time.</p><p>Use the library to add your own choices, then adjust, swap or reorder.</p></div></div></section></div>`,'planner');
 page('/tennis-drills/','Tennis games and drills for 1–4 players',`Find ${activities.length} illustrated tennis drills and practice games. Filter by players, level, focus and activity type, then add them to your practice plan.`,
   `<div class="library-title"><h1>Drill library</h1><button type="button" id="view-switch" hidden></button></div>
   <form class="filters" id="library-filters" autocomplete="off">
@@ -223,7 +249,7 @@ page('/tennis-drills/','Tennis games and drills for 1–4 players',`Find ${activ
 function segments(name, label, values, active, labels) {
   return `<div class="segments" role="group" aria-label="${label}">
     <select aria-label="${label}" name="${name}">${values.map((n,i)=>`<option value="${n}" ${active===n?'selected':''}>${labels[i]}</option>`).join('')}</select>
-    ${values.map((n,i)=>`<button type="button" data-choice-value="${n}" aria-label="${name==='players' && n ? n+' player'+(n===1?'':'s'):labels[i]}" aria-pressed="${active===n}">${labels[i]}</button>`).join('')}
+    ${values.map((n,i)=>`<button type="button" data-choice-value="${n}" aria-label="${name==='players' && n ? n+' player'+(n===1?'':'s'):labels[i]}" aria-pressed="${active===n}">${name==='players' && label==='Players in practice' ? `<b>${n}</b>${n===1?'Solo':'players'}` : labels[i]}</button>`).join('')}
   </div>`;
 }
 for (const p of playerPages) page(`/tennis-drills/${p.slug}/`,`Tennis games and drills for ${p.count} player${p.count>1?'s':''}`,p.count === 4 ? 'Choose tennis drills and practice games for 4 players on one court. Compare cooperative rallies, doubles serve and return, and partner rotations by level and time.' : p.intro,

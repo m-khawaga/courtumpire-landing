@@ -84,7 +84,7 @@ function presentFields() {
   const query = new URLSearchParams(location.search);
   const back = performance.getEntriesByType('navigation')[0]?.type==='back_forward';
   const restored = library && back && history.state?.drillReturn;
-  const values = restored?.filters || Object.fromEntries(query);
+  const values = restored?.filters || (!library && history.state?.builderFields) || Object.fromEntries(query);
   if (library) {
     if (matchMedia('(max-width:760px)').matches) document.body.dataset.layout = 'list';
     try {
@@ -92,7 +92,7 @@ function presentFields() {
       if (['list','grid'].includes(mode)) document.body.dataset.layout = mode;
     } catch { /* Default responsive layout. */ }
   }
-  if (!library && !(location.hash==='#build-your-own' && values.players && values.duration)) return;
+  if (!library && !history.state?.builderFields && !(location.hash==='#build-your-own' && values.players && values.duration)) return;
   if (library && !['players','focus','type','level','search','wall','guide','equipment'].some(k=>values[k])) return;
   for (const control of form.elements) {
     const value = values[control.name];

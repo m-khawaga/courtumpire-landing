@@ -61,6 +61,39 @@ function describe(plan) {
   return `${group(players)} · ${total(plan)} min · ${level} · ${focus || 'Any skill'} · ${plan.blocks.length} drills`;
 }
 
+// Both the picker and custom builder compare storage again at the moment of use.
+export function showProposal(review, draft, {read, apply}, focus, confirm = false) {
+  const {plan,objective} = draft;
+  const gaps = plan.blocks.length-1;
+  const saved = read();
+  const replacing = confirm && saved;
+  review.innerHTML = `<strong>${draft.custom?'Custom practice':objective?'Quick Practice':'Recommended'}</strong>
+    <h2 tabindex="-1">${replacing?'Replace your session?':group(plan.settings.players)+' · '+total(plan)+' min'}</h2>
+    ${replacing ? `<p>Current session<br><b>${escape(saved.label)}</b></p><p>Proposed practice<br><b>${escape(describe(plan))}</b></p>` :
+      `<p>${escape(plan.settings.level)} · ${escape(plan.settings.focus || 'Any skill')} · ${plan.blocks.length} drills</p>`}
+    <div class="pick-total">${total(plan)-gaps} min drills + ${gaps} min transitions · ${total(plan)} min</div>
+    <ol>${plan.blocks.map(({id,minutes},i)=>{
+      const a = byId.get(id);
+      return `<li>${i+1}${image(a)}<a href="/tennis-drills/${a.slug}/">${escape(a.title)}</a><b>${minutes} min</b></li>`;
+    }).join('')}</ol>
+    <p>${replacing?'This replaces the current order and all saved edits on this device.':saved?'Your current session stays saved until you confirm.':'Allow one minute between drills.'}</p>
+    <div class="pick-actions"><button type="button">Cancel</button><button type="button" data-use>${replacing?'Replace session':'Use this plan'}</button></div>`;
+  if (focus) {
+    review.querySelector('h2').focus({preventScroll:true});
+    review.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  review.querySelector('button').onclick = () => history.back();
+  review.querySelector('[data-use]').onclick = () => {
+    const current = read();
+    if (current && (!replacing || current.signature !== saved.signature)) {
+      showProposal(review,draft,{read,apply},true,true);
+      return;
+    }
+    apply(structuredClone(plan));
+    history.back();
+  };
+}
+
 function mountPicker(root, {read, apply}) {
   const form = root.querySelector('form');
   const review = root.querySelector('#pick-review');
@@ -111,35 +144,7 @@ function mountPicker(root, {read, apply}) {
       if (focus) button.focus({preventScroll:true});
       return;
     }
-    const {plan,objective} = draft;
-    const gaps = plan.blocks.length-1;
-    const saved = read();
-    const replacing = view==='confirm' && saved;
-    review.innerHTML = `<strong>${objective?'Quick Practice':'Recommended'}</strong>
-      <h2 tabindex="-1">${replacing?'Replace your session?':group(plan.settings.players)+' · '+total(plan)+' min'}</h2>
-      ${replacing ? `<p>Current session<br><b>${escape(saved.label)}</b></p><p>Proposed practice<br><b>${escape(describe(plan))}</b></p>` :
-        `<p>${escape(plan.settings.level)} · ${escape(plan.settings.focus || 'Any skill')} · ${plan.blocks.length} drills</p>`}
-      <div class="pick-total">${total(plan)-gaps} min drills + ${gaps} min transitions · ${total(plan)} min</div>
-      <ol>${plan.blocks.map(({id,minutes},i)=>{
-        const a = byId.get(id);
-        return `<li>${i+1}${image(a)}<a href="/tennis-drills/${a.slug}/">${escape(a.title)}</a><b>${minutes} min</b></li>`;
-      }).join('')}</ol>
-      <p>${replacing?'This replaces the current order and all saved edits on this device.':saved?'Your current session stays saved until you confirm.':'Allow one minute between drills.'}</p>
-      <div class="pick-actions"><button type="button">Cancel</button><button type="button" data-use>${replacing?'Replace session':'Use this plan'}</button></div>`;
-    if (focus) {
-      review.querySelector('h2').focus({preventScroll:true});
-      root.scrollIntoView({block:'start',behavior:'instant'});
-    }
-    review.querySelector('button').onclick = () => history.back();
-    review.querySelector('[data-use]').onclick = () => {
-      const current = read();
-      if (current && (!replacing || current.signature !== saved.signature)) {
-        show('confirm',true);
-        return;
-      }
-      apply(structuredClone(plan));
-      history.back();
-    };
+    showProposal(review,draft,{read,apply},focus);
   }
 
   function restore() {

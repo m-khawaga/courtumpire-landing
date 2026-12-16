@@ -2,7 +2,7 @@ import { mountOverview } from './session-overview.mjs?v=ux2';
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs?v=ux2';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=advanced1';
-import { defaults, SESSION_KEY, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs?v=advanced1';
+import { defaults, SESSION_KEY, compatible, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs?v=advanced1';
 import { illustrations } from './illustrations.mjs?v=lanes1';
 import { linkedPreview, instructions, escape } from './render.mjs?v=ux2';
 import { hydrateVideos } from './video.mjs';
@@ -59,7 +59,7 @@ async function exportPractice(button) {
 }
 function visit(mode) {
   if (!session?.blocks.length) return;
-  if (page !== 'planner' || $('#pick-review:not([hidden])')) {
+  if (page !== 'planner' || $('#pick-review:not([hidden]), #builder-review:not([hidden])')) {
     if (!savedHere) {
       overview.notify('Storage unavailable. Export your session here before leaving this page.');
       return;
@@ -266,7 +266,7 @@ const params = new URLSearchParams(location.search);
 const desiredPlayers = Number(params.get('players'));
 const groupEntry = page === 'planner' && [1,2,3,4].includes(desiredPlayers);
 if (page === 'practice' || (groupEntry && !location.hash)) {
-  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=ux4a2');
+  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=ux4b1');
   if (groupEntry) {
     // The existing Android group chooser opens the planner with ?players=N.
     // Reuse its four preset records and keep the original form and anchors below.
@@ -398,9 +398,10 @@ if (page === 'planner') {
     if (count) count.value = String(s.activityCount ?? defaults.activityCount);
     form.elements.duration.value = [30,45,60,90].includes(s.duration) ? String(s.duration) : 'custom';
     form.elements.custom.value = s.duration;
-    form.elements.wall.checked = s.facilities.includes('wall'); updateCustom();
+    form.elements.wall.checked = s.facilities.includes('wall');
+    form.dispatchEvent(new Event('input'));
   }
-  function updateCustom() { $('#custom-duration-label').hidden = form.elements.duration.value !== 'custom'; }
+
   // Use the same validated session, form controls and save/print path as a generated plan.
   const presets = $('#ready-made-plans');
   if (presets) {
@@ -468,23 +469,127 @@ if (page === 'planner') {
   } else {
     fill(groupEntry ? {...defaults, players:desiredPlayers} : session?.settings || defaults);
   }
-  form.elements.duration.addEventListener('change',updateCustom);
-  form.addEventListener('submit',event => {
-    event.preventDefault();
-    const data = new FormData(form);
-    const settings = { players:Number(data.get('players')), duration:Number(data.get('duration') === 'custom' ? data.get('custom') : data.get('duration')), goal:data.get('goal'), level:data.get('level'), focus:data.get('focus'), facilities:['court',...(data.has('wall')?['wall']:[])], equipment:['rackets','balls'], activityCount:data.has('activityCount') ? Number(data.get('activityCount')) : defaults.activityCount };
+
+  const {showProposal,describe} = await import('./practice-home.mjs?v=ux4b1');
+  const review = $('#builder-review');
+  const adjust = $('#adjust-plan');
+  const submit = form.querySelector('[type=submit]');
+  const fields = form.elements;
+  let committed = false;
+
+  function proposal() {
+    const custom = fields.duration.value === 'custom';
+    $('#custom-duration-label').hidden = !custom;
+    fields.custom.disabled = !custom;
+    const settings = {
+      players:Number(fields.players.value), duration:Number(custom ? fields.custom.value : fields.duration.value),
+      goal:fields.goal.value, level:fields.level.value, focus:fields.focus.value,
+      facilities:['court',...(fields.wall.checked?['wall']:[])], equipment:['rackets','balls'],
+      activityCount:Number(fields.activityCount.value)
+    };
+    const pool = compatible(settings);
+    const gaps = settings.activityCount-1;
+    const feedback = $('#builder-feedback');
+    const summary = document.createElement('strong');
+    summary.textContent = !custom || fields.custom.validity.valid ?
+      `${settings.duration-gaps} min of drills · ${gaps} min to change` : 'Check your practice time';
+    const note = document.createElement('p');
+    note.textContent = `${pool.length} eligible drills · 1 min between drills. `+
+      (settings.focus && !pool.some(a=>a.focus.includes(settings.focus)) ?
+        'No exact skill matches. Other skills will be used.' : 'Focus is a preference.');
+    feedback.replaceChildren(summary,note);
+    adjust.hidden = true;
     try {
-      const next = generate(settings);
-      const saved = load(storage);
-      if ((session?.blocks.length || saved.session || saved.invalid || saved.unavailable) && !confirm('Generate a new plan? This replaces the current activities and any edits.')) return;
-      session = next;
-      track('plan_generated',{tool_id:'practice_planner'});
-      courtsideIndex = null;
-      renderPlan();
-      if (persist()) announce(`Plan generated with ${activityLabel(session.blocks.length)}. One-minute transitions are included in your session time.`);
-      $('#session-area').scrollIntoView({ behavior:'instant', block:'start' });
+      const plan = generate(settings);
+      submit.disabled = false;
+      return {plan,custom:true};
+    } catch (error) {
+      submit.disabled = true;
+      const warning = document.createElement('p');
+      warning.textContent = error.message;
+      feedback.append(warning);
+      // Ask the generator itself for a feasible change. Do not copy its ranking or minimum rules.
+      if (custom && !fields.custom.validity.valid) return;
+      for (let count=settings.activityCount; count>=3; count--) {
+        if (count > pool.length) continue;
+        // Feasibility is monotonic for a fixed count. Find the first working minute.
+        const fits = duration => {
+          try { generate({...settings,duration,activityCount:count}); return true; }
+          catch { return false; }
+        };
+        if (fits(180)) {
+          let minutes = settings.duration, end = 180;
+          while (minutes < end) {
+            const mid = Math.floor((minutes + end)/2);
+            if (fits(mid)) end = mid;
+            else minutes = mid+1;
+          }
+          const alternative = {...settings,duration:minutes,activityCount:count};
+          adjust.textContent = `Use ${count} drills · ${minutes} min`;
+          adjust.hidden = false;
+          adjust.onclick = () => { fill(alternative); submit.focus(); };
+          return;
+        }
+      }
     }
-    catch(error) { notice(error.message);track('tool_error',{tool_id:'practice_planner',error_category:'validation'}); }
+  }
+
+  function update() {
+    const draft = proposal();
+    history.replaceState({...history.state,builderFields:Object.fromEntries(new FormData(form))},'');
+    return draft;
+  }
+  function display(draft, focus) {
+    review.hidden = !draft;
+    if (!draft) {
+      review.replaceChildren();
+      if (focus) submit.focus({preventScroll:true});
+      return;
+    }
+    showProposal(review,draft,{
+      read() {
+        const saved = load(storage);
+        const current = saved.session || session;
+        if (current?.blocks.length) return {label:describe(current), signature:JSON.stringify(current)};
+        if (saved.invalid || saved.unavailable) return {label:'Saved practice cannot be verified on this device.',signature:'unknown'};
+        return null;
+      },
+      apply(plan) {
+        session = plan;
+        track('plan_generated',{tool_id:'practice_planner'});
+        courtsideIndex = null;
+        renderPlan();
+        if (persist()) announce(`Plan generated with ${activityLabel(session.blocks.length)}. One-minute transitions are included in your session time.`);
+        committed = true;
+      }
+    },focus);
+  }
+
+  const stored = history.state?.builderFields;
+  if (stored) {
+    for (const [name,value] of Object.entries(stored)) {
+      const field = fields.namedItem(name);
+      if (field && field.type !== 'checkbox') field.value = value;
+    }
+    fields.wall.checked = stored.wall==='1';
+  }
+  form.addEventListener('input',update);
+  form.dispatchEvent(new Event('input'));
+  if (history.state?.reviewCustom) display(proposal(),false);
+  form.onsubmit = event => {
+    event.preventDefault();
+    const draft = update();
+    if (!draft) return;
+    history.pushState({...history.state,reviewCustom:true},'');
+    display(draft,true);
+  };
+  window.addEventListener('popstate',()=>{
+    if (!!history.state?.reviewCustom === !review.hidden) return;
+    display(history.state?.reviewCustom ? proposal() : null, true);
+    if (committed) {
+      committed = false;
+      requestAnimationFrame(()=>visit('edit'));
+    }
   });
   renderPlan();
   if (session && groupEntry && desiredPlayers !== session.settings.players && !$('#practice-picker')) announce(`Your saved ${session.settings.players}-player session is open. Use the form to create a ${desiredPlayers}-player plan.`);

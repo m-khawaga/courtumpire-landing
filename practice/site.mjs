@@ -83,7 +83,7 @@ const kind=document.body.dataset.page;
 if(['practice','planner','library','activity','players'].includes(kind)){
   // Start the picker graph while the shared practice module loads. Its owner
   // still awaits the same cached module when the session is ready.
-  if (kind==='practice') import('./practice-home.mjs?v=ux4a2').catch(()=>{});
+  if (kind==='practice') import('./practice-home.mjs?v=ux4b1').catch(()=>{});
   let app;
   try {
     [app] = await Promise.all([import('./app.mjs?v=ux4b1'),presentation]);
