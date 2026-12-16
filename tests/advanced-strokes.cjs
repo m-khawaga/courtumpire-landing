@@ -91,16 +91,19 @@ const actions = {
             error(xy(use, ...racket), xy(svg.querySelector('circle[r="8.5"]'), 0, 0)),
           );
           const support = xy(use, ...planted);
-          for (let i = id === 22 ? -100 : -52; i <= 55; i++) {
+          const sequence = [];
+          for (let i = id === 22 ? -100 : -52; i <= (id === 24 ? 62 : 55); i++) {
             set(at + i / 100);
             for (const slot of use.parentElement.children) {
               if (+slot.getAttribute('opacity') === 0) continue;
               const n = Number(slot.getAttribute('href').split('drill-p')[1]);
-              const foot = n === id ? planted : n === 21 ? [160, 496] : ready;
+              if (id === 24 && +slot.getAttribute('opacity') === 1 && sequence.at(-1) !== n) sequence.push(n);
+              const foot = n === id ? planted : n === 21 ? [160, 496] : n === 27 ? [140, 495] : ready;
               sole = Math.max(sole, error(support, xy(slot, ...foot)));
               checks++;
             }
           }
+          if (id === 24 && sequence.join(',') !== '3,27,24,27,3') throw Error('Blue slice order at ' + at);
         }
         return { checks, strings, sole };
       }, contacts);

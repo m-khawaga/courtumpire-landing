@@ -3,7 +3,7 @@
 import { ease, lerp } from '../drill-motion.mjs?v=advanced1';
 
 const ready = { 0: [269, 506, 0.196], 3: [264, 489, 0.16] };
-function stroke({ base, hit, soles, strings, scales, transitions, tilt, height, reach }) {
+function stroke({ base, hit, soles, strings, scales, transitions, tilt, height, reach, poseTurn = {} }) {
   const [x, y, z] = ready[base];
   const unit = (id) => 1.17 * (id === base ? z : scales[id]);
   const rx = (soles[base][0] - x) * unit(base),
@@ -35,7 +35,7 @@ function stroke({ base, hit, soles, strings, scales, transitions, tilt, height, 
         placement(id) {
           const [px, py] = soles[id];
           const calibrated = tilt && t >= tilt[0][0];
-          const a = calibrated ? lerp(t, tilt) * (id === hit ? reach[0] : 1) : lean;
+          const a = calibrated ? lerp(t, tilt) * (id === hit ? reach[0] : (poseTurn[id] ?? 1)) : lean;
           const h = calibrated ? 1 + (lerp(t, height) - 1) * (id === hit ? reach[1] : 1) : stretch;
           const foot = 'translate(' + rx + ' ' + ry + ') ';
           const turn = 'rotate(' + a + ') scale(1 ' + h + ') ';
@@ -162,12 +162,18 @@ export const tealSlice = stroke({
 export const blueSlice = stroke({
   base: 3,
   hit: 24,
-  soles: { 3: [145, 490], 24: [212, 496] },
+  // p27 is the same non-striking half-lunge on the way in and out.
+  soles: { 3: [145, 490], 24: [212, 496], 27: [140, 495] },
   strings: [64, 406],
-  scales: { 24: 0.20552 },
+  scales: { 24: 0.20552, 27: 0.18 },
+  // The half-lunge is already inclined. A smaller rotation keeps the
+  // trailing shoe down without moving the support or changing p24.
+  poseTurn: { 27: 0.18 },
   transitions: [
-    [-0.335, 0.088, 24],
-    [0.455, 0.099, 3],
+    [-0.43, 0.082, 27],
+    [-0.235, 0.077, 24],
+    [0.33, 0.087, 27],
+    [0.535, 0.094, 3],
   ],
   tilt: [
     [-1.95, 0],
