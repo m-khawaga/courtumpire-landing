@@ -13,10 +13,13 @@ const choices = (name, values, active) => values.map(n =>
   `<label><input type="radio" name="${name}" value="${n}" ${active===n?'checked':''}><span>${
     name === 'players' ? `<b>${n}</b>${n===1?'Solo':'players'}` : `${n} min`}</span></label>`).join('');
 
-function feature({plan, objective}) {
+function feature({plan, objective}, shared = false) {
   const {players, level} = plan.settings;
   const title = objective ? (players===2?'Singles':'Doubles') : players===1?'Solo practice':`Practice for ${players}`;
   const drills = plan.blocks.map(b=>byId.get(b.id));
+  if (shared) return `<div><strong>Suggested practice</strong>
+    <h2>${title} · ${total(plan)} min</h2>${drills.length} drills · ${escape(level)}
+    <p>First up · ${escape(drills[0].title)}</p></div>${image(drills[0])}`;
   const featured = drills.find(a=>a.focus.includes(plan.settings.focus)) || drills[0];
   const example = objective ? byId.get(players===2?'crosscourt-rally':'doubles-serve-return') : featured;
   return `<div><strong>${objective?'Quick Practice':'Recommended'}</strong>
@@ -62,7 +65,7 @@ function describe(plan) {
 }
 
 // Both the picker and custom builder compare storage again at the moment of use.
-export function showProposal(review, draft, {read, apply}, focus, confirm = false) {
+export function showProposal(review, draft, {read, apply, protect}, focus, confirm = false) {
   const {plan,objective} = draft;
   const gaps = plan.blocks.length-1;
   const saved = read();
@@ -85,6 +88,12 @@ export function showProposal(review, draft, {read, apply}, focus, confirm = fals
   review.querySelector('button').onclick = () => history.back();
   review.querySelector('[data-use]').onclick = () => {
     const current = read();
+    if (protect && current) return protect(current);
+    if (protect && saved) {
+      // The session was cleared while its proposal was open.
+      showProposal(review,draft,{read,apply,protect},true);
+      return;
+    }
     if (current && (!replacing || current.signature !== saved.signature)) {
       showProposal(review,draft,{read,apply},true,true);
       return;
@@ -94,14 +103,33 @@ export function showProposal(review, draft, {read, apply}, focus, confirm = fals
   };
 }
 
+function shortcuts(players) {
+  const links = players === 2 ? [
+    ['crosscourt-rally','Crosscourt rally'],
+    ['cooperative-volley','Cooperative volleys'],
+    ['down-the-line-target','Down the line']
+  ] : [[players===1?'1-player':players+'-players', players===1?'Solo collection':players+'-player collection']];
+  return `<h2>${players===2?'Shortcuts':'Collection'} · independent of filters</h2>
+    <div>${links.map(([slug,name])=>`<a href="/tennis-drills/${slug}/">${name}</a>`).join('')}</div>`;
+}
+
 function mountPicker(root, {read, apply}) {
   const form = root.querySelector('form');
   const review = root.querySelector('#pick-review');
   const fields = form.elements;
   const button = form.querySelector('button');
   // Move the existing destination, so tab order follows the visible order.
-  // Leave the embedded chooser and the no-script fallback in their original order.
-  if (document.body.dataset.page === 'practice' && !document.documentElement.dataset.cuApp) {
+  const home = document.body.dataset.page === 'practice';
+  const shared = home && !!document.documentElement.dataset.cuApp;
+  const quick = document.createElement('nav');
+  if (shared) {
+    form.classList.add('shared-practice');
+    form.querySelector('[data-custom]').textContent = 'Build custom';
+    quick.className = 'pick-shortcuts';
+    quick.setAttribute('aria-label','Drill shortcuts');
+    form.querySelector('.pick-links').before(quick);
+  }
+  if (home) {
     const actions = document.createElement('div');
     actions.className = 'pick-actions';
     button.before(actions);
@@ -114,6 +142,7 @@ function mountPicker(root, {read, apply}) {
   function update(params) {
     const settings = preferences(params);
     const {skills, matches, filters} = discovery(settings);
+    if (shared) quick.innerHTML = shortcuts(settings.players);
     fields.players.value = settings.players;
     fields.duration.value = settings.duration;
     fields.level.value = settings.level;
@@ -133,7 +162,7 @@ function mountPicker(root, {read, apply}) {
     const content = form.querySelector('[role=status]');
     try {
       draft = recommend(settings, curated);
-      content.innerHTML = feature(draft);
+      content.innerHTML = feature(draft, shared);
     } catch (error) {
       draft = null;
       content.textContent = error.message;
@@ -141,6 +170,38 @@ function mountPicker(root, {read, apply}) {
     content.style.removeProperty('min-height');
     button.disabled = !draft;
     history.replaceState({...history.state, picker:{params:String(context),explicit,wall}},'');
+  }
+
+  // A separate history entry gives system and toolbar Back the same semantics.
+  // Never authorize replacement from restored history or from a stale signature.
+  function protect(saved) {
+    if (!history.state?.confirmPractice) history.pushState({...history.state,confirmPractice:true},'');
+    view = 'confirm';
+    review.innerHTML = `<h2 tabindex="-1">Replace your session?</h2>
+      <p>My session · Saved<br><b>${escape(saved.label)}</b></p>
+      <p>Suggested practice<br><b>${escape(describe(draft.plan))}</b></p>
+      <p>Replacing removes the saved order, edits and progress on this device.</p>
+      <div class="pick-actions"><button type="button">Keep saved session</button>
+      <button type="button" data-use disabled>Replace session</button></div>`;
+    review.querySelector('h2').focus({preventScroll:true});
+    root.scrollIntoView({block:'start',behavior:'instant'});
+    const replace = review.querySelector('[data-use]');
+    const keep = review.querySelector('button');
+    const leave = () => { keep.disabled = replace.disabled = true; history.go(-2); };
+    keep.onclick = leave;
+    // A second tap at the previous button's coordinates must not authorize a write.
+    setTimeout(()=>{ if (replace.isConnected && !keep.disabled) replace.disabled = false; },600);
+    replace.onkeydown = event => { if (event.repeat) event.preventDefault(); };
+    replace.onclick = () => {
+      replace.disabled = true;
+      if (read()?.signature !== saved.signature || saved.signature === 'unknown') {
+        replace.textContent = 'Session changed. Review again';
+        keep.textContent = 'Back to practice';
+        return;
+      }
+      apply(structuredClone(draft.plan));
+      leave();
+    };
   }
 
   function show(next, focus) {
@@ -152,7 +213,11 @@ function mountPicker(root, {read, apply}) {
       if (focus) button.focus({preventScroll:true});
       return;
     }
-    showProposal(review,draft,{read,apply},focus);
+    if (shared && history.state?.confirmPractice) {
+      const current = read();
+      if (current) return protect(current);
+    }
+    showProposal(review,draft,{read,apply,protect:shared ? protect : null},focus);
   }
 
   function restore() {
@@ -177,6 +242,9 @@ function mountPicker(root, {read, apply}) {
     show('review',true);
   };
   window.addEventListener('popstate', () => {
+    if (shared && !!history.state?.confirmPractice !== (view === 'confirm')) {
+      return show(history.state?.reviewPractice?'review':'',true);
+    }
     if (!!history.state?.reviewPractice !== !!view) show(history.state?.reviewPractice?'review':'',true);
   });
   // Back can rebuild the document and restore scroll before the selected
@@ -184,7 +252,8 @@ function mountPicker(root, {read, apply}) {
   root.addEventListener('click', event => {
     if (!event.target.closest('a') || event.defaultPrevented || event.button ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    history.replaceState({...history.state, pickerScroll:scrollY, pickerHeight:form.querySelector('[role=status]').offsetHeight},'');
+    const pickerLink = shared ? [...root.querySelectorAll('a')].indexOf(event.target.closest('a')) : undefined;
+    history.replaceState({...history.state, pickerLink, pickerScroll:scrollY, pickerHeight:form.querySelector('[role=status]').offsetHeight},'');
   });
   restore();
   form.inert = false;
@@ -193,7 +262,10 @@ function mountPicker(root, {read, apply}) {
   document.documentElement.style.removeProperty('--pick-range');
   const offset = history.state?.pickerScroll;
   if (Number.isFinite(offset) && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
-    const align = () => requestAnimationFrame(()=>scrollTo({top:offset,behavior:'instant'}));
+    const align = () => requestAnimationFrame(()=>{
+      if (shared) root.querySelectorAll('a')[history.state?.pickerLink]?.focus({preventScroll:true});
+      scrollTo({top:offset,behavior:'instant'});
+    });
     align();
     if (document.readyState !== 'complete') window.addEventListener('pageshow',align,{once:true});
   }
