@@ -33,11 +33,21 @@ export const illustrations = new Map([
   ['controlled-overhead-feed','B prepares to lob to A near the service line, away from the shaded far right target.'],
   ['slice-low-lane','A and B face each other across the net in the left singles half with the far lane shaded.'],
   ['parallel-lane-pairs','A faces C on the left and B faces D on the right, with a ball for each straight rally.'],
+  ['solo-serve-targets','A starts behind the deuce baseline facing the wide half of the far left service box.'],
+  ['three-player-volley','Teal A faces Blue B and Pink C just inside the service lines, ready to feed to B.'],
+  ['shadow-recovery','A waits with a racket behind the centre mark. A dashed arrow points towards the right singles sideline.'],
 ]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';
-  const frame = `<img class="drill-still" src="/assets/drills/${id}-preview.webp?v=advanced1" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
+  const frame = `<img class="drill-still" src="/assets/drills/${id}-preview.webp?v=${id === 'solo-serve-targets' ? 'a12' : 'advanced1'}" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
   return eager ? frame : `<cu-rally data-id="${id}">${frame}</cu-rally>`;
 }
 
-export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=advanced1`;
+export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=${id === 'solo-serve-targets' ? 'a12' : 'advanced1'}`;
+
+export function openingKey(id) {
+  if (id === 'shadow-recovery') return 'Dashes = walk · No ball';
+  if (id === 'solo-serve-targets') return 'WIDE = shaded half';
+  if (id === 'three-player-volley') return 'A feeds to B · No bounces';
+  return 'Arrow = ball path · Ring = bounce';
+}

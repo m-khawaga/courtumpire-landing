@@ -1,4 +1,4 @@
-import { activities, byId } from './catalogue.mjs?v=advanced1';
+import { activities, byId } from './catalogue.mjs?v=a12';
 export const SESSION_KEY = 'courtumpire.practice.v1';
 export const activityCounts = [3, 4, 5, 6, 7, 8];
 export const defaults = Object.freeze({ players: 2, duration: 60, goal: 'A mix', level: 'Beginner', focus: '', facilities: ['court'], equipment: ['rackets', 'balls'], activityCount: activityCounts[0] });

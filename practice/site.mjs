@@ -83,10 +83,10 @@ const kind=document.body.dataset.page;
 if(['practice','planner','library','activity','players'].includes(kind)){
   // Start the picker graph while the shared practice module loads. Its owner
   // still awaits the same cached module when the session is ready.
-  if (kind==='practice') import('./practice-home.mjs?v=ux4b1').catch(()=>{});
+  if (kind==='practice') import('./practice-home.mjs?v=a12').catch(()=>{});
   let app;
   try {
-    [app] = await Promise.all([import('./app.mjs?v=ux4b2'),presentation]);
+    [app] = await Promise.all([import('./app.mjs?v=a12'),presentation]);
   } finally {
     const form = document.querySelector('form[data-pending-fields]');
     if (form) {
@@ -97,7 +97,7 @@ if(['practice','planner','library','activity','players'].includes(kind)){
   document.body.dataset.practiceReady='true';
   const publicPlanner = () => publicView() && !document.documentElement.dataset.cuNativePng;
   if (kind === 'planner' && publicPlanner()) {
-    app.enableBrowserPlan(import('./browser-plan.mjs?v=ux2'), publicPlanner);
+    app.enableBrowserPlan(import('./browser-plan.mjs?v=a12'), publicPlanner);
   }
 }
 if(['scoreboard','helper','result','quiz','rotation','checklist','kit','rules','score-sheet'].includes(kind) && !(kind==='scoreboard' && document.documentElement.dataset.cuApp==='1'))await import('../tools/app.mjs?v=ux2');
@@ -111,7 +111,7 @@ function publicView() {
 }
 const drillGrid=document.querySelector('#complete-instructions .detail-grid[data-drill]');
 if(drillGrid) {
-  import('./drill-launcher.mjs?v=session1').then(({offerDrill})=>offerDrill(drillGrid,publicView)).catch(()=>{
+  import('./drill-launcher.mjs?v=a12').then(({offerDrill})=>offerDrill(drillGrid,publicView)).catch(()=>{
     // This optional enhancement must never prevent the original instructions from working.
   });
 }

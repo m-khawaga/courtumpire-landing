@@ -16,6 +16,14 @@ import { routeDefinitions, routeByPath, publicPaths, canonicalPaths, canonicalUr
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = name => fs.readFileSync(path.join(root,name),'utf8');
 const write = (name, value) => { fs.mkdirSync(path.dirname(path.join(root,name)),{ recursive:true }); fs.writeFileSync(path.join(root,name),value.replace(/[ \t]+$/gm,'')); };
+// Use compact posters only on the long discovery list. The first two cards can
+// paint above the fold, so let the preload scanner discover their images.
+function libraryCard(activity, index) {
+  const html = card(activity);
+  if (!illustrations.has(activity.id)) return html;
+  const poster = html.replace('/assets/drills/', '/assets/drills/posters/');
+  return index < 2 ? poster.replace('loading="lazy"', 'fetchpriority="high"') : poster;
+}
 function navFor(section='',route='/') {
   return `<nav aria-label="Main navigation">${navigation.map(n => n.children ? `<details name="primary-navigation" class="nav-group ${section===n.section?'active':''}"><summary aria-expanded="false" aria-controls="menu-${n.section}"><span class="nav-indicator" aria-hidden="true">▸</span><span>${escape(n.label)}</span></summary><div class="nav-submenu" id="menu-${n.section}">${n.children.map(child=>`<a href="${child.href}" ${child.href===route?'aria-current="page" class="active"':''}>${escape(child.label)}</a>`).join('')}</div></details>` : `<a ${n.app ? 'class="button small-button" data-play-placement="header" target="_blank" rel="noopener noreferrer"' : ''} href="${n.href}">${escape(n.label)}</a>`).join('')}</nav>`;
 }
@@ -149,15 +157,16 @@ function page(route, title, description, body, kind) {
   }
   if (['practice','planner','library','activity','players'].includes(kind)) {
     output = output.replace('<title>', practiceHead(kind)+'<title>')
-      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=ux4b2');
+      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=a12');
   }
   if (['practice','planner','library'].includes(kind)) {
-    // Home uses only the embedded rules from weekly.css. Request them directly
+    // Home and the library use only the embedded rules from weekly.css. Request them directly
     // and preload the shared practice entry without raising its priority.
-    if (kind === 'practice') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
-    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux4b2"></head>');
-    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=ux4b1"></head>');
+    if (kind === 'practice' || kind === 'library') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
+    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=a12"></head>');
+    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=a12"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 #library-filters[data-pending-fields] ~ :is(.filter-bottom,#results) {display:none}
 #library-filters[data-pending-fields] ~ #library-notice {display:block;margin-bottom:100vh}
 #library-filters[data-pending-fields] ~ #library-notice::before {content:"Finding matching drills…"}
@@ -165,15 +174,15 @@ function page(route, title, description, body, kind) {
     if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux4b1"></head>');
   }
   if (['library','players','activity','planner'].includes(kind)) {
-    output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=ux4b2" media="screen"></head>');
+    output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=a11" media="screen"></head>');
   }
   if (hasPreviews) {
-    const control = '<button class="preview-toggle" type="button" hidden>Pause previews</button>';
+    const control = '<button class="preview-toggle" type="button" hidden>Pause autoplay</button>';
     const slot = kind === 'planner' ? '<!-- preview preference -->' : '<div class="activity-grid"';
     output = kind === 'library'
       ? output.replace('<!-- preview preference -->', control)
       : output.replace(slot, control+slot);
-    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=session1"></script></head>');
+    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=a12"></script></head>');
   }
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=session1">':'')+'</head>'));
 }
@@ -244,7 +253,7 @@ page('/tennis-drills/','Tennis games and drills for 1–4 players',`Find ${activ
     <!-- preview preference -->
   </form>${initialFields}
   <div class="filter-bottom"><h2 id="result-count" class="library-results-heading" role="status">${activities.length} drills</h2><button class="secondary" type="button" id="reset-filters" hidden>Clear filters</button></div>
-  <div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid" id="results">${activities.map(card).join('')}</div>
+  <div id="library-notice" class="notice" role="status" tabindex="-1"></div><div class="activity-grid" id="results">${activities.map(libraryCard).join('')}</div>
   <section class="library-more"><h2>Tennis games and drills for 1–4 players</h2><p>Search by player count or focus. Each drill includes instructions and variations.</p>${practiceNav()}${playerCards()}</section>`,'library');
 
 function segments(name, label, values, active, labels) {
@@ -267,7 +276,7 @@ function drillDemo(a) {
  <div class="drill-chapters" role="group" aria-label="Jump to a step">${chapters.map(([, label], i) => `<button type="button">0${i + 1} ${label}</button>`).join('')}</div>
  <small>Yellow badge = hitter · Ring = bounce${drill.footwork ? ' · Dashes = reset' : ''}</small>`;
   return `<div class="drill-demo">
-    <div class="drill-options"><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf?v=advanced1">Download drill PDF</a></div>
+    <div class="drill-options"><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf?v=${['solo-serve-targets','three-player-volley','shadow-recovery'].includes(a.id) ? 'a12' : 'advanced1'}">Download drill PDF</a></div>
     ${preview(a.id,true)}<div class="drill-player">${shell}</div>${court(a)}
     <div class="drill-status" role="status"></div>
   </div>`;

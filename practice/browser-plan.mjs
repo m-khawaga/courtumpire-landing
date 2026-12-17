@@ -1,9 +1,9 @@
-import { illustrations, openingPath } from './illustrations.mjs?v=lanes1';
+import { illustrations, openingKey, openingPath } from './illustrations.mjs?v=a12';
 import { getClubLogo } from '../tools/club-logo.mjs';
 import { brand } from '../tools/brand.mjs?v=ux2';
-import { byId } from './catalogue.mjs?v=advanced1';
-import { activityLabel, total } from './core.mjs?v=advanced1';
-import { court, escape as e } from './render.mjs?v=ux2';
+import { byId } from './catalogue.mjs?v=a12';
+import { activityLabel, total } from './core.mjs?v=a12';
+import { court, escape as e } from './render.mjs?v=a12';
 
 // The first approved coaching panel of each handout. Never load the animation player to print.
 const qr = new Image();
@@ -43,7 +43,7 @@ function diagram(a) {
   const panel = images.get(a.id);
   if (!panel?.naturalWidth) return court(a);
   return `<figure class="court-figure"><img src="${panel.src}" alt="${illustrations.get(a.id)}">
-    <figcaption>Arrow = ball path · Ring = bounce</figcaption></figure>`;
+    <figcaption>${openingKey(a.id)}</figcaption></figure>`;
 }
 
 function note(label, text) {

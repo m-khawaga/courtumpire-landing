@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // Use the planner’s exact module URL so pool membership also checks object identity.
-import { activities, byId } from '../practice/catalogue.mjs?v=advanced1';
+import { activities, byId } from '../practice/catalogue.mjs?v=a12';
 import { defaults, generate, compatible, conflicts, total, swapOptions, add, restore, save, load, summary } from '../practice/core.mjs';
 import { printReport } from '../practice/print-plan.mjs';
 import { adMode, advertising } from '../practice/ads-config.mjs';

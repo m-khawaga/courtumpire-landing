@@ -1,4 +1,4 @@
-import { compatible, defaults, focuses, generate, levels } from './core.mjs?v=advanced1';
+import { compatible, defaults, focuses, generate, levels } from './core.mjs?v=a12';
 
 export const counts = new Map([[30, 3], [45, 4], [60, 4], [90, 6]]);
 

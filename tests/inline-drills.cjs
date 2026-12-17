@@ -6,6 +6,7 @@ const center = (court) => court.evaluate((el) => el.scrollIntoView({ block: 'cen
 const time = (court) => court.evaluate((el) => el.at);
 const wait = async (p, court, min = 0) =>
   p.waitForFunction(([el, min]) => el.at > min, [await court.elementHandle(), min]);
+const control = (court) => court.locator('xpath=ancestor::a[1]/..').locator('.play-preview');
 async function play(p, court, mobile, kind) {
   const url = p.url();
   await center(court);
@@ -16,6 +17,11 @@ async function play(p, court, mobile, kind) {
     await court.hover();
     await p.waitForTimeout(70);
     assert.equal(await time(court), 0, 'ignore incidental hover');
+  }
+  if (mobile) {
+    await p.waitForTimeout(330);
+    assert.equal(await time(court), 0);
+    await control(court).tap();
   }
   await wait(p, court, 0.2);
   assert.equal(p.url(), url);
@@ -47,7 +53,12 @@ async function play(p, court, mobile, kind) {
   const at = await time(court);
   await p.waitForTimeout(300);
   assert.equal(await time(court), at, 'paused on leave');
-  if (mobile) await center(court);
+  if (mobile) {
+    await center(court);
+    await p.waitForTimeout(310);
+    assert.equal(await time(court), at);
+    await control(court).tap();
+  }
   else await court.hover();
   await wait(p, court, at + 0.08);
   assert((await time(court)) < at + 1, 'resume the held frame');
@@ -67,6 +78,9 @@ async function interactionEdges(browser, origin) {
   await p.locator('[data-choice=rejected]').tap();
   const court = p.locator('cu-rally').first();
   await center(court);
+  await p.waitForTimeout(500);
+  assert.equal(await time(court), 0);
+  await control(court).tap();
   await wait(p, court, 0.2);
   await p.evaluate(() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
@@ -95,16 +109,26 @@ async function interactionEdges(browser, origin) {
   assert.equal(p.url(), url);
   assert((await p.evaluate(() => scrollY)) > before + 100);
   await center(court);
+  if (['Play', 'Resume'].includes(await control(court).getAttribute('data-action'))) await control(court).tap();
   await wait(p, court, 0.6);
+  await control(court).tap();
+  assert.match(await control(court).getAttribute('aria-label'), /^Resume preview of .+/);
+  const stoppedManually = await time(court);
+  await p.waitForTimeout(250);
+  assert.equal(await time(court), stoppedManually);
   // Switch to a mouse on a touch-capable device, then back to touch.
   await court.hover();
+  await wait(p, court, stoppedManually + 0.1);
   await p.mouse.move(10, 10);
   const held = await time(court);
   await p.waitForTimeout(420);
   assert.equal(await time(court), held);
   await p.locator('.activity-card:has(cu-rally) .eyebrow').first().tap();
+  await p.waitForTimeout(350);
+  assert.equal(await time(court), held, 'a tap outside Play must not start a preview');
+  await control(court).tap();
   await wait(p, court, held + 0.1);
-  // Place two real cards in the same viewport and change which is closest.
+  // Place two real cards in the same viewport and explicitly switch playback.
   await p.evaluate(() => {
     const [a, b] = [...document.querySelectorAll('cu-rally')].map((e) => e.closest('article'));
     a.after(b);
@@ -114,6 +138,7 @@ async function interactionEdges(browser, origin) {
   await wait(p, court, 0.2);
   const other = p.locator('cu-rally').nth(1);
   await center(other);
+  await control(other).tap();
   await wait(p, other, 0.3);
   const stopped = await time(court);
   await p.waitForTimeout(320);
@@ -125,6 +150,7 @@ async function interactionEdges(browser, origin) {
   assert(await detached.evaluate((e, t) => e.at === t && e.controller.signal.aborted, end));
   await p.goto(origin + '/tennis-drills/cooperative-volley/');
   await center(court);
+  await control(court).tap();
   await wait(p, court, 0.15);
   await p.goto(origin + '/practice-planner/');
   await p.locator('#singles-60 summary').tap();
@@ -139,7 +165,8 @@ async function interactionEdges(browser, origin) {
     await p.goto(url);
     await p.waitForSelector('body[data-practice-ready]');
     await center(court);
-    await p.waitForFunction((e) => (e.classList.contains('unavailable') || e.controller?.signal.aborted) && e.shadowRoot.querySelector('svg').hasAttribute('hidden'), await court.elementHandle());
+    if (fail !== '-preview.webp') await control(court).tap();
+    await p.waitForFunction((e) => (e.classList.contains('unavailable') || e.controller?.signal.aborted) && (!e.shadowRoot || e.shadowRoot.querySelector('svg').hasAttribute('hidden')), await court.elementHandle());
     const fallback = fail === '-preview.webp' ? '.thumbnail > svg' : 'cu-rally img';
     assert(await p.locator('.activity-card:has(cu-rally)').first().locator(fallback).isVisible());
     const link = p.locator('.activity-card:has(cu-rally) .drill-link').first();
@@ -149,7 +176,7 @@ async function interactionEdges(browser, origin) {
       await link.evaluate((e) => e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none'),
     );
     await p.keyboard.press('Enter');
-    await p.waitForURL(origin + '/tennis-drills/crosscourt-rally/');
+    await p.waitForURL(origin + '/tennis-drills/shadow-recovery/');
   }
   assert.deepEqual(errors, []);
   await p.close();
@@ -157,10 +184,10 @@ async function interactionEdges(browser, origin) {
   await plain.goto(url);
   assert.equal(await plain.locator('.activity-card .drill-link').count(), 50);
   await plain.locator('cu-rally img').first().click();
-  await plain.waitForURL(origin + '/tennis-drills/crosscourt-rally/');
+  await plain.waitForURL(origin + '/tennis-drills/shadow-recovery/');
   await plain.close();
   console.log(
-    'Touch drag, hybrid input, nearest preview, cleanup, Quick Practice Back, keyboard, JS and asset fallbacks OK',
+    'Touch drag, hybrid input, manual previews, cleanup, Quick Practice Back, keyboard, JS and asset fallbacks OK',
   );
 }
 (async () => {
@@ -192,13 +219,12 @@ async function interactionEdges(browser, origin) {
             u.pathname,
           ) &&
           u.search !==
-            (['/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) ? '?v=ux4b2' :
-              /drill-(player|loader|scene)\.mjs$/.test(u.pathname) ? '?v=lanes1' :
-              ['/practice/practice.css','/practice/render.mjs','/practice/browser-plan.mjs','/practice/print-plan.mjs'].includes(u.pathname) ? '?v=ux2' : '?v=session1')
+            (u.pathname === '/practice/practice.css' ? '?v=ux2' :
+              u.pathname === '/practice/drill-scene.mjs' ? '?v=a1a1' : '?v=a12')
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && u.search !== '?v=session1') return r.abort();
-        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=ux2') return r.abort();
+        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=a12') return r.abort();
         return r.continue();
       });
       const activate = (el) => (mobile ? el.tap() : el.click());
@@ -227,7 +253,7 @@ async function interactionEdges(browser, origin) {
         ),
       );
       const cards = all.filter({ has: p.locator('cu-rally') });
-      assert.equal(await cards.count(), 18);
+      assert.equal(await cards.count(), 21);
       const pilots = cards.filter({
         has: p.locator('cu-rally[data-id="crosscourt-rally"],cu-rally[data-id="doubles-serve-return"]'),
       });
@@ -244,7 +270,7 @@ async function interactionEdges(browser, origin) {
         if (!mobile) await court.hover();
         await p.waitForTimeout(360);
         assert.equal(await time(court), at);
-        assert.equal(await p.getByText('Resume previews', { exact: true }).count(), 1);
+        assert.equal(await p.getByText('Allow autoplay', { exact: true }).count(), 1);
         await activate(p.locator('.preview-toggle'));
         assert.equal(await card.locator('summary,.preview-toggle').count(),0);
         const detail = await browser.newPage();
@@ -285,13 +311,24 @@ async function interactionEdges(browser, origin) {
       // Wait until the browser has finished restoring the preceding scroll
       // offset, then put the preview in view and check its actual visibility.
       await p.waitForSelector('body[data-practice-ready]');
-      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      // On mobile Chromium the restored scroll may still be animating across
+      // dozens of frames after load. Let it settle before issuing the test scroll.
+      await p.evaluate(async () => {
+        let previous = scrollY;
+        for (let stable = 0, frames = 0; stable < 5; frames++) {
+          if (frames > 180) throw Error('Restored page never stopped scrolling');
+          await new Promise(requestAnimationFrame);
+          stable = scrollY === previous ? stable + 1 : 0;
+          previous = scrollY;
+        }
+      });
       await center(session);
       assert(await session.evaluate(el=>{
         const r=el.getBoundingClientRect();
         return r.top >= 0 && r.bottom <= innerHeight;
       }), 'restored session preview must fit the viewport');
       if (!mobile) await session.hover();
+      else await control(session).tap();
       await wait(p, session, 0.1);
       const saved = await p.evaluate((k) => localStorage.getItem(k), key);
       assert(saved);
@@ -319,6 +356,13 @@ async function interactionEdges(browser, origin) {
       await p.waitForTimeout(500);
       assert.equal(await time(reduced), 0);
       assert(await reduced.locator('img').isVisible());
+      await control(reduced).focus();
+      await p.keyboard.press('Enter');
+      await wait(p, reduced, 0.1);
+      await p.keyboard.press('Space');
+      const frozen = await time(reduced);
+      await p.waitForTimeout(300);
+      assert.equal(await time(reduced), frozen);
       assert.deepEqual(errors, []);
       console.log(
         width,

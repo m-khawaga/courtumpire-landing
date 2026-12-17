@@ -45,7 +45,8 @@ def handout(source):
 
     label(EDGE, 37, 'Court', 22, bold=True)
     label(EDGE + page.stringWidth('Court', 'Helvetica-Bold', 22), 37, 'Umpire', 22, TEAL, True)
-    label(RIGHT, 36, f"{drill['players'][0]} PLAYERS    /    {drill['level'].upper()}    /    {drill['suggested']} MIN",
+    people = '1 PLAYER' if drill['players'][0] == 1 else f"{drill['players'][0]} PLAYERS"
+    label(RIGHT, 36, f"{people}    /    {drill['level'].upper()}    /    {drill['suggested']} MIN",
           10, TEAL, True, True)
     rule(51, TEAL, 1.4)
     label(EDGE, 80, drill['title'], 23, bold=True)
@@ -67,7 +68,13 @@ def handout(source):
     label(EDGE, 717, 'Scoring and rotation', 13.5, bold=True)
     copy(EDGE, 735, drill['scoring'] + ' ' + drill['rotation'], 10.5, WIDTH, 5)
     rule(800)
-    label(EDGE, 820, 'Pause to clear loose balls before starting again.', 9.25, INK)
+    if data.get('qr'):
+        from reportlab.graphics.barcode import createBarcodeDrawing
+        url = 'https://courtumpire.com/tennis-drills/' + drill['slug'] + '/'
+        code = createBarcodeDrawing('QR', value=url, width=38, height=38)
+        code.drawOn(page, 358, 2)
+        page.linkURL(url, (358, 2, 396, 40))
+    label(EDGE, 820, 'Leave room for the swing on both sides.' if data.get('ballFree') else 'Pause to clear loose balls before starting again.', 9.25, INK)
     label(RIGHT, 820, 'Full drill at courtumpire.com', 10, TEAL, True, True)
     page.linkURL('https://courtumpire.com/tennis-drills/' + drill['slug'] + '/', (RIGHT-136,H-823,RIGHT,H-809))
     page.showPage()

@@ -1,4 +1,4 @@
-import { illustrations } from './illustrations.mjs?v=lanes1';
+import { illustrations } from './illustrations.mjs?v=a12';
 
 // The build reads all chapters. Browser clients request only the selected definition.
 export async function loadDrill(id) {
@@ -8,5 +8,6 @@ export async function loadDrill(id) {
   }
   if (id === 'parallel-lane-pairs')
     return (await import('./sequences/parallel-lane-pairs.mjs?v=lanes1')).default;
-  return (await import(`./sequences/${id}.mjs?v=advanced2`)).default;
+  const version = ['solo-serve-targets', 'three-player-volley', 'shadow-recovery'].includes(id) ? 'a12' : 'advanced2';
+  return (await import(`./sequences/${id}.mjs?v=${version}`)).default;
 }
