@@ -174,7 +174,7 @@ function page(route, title, description, body, kind) {
     if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux4b1"></head>');
   }
   if (['library','players','activity','planner'].includes(kind)) {
-    output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=a11" media="screen"></head>');
+    output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=a14" media="screen"></head>');
   }
   if (hasPreviews) {
     const control = '<button class="preview-toggle" type="button" hidden>Pause autoplay</button>';
@@ -182,7 +182,7 @@ function page(route, title, description, body, kind) {
     output = kind === 'library'
       ? output.replace('<!-- preview preference -->', control)
       : output.replace(slot, control+slot);
-    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=a12"></script></head>');
+    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=a14"></script></head>');
   }
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=session1">':'')+'</head>'));
 }

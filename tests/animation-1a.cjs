@@ -284,13 +284,25 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
       return r.continue();
     });
     const library = home + '/tennis-drills/?cu-app=1&cu-theme=light';
+    // Check at the render boundary, before the permitted automatic start.
+    await touch.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        if (!document.body?.dataset.practiceReady) return;
+        observer.disconnect();
+        window.startup = {
+          started: [...document.querySelectorAll('cu-rally')].some(el => el.controller),
+          requests: performance.getEntriesByType('resource').map(e => e.name)
+        };
+      });
+      observer.observe(document, {subtree:true, attributes:true, attributeFilter:['data-practice-ready']});
+    });
     await touch.goto(library);
-    const play = (id) => touch.locator('.activity-card:has(cu-rally[data-id="' + id + '"]) .play-preview').tap();
-    await touch.waitForTimeout(600);
-    assert.equal(await touch.locator('cu-rally').evaluateAll(nodes => nodes.some(el => el.controller)), false);
-    assert.deepEqual(await touch.evaluate(() => performance.getEntriesByType('resource')
-      .filter(e => /\/(poses|sequences)\/|drill-(loader|scene|motion|sequences)\.mjs/.test(e.name)).map(e => e.name)), []);
-    await play('shadow-recovery');
+    await touch.waitForSelector('body[data-practice-ready]');
+    assert.equal(await touch.locator('.play-preview:visible').count(), 0);
+    assert.equal(await touch.evaluate(() => window.startup.started), false);
+    assert.deepEqual(await touch.evaluate(() => window.startup.requests
+      .filter(name => /\/(poses|sequences)\/|drill-(loader|scene|motion|sequences)\.mjs/.test(name))), []);
+    // The first visible court starts without a tap and fails independently.
     await touch.waitForFunction(
       () => document.querySelector('cu-rally[data-id=shadow-recovery]').controller?.signal.aborted,
     );
@@ -298,7 +310,8 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
     const scrollToCourt = async (id) => {
       const target = touch.locator('cu-rally[data-id="' + id + '"]').first();
       await target.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      await play(id);
+      const manual = touch.locator('.activity-card:has(cu-rally[data-id="' + id + '"]) .play-preview');
+      if (await manual.isVisible()) await manual.tap();
       await touch.waitForFunction((el) => el.at > 0, await target.elementHandle());
     };
     await scrollToCourt('solo-serve-targets');
@@ -333,15 +346,15 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
       0,
     );
     const globalToggle = touch.locator('.preview-toggle');
-    assert.equal(await globalToggle.textContent(), 'Allow autoplay');
+    assert.equal(await globalToggle.textContent(), 'Resume autoplay');
     await scrollToCourt('shadow-recovery');
     const shadowButton = touch.locator('.activity-card:has(cu-rally[data-id=shadow-recovery]) .play-preview');
     assert.match(await shadowButton.getAttribute('aria-label'), /^Pause preview of .+/);
     const started = (await times())['shadow-recovery'];
     // Avoid scrolling the active preview away while changing the global preference.
     await globalToggle.evaluate((el) => el.click());
-    await touch.waitForTimeout(250);
-    assert((await times())['shadow-recovery'] > started);
+    assert(await shadowButton.isHidden());
+    await touch.waitForFunction(t => document.querySelector('cu-rally[data-id=shadow-recovery]').at > t, started);
     assert.equal(await globalToggle.textContent(), 'Pause autoplay');
     await globalToggle.evaluate((el) => el.click());
     const held = await times();

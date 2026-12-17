@@ -179,7 +179,7 @@ const dialog = (p,selector,accept=false) => {
     assert(await p.locator(bar).isHidden());
     await p.tap('.preview-toggle');
     await p.reload();
-    await p.getByRole('button',{name:'Allow autoplay'}).tap();
+    await p.getByRole('button',{name:'Resume autoplay'}).tap();
     assert.equal(await p.locator('.preview-toggle').count(),1);
     await p.click('[data-add=parallel-lane-pairs]');
     const first = await read(p);
