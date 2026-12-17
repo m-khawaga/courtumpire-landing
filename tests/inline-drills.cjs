@@ -214,14 +214,13 @@ async function interactionEdges(browser, origin) {
             u.pathname,
           ) &&
           u.search !==
-            (u.pathname === '/practice/practice.css' ? '?v=ux2' :
-              u.pathname === '/practice/inline-drills.mjs' ? '?v=a14' :
-              u.pathname === '/practice/drill-scene.mjs' ? '?v=a1a1' : '?v=a12')
+            (u.pathname === '/practice/practice.css' ? '?v=ux2' : u.pathname === '/practice/drill-scene.mjs' ? '?v=b1' :
+              '?v=b11')
         )
           return r.abort();
         if (u.pathname === '/practice/discovery.css' && u.search !== '?v=a14') return r.abort();
         if (u.pathname === '/practice/drill.css' && u.search !== '?v=session1') return r.abort();
-        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=a12') return r.abort();
+        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=b11') return r.abort();
         return r.continue();
       });
       const activate = (el) => (mobile ? el.tap() : el.click());
@@ -250,7 +249,7 @@ async function interactionEdges(browser, origin) {
         ),
       );
       const cards = all.filter({ has: p.locator('cu-rally') });
-      assert.equal(await cards.count(), 21);
+      assert.equal(await cards.count(), 50);
       const pilots = cards.filter({
         has: p.locator('cu-rally[data-id="crosscourt-rally"],cu-rally[data-id="doubles-serve-return"]'),
       });

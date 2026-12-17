@@ -80,7 +80,7 @@ fs.mkdirSync(dir, { recursive: true });
               ink('circle', { cx: x, cy: y, r: 3, fill: navy });
             };
             // For the initial print panel show the balls at rest, before either feed.
-            if ((d.ballTracks || d.metrics) && t < start) {
+            if ((d.ballTracks || d.metrics || d.guide) && t < start) {
               const p = position(shots, i, t);
               ink('circle', {
                 cx: p.x,
@@ -94,11 +94,12 @@ fs.mkdirSync(dir, { recursive: true });
               const b = next[2],
                 x = a[0],
                 y = a[1] - a[2],
-                u = b[0],
-                v = b[1] - b[2];
+                stop = d.guide && !next[1] && k && position(shots,i,start+(next[0]-start)*k),
+                u = stop ? stop.x : b[0],
+                v = stop ? stop.y : b[1] - b[2];
               const land = k && position(shots, i, start + (next[0] - start) * k);
               const bend = x > 220 ? x + 90 : x - 90;
-              const via = land && k !== 1 ? 'L' + land.x + ' ' + land.y : '';
+              const via = !stop && land && k !== 1 ? 'L' + land.x + ' ' + land.y : '';
               const path =
                 'M' +
                 x +
@@ -137,14 +138,27 @@ fs.mkdirSync(dir, { recursive: true });
               if (k) {
                 ring(land.x, land.y);
               }
-              if (!next[1] && k !== 1) ring(u, v);
+              if (!d.guide && !next[1] && k !== 1) ring(u, v);
             } else if (!who && t - start < 1) ring(a[0], a[1]);
           };
-          if (!d.ballFree) (d.ballTracks || [d]).forEach(drawPath);
-          if (d.metrics) for (const e of s.querySelectorAll('text[fill="#fff"]')) e.setAttribute('fill',navy);
+          if (d.wall) {
+            for(const e of s.querySelectorAll('[data-wall] > rect,[data-wall] > path')) {
+              if(!e.getAttribute('fill')?.startsWith('url'))e.setAttribute('fill','white');
+              e.setAttribute('stroke',navy);
+            }
+          }
+          if (d.local) {
+            const i=shotAt(d.shots,t), [start,who]=d.shots[i];
+            if(who || t-start < (d.hold?.(start) ?? 0)){
+              const {x,y,h}=d.position(d.shots,i,t);
+              if(who && t>0)ink('path',{d:'M'+x+' '+(y-h)+'v-42l-7 11m7 -11l7 11',stroke:navy,'stroke-width':3,fill:'none'});
+              ink('circle',{cx:x,cy:y-h,r:9,stroke:navy,'stroke-width':2,fill:'#f0ff47'});
+            }
+          } else if (!d.ballFree) (d.ballTracks || [d]).forEach(drawPath);
+          if (d.metrics || d.guide) for (const e of s.querySelectorAll('text[fill="#fff"], text[fill="#f0ff47"]')) e.setAttribute('fill',navy);
           document.body.replaceChildren(s);
         };
-        return d.panels && { panels: d.panels, summary: d.summary, qr: !!d.metrics, ballFree: d.ballFree, note: d.note, printKey: d.printKey };
+        return d.panels && { panels: d.panels, summary: d.summary, qr: !!d.metrics || !!d.guide, ballFree: d.ballFree, note: d.note, printKey: d.printKey };
       }, id);
       if (metadata) {
         const frame = await sharp(await page.screenshot())

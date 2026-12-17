@@ -29,7 +29,7 @@ export function offerDrill(grid, publicView) {
     preparing = true;
     nearby?.disconnect();
     try {
-      const { prepare } = await import('./drill-player.mjs?v=a12');
+      const { prepare } = await import('./drill-player.mjs?v=b11');
       if (disposed) return;
       assets = new AbortController();
       const controller = await prepare(player, id, assets.signal);

@@ -64,7 +64,10 @@ def handout(source):
     rule(389)
     rule(672)
     label(EDGE, 692, 'HOW TO READ THE COURT', 9, TEAL, True)
-    label(179, 692, data.get('printKey', 'Arrow = ball path     /     Ring = bounce     /     Dashes = movement'), 9.8, INK)
+    key = data.get('printKey', 'Arrow = ball path     /     Ring = bounce     /     Dashes = movement')
+    if data.get('qr') and not data.get('printKey') and any(t[4] == 'T' for t in drill['diagram']['targets']):
+        key = 'T = shaded target   /   Arrow = flight   /   Ring = bounce   /   Dashes = movement'
+    label(179, 692, key, 9.8, INK, width=RIGHT-179)
     label(EDGE, 717, 'Scoring and rotation', 13.5, bold=True)
     copy(EDGE, 735, drill['scoring'] + ' ' + drill['rotation'], 10.5, WIDTH, 5)
     rule(800)

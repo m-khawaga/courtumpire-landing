@@ -1,7 +1,7 @@
 import { byId, activities } from './catalogue.mjs?v=a12';
 import { levels, total } from './core.mjs?v=a12';
-import { court, escape } from './render.mjs?v=a12';
-import { preview } from './illustrations.mjs?v=a12';
+import { court, escape } from './render.mjs?v=b11';
+import { preview } from './illustrations.mjs?v=b11';
 import { counts, preferences, recommend, discovery } from './recommend.mjs?v=a12';
 
 const icon = path => `<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;

@@ -14,7 +14,7 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
   assert.equal(byId.size, 50);
   assert.deepEqual(
     [1, 2, 3, 4].map((n) => [...illustrations.keys()].filter((k) => byId.get(k).players[0] === n).length),
-    [2, 9, 1, 9],
+    [10, 14, 13, 13],
   );
   assert.deepEqual(serve.shots.map((s) => s[1]).join(''), 'AAAAAAAAAA');
   const expected = [true, false, true, false, true, true, true, false, true, true];
@@ -361,7 +361,7 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
     await touch.waitForTimeout(250);
     assert.deepEqual(await times(), held);
     assert.match(await shadowButton.getAttribute('aria-label'), /^Resume preview of .+/);
-    console.log('503 isolated, all 21 previews exclusive, no animation downloads while paused');
+    console.log('503 isolated, all 50 previews exclusive, no animation downloads while paused');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -36,18 +36,17 @@ const sizes = [
   const { plans, sessionFor } = await import('../scripts/practice-plans.mjs');
   const { total } = await import('../practice/core.mjs');
   const { byId } = await import('../practice/catalogue.mjs');
-  const { illustrations, openingPath } = await import('../practice/illustrations.mjs');
+  const { illustrations, openingPath, openingKey } = await import('../practice/illustrations.mjs');
   const { loadDrill } = await import('../practice/drill-loader.mjs');
   const { shotAt, pos, player } = await import('../practice/drill-motion.mjs');
   assert.equal(byId.size, 50);
   const pilots = ['solo-serve-targets','three-player-volley','shadow-recovery'];
-  assert.deepEqual(
-    new Set(illustrations.keys()),
-    new Set([...pilots, 'parallel-lane-pairs', 'crosscourt-rally', 'doubles-serve-return', ...Object.keys(order)]),
-  );
+  const original = new Set([...pilots, 'parallel-lane-pairs', 'crosscourt-rally', 'doubles-serve-return', ...Object.keys(order)]);
+  assert.deepEqual(new Set(illustrations.keys()), new Set(byId.keys()));
+  for (const id of original) assert(illustrations.has(id));
   assert.deepEqual(
     new Set(plans.flatMap((p) => sessionFor(p).blocks.map((b) => b.id))),
-    new Set([...illustrations.keys()].filter((id) => !pilots.includes(id) && id !== 'parallel-lane-pairs' && !Object.hasOwn(advanced, id))),
+    new Set([...original].filter((id) => !pilots.includes(id) && id !== 'parallel-lane-pairs' && !Object.hasOwn(advanced, id))),
   );
   assert.deepEqual(
     plans.map((p) => total(sessionFor(p))),
@@ -62,8 +61,10 @@ const sizes = [
       assert.match((await loadDrill(id)).printKey, /WIDE = shaded half/);
       assert.equal(diagram.targets[0][4], 'Wide');
     }
+    if (!original.has(id) && /\bT\b/.test(JSON.stringify(coaching)))
+      assert.deepEqual([diagram.targets.map(t => t[4]), openingKey(id)], [['T'], 'T = shaded target'], id);
     assert.doesNotMatch(
-      JSON.stringify([coaching, panels, lessons]),
+      JSON.stringify([original.has(id) ? coaching : null, panels, lessons]),
       /\bT\b/,
       id + ' unexplained diagram symbol',
     );

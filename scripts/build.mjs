@@ -1,6 +1,6 @@
 import {practiceHead,initialChoices,initialFields} from './practice-start.mjs';
 import { loadDrill } from '../practice/drill-loader.mjs';
-import { illustrations, preview } from '../practice/illustrations.mjs';
+import { illustrations, preview, correctedGuides } from '../practice/illustrations.mjs';
 import {picker} from '../practice/practice-home.mjs';
 import {plans, sessionFor, readyPlans} from './practice-plans.mjs';
 import { buildWeekly, homeTeaser } from '../weekly-core/build.mjs';
@@ -22,7 +22,7 @@ function libraryCard(activity, index) {
   const html = card(activity);
   if (!illustrations.has(activity.id)) return html;
   const poster = html.replace('/assets/drills/', '/assets/drills/posters/');
-  return index < 2 ? poster.replace('loading="lazy"', 'fetchpriority="high"') : poster;
+  return index < 2 ? poster.replace('loading="lazy"', 'fetchpriority="high"') : poster.replace('loading="lazy"', 'loading="lazy" decoding="async"');
 }
 function navFor(section='',route='/') {
   return `<nav aria-label="Main navigation">${navigation.map(n => n.children ? `<details name="primary-navigation" class="nav-group ${section===n.section?'active':''}"><summary aria-expanded="false" aria-controls="menu-${n.section}"><span class="nav-indicator" aria-hidden="true">▸</span><span>${escape(n.label)}</span></summary><div class="nav-submenu" id="menu-${n.section}">${n.children.map(child=>`<a href="${child.href}" ${child.href===route?'aria-current="page" class="active"':''}>${escape(child.label)}</a>`).join('')}</div></details>` : `<a ${n.app ? 'class="button small-button" data-play-placement="header" target="_blank" rel="noopener noreferrer"' : ''} href="${n.href}">${escape(n.label)}</a>`).join('')}</nav>`;
@@ -157,14 +157,14 @@ function page(route, title, description, body, kind) {
   }
   if (['practice','planner','library','activity','players'].includes(kind)) {
     output = output.replace('<title>', practiceHead(kind)+'<title>')
-      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=a12');
+      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=b11');
   }
   if (['practice','planner','library'].includes(kind)) {
     // Home and the library use only the embedded rules from weekly.css. Request them directly
     // and preload the shared practice entry without raising its priority.
     if (kind === 'practice' || kind === 'library') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
-    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=a12"></head>');
-    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=a12"></head>');
+    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=b11"></head>');
+    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=b11"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 #library-filters[data-pending-fields] ~ :is(.filter-bottom,#results) {display:none}
@@ -182,7 +182,7 @@ function page(route, title, description, body, kind) {
     output = kind === 'library'
       ? output.replace('<!-- preview preference -->', control)
       : output.replace(slot, control+slot);
-    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=a14"></script></head>');
+    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=b11"></script></head>');
   }
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=session1">':'')+'</head>'));
 }
@@ -245,7 +245,7 @@ page('/tennis-drills/','Tennis games and drills for 1–4 players',`Find ${activ
     <select name="focus" aria-label="Skill focus">${options(focuses,'All skills')}</select>
     <select name="level" aria-label="Exact drill difficulty">${options(['Beginner','Intermediate'],'All difficulties')}</select>
     <details class="filter-options"><summary>Filters<span></span></summary><div>
-      <label>Guide<select name="guide"><option value="">All guides</option><option value="animated">Animated</option><option value="static">Static</option></select></label>
+      <label>Guide<select name="guide"><option value="">All guides</option><option value="animated">Animated</option></select></label>
       <label>Equipment<select name="equipment"><option value="">Any equipment</option><option value="balls">Rackets and balls</option><option value="none">No ball needed</option><option value="pair">Two balls required</option></select></label>
       <label>Facility<select name="wall"><option value="">Any facility</option><option value="exclude">No wall needed</option><option value="required">Wall required</option></select></label>
       <label>Drill type<select name="type">${options(['Cooperative drill','Competitive game','Match format'],'Any type')}</select></label>
@@ -276,7 +276,7 @@ function drillDemo(a) {
  <div class="drill-chapters" role="group" aria-label="Jump to a step">${chapters.map(([, label], i) => `<button type="button">0${i + 1} ${label}</button>`).join('')}</div>
  <small>Yellow badge = hitter · Ring = bounce${drill.footwork ? ' · Dashes = reset' : ''}</small>`;
   return `<div class="drill-demo">
-    <div class="drill-options"><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf?v=${['solo-serve-targets','three-player-volley','shadow-recovery'].includes(a.id) ? 'a12' : 'advanced1'}">Download drill PDF</a></div>
+    <div class="drill-options"><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf?v=${correctedGuides.has(a.id) ? 'b11' : ['solo-serve-targets','three-player-volley','shadow-recovery'].includes(a.id) ? 'a12' : 'advanced1'}">Download drill PDF</a></div>
     ${preview(a.id,true)}<div class="drill-player">${shell}</div>${court(a)}
     <div class="drill-status" role="status"></div>
   </div>`;

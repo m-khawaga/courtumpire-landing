@@ -243,7 +243,7 @@ export async function makeScene(svg, drill, signal) {
     ? makeCounters(svg, drill)
     : drill.metrics && makeMetrics(svg, drill.metrics);
   const label = add(svg, 'g', {
-    'font-size': drill.ballTracks || drill.metrics ? 16 : 12,
+    'font-size': drill.ballTracks || drill.metrics ? 16 : drill.guide ? 14 : 12,
     'letter-spacing': 1,
   });
   const status = add(label, 'text', { x: 17, y: 506, fill: '#caf3e9', 'text-anchor': 'start' });
@@ -331,7 +331,7 @@ function makeFlight(svg, track, rings, drill, box, steps) {
             : drill.footwork
               ? 'Switch positions'
               : 'New feeder';
-      if (dt < 0.9) ring(1, p, 12 + dt * 26, 1 - dt);
+      if (dt < 0.9 && !track.caught?.(start)) ring(1, p, 12 + dt * 26, 1 - dt);
     } else if (dt < 0) {
       name = dt < -1.201 ? 'Plan' : type === 'serve' ? 'Toss' : type === 'feed' ? 'Feed' : 'Drop-feed';
       if (type === 'drop' && dt > -0.54) ring(1, p, (dt + 0.54) * 50, -dt / 0.54);

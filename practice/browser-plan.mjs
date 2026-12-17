@@ -1,9 +1,9 @@
-import { illustrations, openingKey, openingPath } from './illustrations.mjs?v=a12';
+import { illustrations, openingKey, openingPath } from './illustrations.mjs?v=b11';
 import { getClubLogo } from '../tools/club-logo.mjs';
 import { brand } from '../tools/brand.mjs?v=ux2';
 import { byId } from './catalogue.mjs?v=a12';
 import { activityLabel, total } from './core.mjs?v=a12';
-import { court, escape as e } from './render.mjs?v=a12';
+import { court, escape as e } from './render.mjs?v=b11';
 
 // The first approved coaching panel of each handout. Never load the animation player to print.
 const qr = new Image();
