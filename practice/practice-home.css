@@ -133,3 +133,50 @@
   #pick-form .pick-actions a:hover {border-color:var(--cue);text-decoration:underline}
   #pick-form .pick-actions svg {display:none}
 }
+
+@media screen {
+  /* Embedded /practice/ only. Allow extra lines when the user's text is larger. */
+  #pick-form.shared-practice {gap:12px}
+  #pick-form .pick-shortcuts {display:block}
+  #pick-form.shared-practice :is(.pick-shortcuts,[data-match])[hidden] {display:none}
+  #pick-form.shared-practice[data-changed] [role=status] {min-height:6rem;display:flex}
+  @media(max-width:760px) {
+    body:has(.shared-practice input:is([type=radio],[type=checkbox]):focus) #session-dock:not([hidden]) {display:block}
+  }
+  #pick-form.shared-practice h1 {margin:0 0 9px}
+  .shared-practice #pick-time {margin:11px 0 6px}
+  .shared-practice .pick-fields {margin-top:10px}
+  #pick-form.shared-practice select {margin-top:4px}
+  #pick-form.shared-practice .pick-card {padding:12px}
+  #pick-form.shared-practice .pick-card h2 {margin:2px 0}
+  #pick-form.shared-practice .pick-card p {margin-top:4px}
+  .shared-practice .pick-card [role=status] {grid-template-columns:1fr min(26%,90px)}
+  #pick-form.shared-practice .pick-actions {margin-top:10px;gap:8px}
+  #pick-form.shared-practice .pick-actions :is(a,button) {flex-basis:8rem}
+  html[data-cu-theme=light] #pick-form.shared-practice .pick-card button {background:#fff;color:#10254a;border-color:white}
+  #pick-form.shared-practice .pick-actions a {color:white}
+  #pick-form .pick-shortcuts h2 {font-size:.875rem;line-height:1.3;margin:12px 0 6px;letter-spacing:normal;color:var(--muted)}
+  .pick-shortcuts > div {display:flex;flex-wrap:wrap;gap:6px}
+  #pick-form .pick-shortcuts a {
+    flex:1 1 5.75rem;min-height:48px;display:grid;place-items:center;
+    padding:4px;text-align:center;border:1px solid var(--edge);border-radius:11px;
+    background:var(--panel);color:var(--cue);font-size:.9rem;font-weight:650;line-height:1.23;text-decoration:none;
+  }
+  #pick-form .pick-shortcuts a:hover {text-decoration:underline}
+  .shared-practice + #pick-review .pick-actions {flex-wrap:wrap}
+  .shared-practice + #pick-review button {flex:1 1 8rem}
+  .shared-practice + #pick-review button:disabled {opacity:.65}
+  @media(max-height:610px) and (max-width:849px) {
+    html[data-cu-app] main.practice-page:has(.shared-practice) {padding-top:6px}
+    #pick-form.shared-practice {gap:6px}
+    #pick-form.shared-practice .pick-card [role=status] {grid-template-columns:1fr 22%}
+    #pick-form.shared-practice .pick-card p {margin-top:2px}
+    #pick-form.shared-practice select {margin-top:2px}
+    #pick-form.shared-practice h1 {margin-bottom:6px}
+    .shared-practice #pick-time {margin:7px 0 4px}
+    .shared-practice .pick-fields {margin-top:6px}
+    #pick-form.shared-practice .pick-card {padding:8px 10px}
+    #pick-form.shared-practice .pick-actions {margin-top:6px}
+    #pick-form .pick-shortcuts h2 {margin:5px 0 3px}
+  }
+}

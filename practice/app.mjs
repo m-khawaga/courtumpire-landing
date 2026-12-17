@@ -1,4 +1,4 @@
-import { mountOverview } from './session-overview.mjs?v=ux51';
+import { mountOverview } from './session-overview.mjs?v=ux521';
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs?v=ux2';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=a12';
@@ -15,6 +15,56 @@ const storage = { getItem:key => localStorage.getItem(key), setItem:(key,value) 
 const loaded = load(storage);
 let session = loaded.session;
 let savedHere = !!session;
+let unverified = loaded.invalid || loaded.unavailable;
+let lastSaved = JSON.stringify(session);
+// Compare the same validated representation as load(), including defaulted fields.
+const storedSignature = plan => JSON.stringify(restore(JSON.stringify(plan)));
+
+// An unsaved copy can coexist with a different version on disk. Neither may
+// disappear on Back, a storage event, or an unsuccessful replacement.
+function sessionStatus() {
+  if (unverified) return savedHere ? 'Unverified' : 'Unsaved';
+  return savedHere ? 'Saved' : lastSaved === 'null' ? 'This visit only' : 'Unsaved edits';
+}
+
+function readPractice() {
+  const stored = load(storage);
+  unverified = stored.invalid || stored.unavailable;
+  const signature = JSON.stringify(stored.session);
+  if (!unverified && signature !== lastSaved && (!session || savedHere)) {
+    lastSaved = signature;
+    forgetRemovals();
+    session = stored.session;
+    savedHere = !!session;
+    if (!checkpoint()) forgetProgress();
+    courtsideIndex = null;
+    renderPlan();
+    refreshSession();
+  }
+  overview.refreshTotals();
+  if (unverified) return {blocked:true, local:session};
+  const local = !savedHere && session?.blocks.length ? session : null;
+  if (!local && !stored.session?.blocks.length) return null;
+  return {stored:stored.session, local, signature:JSON.stringify([stored.session,local])};
+}
+
+// Commit before swapping the active plan. Only a genuinely empty slot can
+// accept a visit-only draft when the device refuses the write.
+function adoptPractice(plan, visitOnly = false) {
+  const saved = !visitOnly && save(storage,plan);
+  if (!saved && session?.blocks.length) return false;
+  session = plan;
+  savedHere = saved;
+  if (saved) {
+    lastSaved = storedSignature(plan);
+    forgetProgress();
+  } else warnUnsaved();
+  courtsideIndex = null;
+  forgetRemovals();
+  renderPlan();
+  refreshSession();
+  return true;
+}
 let courtsideIndex = null;
 // Only the invoking history entry can resume automatically. The tab checkpoint
 // remembers a position (including repeats), never a completed drill or a plan to load.
@@ -101,7 +151,7 @@ async function exportPractice(button) {
 function visit(mode) {
   if (!session?.blocks.length) return;
   if (page !== 'planner' || $('#pick-review:not([hidden]), #builder-review:not([hidden])')) {
-    if (!savedHere) {
+    if (!savedHere || unverified) {
       overview.notify('Storage unavailable. Export your session here before leaving this page.');
       return;
     }
@@ -128,7 +178,7 @@ function visit(mode) {
 }
 
 const overview = mountOverview({
-  read:()=>session, resumeLabel, visit, remove, move, undo, clear, setMinutes,
+  read:()=>session, sessionStatus, resumeLabel, visit, remove, move, undo, clear, setMinutes,
   async print(button) {
     if (!browserReady && !document.documentElement.dataset.cuApp) {
       enableBrowserPlan(import('./browser-plan.mjs?v=b11'), () => !document.documentElement.dataset.cuApp);
@@ -192,33 +242,47 @@ function move(from,to) {
   persist();
 }
 function clear() {
-  forgetProgress();
-  forgetRemovals();
+  const before = load(storage);
+  if (before.invalid || before.unavailable || JSON.stringify(before.session) !== lastSaved) {
+    return overview.notify('Cannot verify the saved session. Nothing was cleared.');
+  }
   let cleared = false;
   try { localStorage.removeItem(SESSION_KEY); cleared = localStorage.getItem(SESSION_KEY)===null; }
   catch { /* Report the persistence failure. */ }
+  if (!cleared) return overview.notify('Could not clear storage. Your session is still here.');
+  forgetProgress();
+  forgetRemovals();
   session = null;
+  savedHere = false;
+  lastSaved = 'null';
   courtsideIndex = null;
   renderPlan();
   refreshSession();
-  overview.notify(cleared ? 'Session cleared.' : 'Cleared for this visit. A saved session may return after reloading.');
+  overview.notify('Session cleared.');
 }
 function persist(keepUndo = false) {
-  forgetProgress();
   if (page === 'planner') updateResume();
   if (!keepUndo) forgetRemovals();
   refreshSession();
   return saveSession();
 }
 function saveSession() {
-  const saved = save(storage,session);
-  savedHere = saved;
-  if (!saved) {
-    const warning = 'Your plan works for this visit, but local storage is unavailable. Copy or print it before leaving.';
-    announce(warning);
-    overview.notify(warning);
-  }
-  return saved;
+  const stored = load(storage);
+  unverified = stored.invalid || stored.unavailable;
+  const unchanged = !unverified && JSON.stringify(stored.session) === lastSaved;
+  savedHere = unchanged && save(storage,session);
+  if (savedHere) {
+    unverified = false;
+    lastSaved = storedSignature(session);
+    forgetProgress();
+  } else warnUnsaved();
+  overview.refreshTotals();
+  return savedHere;
+}
+function warnUnsaved() {
+  const warning = 'Changes are only available for this visit. Copy or print your session before leaving.';
+  announce(warning);
+  overview.notify(warning);
 }
 function announce(message) {
   const node = $('#planner-notice') || $('#library-notice'); if (node) node.textContent = message;
@@ -257,7 +321,6 @@ document.addEventListener('click',event => {
   const a = byId.get(button.dataset.add);
   if (!a) return;
   const compatible = () => ({ version:1, settings:{ ...structuredClone(defaults), players:a.players[0], facilities:[...a.facilities] }, blocks:[], edited:false });
-  if (!session && load(storage).invalid && !confirm('This device has a saved practice that cannot be read. Replace it?')) return;
   const current = session || compatible();
   const issues = conflicts(a,current.settings);
   if (issues.length) {
@@ -315,7 +378,7 @@ const params = new URLSearchParams(location.search);
 const desiredPlayers = Number(params.get('players'));
 const groupEntry = page === 'planner' && [1,2,3,4].includes(desiredPlayers);
 if (page === 'practice' || (groupEntry && !location.hash)) {
-  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=ux51b');
+  const {mountPicker, picker} = await import('./practice-home.mjs?v=ux521');
   if (groupEntry) {
     // The existing Android group chooser opens the planner with ?players=N.
     // Reuse its four preset records and keep the original form and anchors below.
@@ -339,18 +402,11 @@ if (page === 'practice' || (groupEntry && !location.hash)) {
   }
   const root = $('#practice-picker');
   if (root) mountPicker(root, {
-    read() {
-      const saved = load(storage);
-      const current = saved.session || session;
-      if (current?.blocks.length) return {label:describe(current), signature:JSON.stringify(current)};
-      if (saved.invalid || saved.unavailable) return {label:'Saved practice cannot be verified on this device.',signature:'unknown'};
-      return null;
-    },
+    read:readPractice,
     apply(plan) {
-      session = plan;
-      courtsideIndex = null;
-      renderPlan();
-      if (persist()) overview.notify('Practice saved. Open My session to edit or start.');
+      if (!adoptPractice(plan)) return false;
+      if (savedHere) overview.notify('Practice saved. Open My session to edit or start.');
+      return true;
     }
   });
 }
@@ -453,8 +509,8 @@ if (page === 'planner') {
 
   // Hydrate the existing preset tab and saved plan in one render. Otherwise
   // selecting the tab above an already visible fragment moves the form by two cards.
-  const [{showProposal,describe}, entry] = await Promise.all([
-    import('./practice-home.mjs?v=ux51b'),
+  const [{showProposal}, entry] = await Promise.all([
+    import('./practice-home.mjs?v=ux521'),
     customEntry ? import('./recommend.mjs?v=a12') : null
   ]);
   const keepBuilder = location.hash === '#build-your-own' && !history.state?.drillReturn &&
@@ -502,14 +558,14 @@ if (page === 'planner') {
       button.addEventListener('click', () => {
         if (!button.getClientRects().length) return;
         // Re-read storage in case another tab saved a session after page load.
-        const saved = load(storage);
-        if ((session || saved.session || saved.invalid || saved.unavailable) &&
-            !confirm('Use this plan? This replaces your current practice and any saved edits on this device.')) return;
-        session = structuredClone(next);
-        courtsideIndex = null;
+        const current = readPractice();
+        if (current?.blocked) return announce('Cannot verify your saved session. Check device storage and try again.');
+        if (current && !confirm('Use this plan? This replaces your current practice and any saved edits on this device.')) return;
+        const latest = readPractice();
+        if (latest?.blocked || current?.signature !== latest?.signature) return announce('Session changed. Review again.');
+        if (!adoptPractice(structuredClone(next))) return announce('Could not save. Your session and progress are unchanged.');
         fill(session.settings);
-        renderPlan();
-        if (persist()) announce('Practice loaded and saved on this device. Edit the minutes, swap activities or change their order.');
+        if (savedHere) announce('Practice loaded and saved on this device. Edit the minutes, swap activities or change their order.');
         const area = $('#session-area');
         area.tabIndex = -1;
         area.focus({preventScroll:true});
@@ -609,20 +665,13 @@ if (page === 'planner') {
       return;
     }
     showProposal(review,draft,{
-      read() {
-        const saved = load(storage);
-        const current = saved.session || session;
-        if (current?.blocks.length) return {label:describe(current), signature:JSON.stringify(current)};
-        if (saved.invalid || saved.unavailable) return {label:'Saved practice cannot be verified on this device.',signature:'unknown'};
-        return null;
-      },
-      apply(plan) {
-        session = plan;
+      read:readPractice,
+      apply(plan, visitOnly) {
+        if (!adoptPractice(plan,visitOnly)) return false;
         track('plan_generated',{tool_id:'practice_planner'});
-        courtsideIndex = null;
-        renderPlan();
-        if (persist()) announce(`Plan generated with ${activityLabel(session.blocks.length)}. One-minute transitions are included in your session time.`);
+        if (savedHere) announce(`Plan generated with ${activityLabel(session.blocks.length)}. One-minute transitions are included in your session time.`);
         committed = true;
+        return true;
       }
     },focus);
   }
@@ -717,7 +766,6 @@ function setMinutes(index,minutes) {
   const block = session?.blocks[index];
   if (!block || !Number.isInteger(minutes) || minutes < byId.get(block.id).minimum || minutes > 180) return false;
   if (block.minutes === minutes) return true;
-  forgetProgress();
   block.minutes = minutes;
   session.edited = true;
   forgetRemovals();
@@ -800,10 +848,9 @@ window.addEventListener('afterprint',() => {
 });
 window.addEventListener('storage',event => {
   if (event.key !== null && event.key !== SESSION_KEY) return;
-  forgetRemovals();
   previousCourtside = null;
-  forgetProgress();
-  session = load(storage).session; savedHere = !!session; courtsideIndex = null; refreshSession(); renderPlan(); announce('Session updated from another tab. Reload before generating if you want its saved settings in the form.');
+  readPractice();
+  announce('Storage changed in another tab. Review your session before replacing it.');
 });
 // Reviewed local videos only; native controls, no autoplay, no remote embeds.
 hydrateVideos();
@@ -827,16 +874,8 @@ if (page === 'planner' && location.hash === '#courtside' && session?.blocks.leng
 }
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
-  const saved = load(storage);
-  if (!saved.unavailable && JSON.stringify(saved.session) !== JSON.stringify(session)) {
-    forgetRemovals();
-    session = saved.session;
-    if (!checkpoint()) forgetProgress();
-    savedHere = !!session;
-    courtsideIndex = null;
-    renderPlan();
-    refreshSession();
-  } else if (page === 'planner') {
+  readPractice();
+  if (page === 'planner') {
     if (courtsideIndex !== null && checkpoint()?.id !== history.state?.activeCourt) {
       courtsideIndex = null;
       setActiveEntry(null);

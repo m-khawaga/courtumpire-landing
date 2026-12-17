@@ -214,15 +214,15 @@ async function interactionEdges(browser, origin) {
             u.pathname,
           ) &&
           u.search !==
-            (['/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) ? '?v=ux51' :
+            (['/practice/site.mjs','/practice/app.mjs'].includes(u.pathname) ? '?v=ux521' :
               u.pathname === '/practice/practice.css' ? '?v=ux2' : u.pathname === '/practice/drill-scene.mjs' ? '?v=b1' :
               '?v=b11')
         )
           return r.abort();
         if (u.pathname === '/practice/discovery.css' && u.search !== '?v=a14') return r.abort();
         if (u.pathname === '/practice/drill.css' && u.search !== '?v=session1') return r.abort();
-        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=ux51') return r.abort();
-        if (['/practice/practice-home.mjs','/practice/practice-home.css'].includes(u.pathname) && u.search !== '?v=ux51b') return r.abort();
+        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=ux521') return r.abort();
+        if (['/practice/practice-home.mjs','/practice/practice-home.css'].includes(u.pathname) && u.search !== '?v=ux521') return r.abort();
         return r.continue();
       });
       const activate = (el) => (mobile ? el.tap() : el.click());

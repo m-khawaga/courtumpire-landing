@@ -17,7 +17,7 @@ const icon = name => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${na
 const count = (n, label) => n+' '+label+(n===1?'':'s');
 
 // The planner owns the session. This view keeps only transient UI state.
-export function mountOverview({ read, resumeLabel, visit, print, remove, undo, move, clear, setMinutes }) {
+export function mountOverview({ read, sessionStatus, resumeLabel, visit, print, remove, undo, move, clear, setMinutes }) {
   const dock = document.createElement('div');
   dock.id = 'session-dock';
   dock.hidden = true;
@@ -314,10 +314,12 @@ export function mountOverview({ read, resumeLabel, visit, print, remove, undo, m
     const s = read(), n = s?.blocks.length || 0;
     const planned = n ? total(s)+delta : 0;
     const summary = n ? count(n,'drill') + ' · ' + planned + ' min' : '';
-    bar.querySelector('small').textContent = summary;
+    const status = n && document.body.dataset.page === 'practice' && document.documentElement.dataset.cuApp
+      ? sessionStatus()+' · ' : '';
+    bar.querySelector('small').textContent = status+summary;
     if (!sheet.open && !preparing) return;
     find('[data-visit=start]').textContent = resumeLabel() || 'Start practice';
-    find('.session-meta').textContent = n ? count(s.settings.players,'player')+' · '+summary : 'No drills yet';
+    find('.session-meta').textContent = n ? status+count(s.settings.players,'player')+' · '+summary : 'No drills yet';
     find('footer').hidden = find('.session-time').hidden = !n;
     const gaps = Math.max(0, n-1);
     find('.session-time span').textContent = n ? (planned-gaps)+' min drills  +  '+gaps+' min transition'+(gaps===1?'':'s') : '';

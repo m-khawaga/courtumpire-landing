@@ -43,7 +43,7 @@ async function probe(link) {
         await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
         await p.waitForTimeout(350);
         assert.equal(await p.locator('[data-custom]').count(),1);
-        assert.equal(await p.locator('.pick-links [data-custom]').count(),theme?1:0);
+        assert.equal(await p.locator('.pick-links [data-custom]').count(),0);
         const first = await probe(p.locator('[data-custom]'));
         console.log(width,height,theme||'public',large?'130%':'default',saved?'saved':'empty',first);
         if (!theme && !large && width<=390) assert(first.clear);
@@ -55,7 +55,7 @@ async function probe(link) {
         }
         await p.locator('#pick-form [name=level]').focus();
         await p.keyboard.press('Tab');
-        for (const selector of theme?[targets[0],targets[2],targets[3],targets[1]]:targets) {
+        for (const selector of theme?[...targets.slice(0,2),...[1,2,3].map(n=>'.pick-shortcuts a:nth-child('+n+')'),...targets.slice(2)]:targets) {
           const link=p.locator(selector);
           await p.waitForTimeout(320);
           assert(await link.evaluate(a=>a===document.activeElement),'tab order '+selector);

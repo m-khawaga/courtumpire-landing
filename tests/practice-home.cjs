@@ -45,6 +45,40 @@ const output = process.env.CU_HOME_SHOTS;
         assert.equal(await p.locator('#pick-form[inert]').count(),0);
         assert.equal(await p.locator('link[data-cu-embedded-style]').count(),1);
       };
+      // A slow app module must not swap in the public card or overwrite a tap.
+      for (const early of [false,true]) {
+        stall();
+        // A same-URL reload deliberately restores history.state.picker.
+        const entry = early ? 'cu-theme='+theme+'&cu-app=1' : query;
+        await p.goto(origin+'/practice/?'+entry,{waitUntil:'commit'});
+        const form = p.locator('#pick-form');
+        const submit = form.locator('button');
+        await form.locator('.pick-shortcuts').waitFor();
+        assert.equal(await form.locator('.pick-shortcuts a').count(),3);
+        assert.equal(await form.locator('.pick-actions [data-custom]').innerText(),'Build custom');
+        assert.match(await form.locator('.pick-card').innerText(),/suggested practice/i);
+        assert(await submit.isDisabled());
+        const initial = await submit.boundingBox();
+        if (early) {
+          await form.locator('[name=players][value="1"]').tap();
+          await form.locator('[name=duration][value="45"]').tap();
+          await form.locator('[name=wall]').check();
+          assert.match(await form.locator('[data-custom]').getAttribute('href'),/players=1.*duration=45.*wall=1/);
+          assert.equal(await form.locator('.pick-shortcuts:visible').count(),0);
+        }
+        release();
+        await p.waitForSelector('body[data-practice-ready]');
+        assert(await submit.isEnabled());
+        if (early) {
+          assert.equal(await form.locator('[name=players]:checked').inputValue(),'1');
+          assert.equal(await form.locator('[name=duration]:checked').inputValue(),'45');
+          assert(await form.locator('[name=wall]').isChecked());
+          assert.match(await form.locator('.pick-card').innerText(),/Solo practice/);
+        } else {
+          const ready = await submit.boundingBox();
+          for (const axis of ['x','y','width','height']) assert(Math.abs(ready[axis]-initial[axis])<1,axis);
+        }
+      }
       for (const group of ['1','3']) {
         stall();
         await p.goto(`${origin}/practice-planner/?players=${group}&${query}`,{waitUntil:'commit'});
@@ -132,7 +166,8 @@ const output = process.env.CU_HOME_SHOTS;
       await shot('movement');
       await p.evaluate(()=>scrollTo({top:170,behavior:'instant'}));
       const position = await p.evaluate(()=>scrollY);
-      await p.click('#pick-form a[href*="tennis-drills/"]:not([data-match])');
+      if (app) assert.equal(new URL(await p.locator('.pick-shortcuts a').evaluate(a=>a.href)).pathname,'/tennis-drills/3-players/');
+      await p.click('.pick-links a[href*="tennis-drills/"]:not([data-match])');
       await ready();
       assert.equal(await p.locator('.activity-card').count(),50);
       await checkBack();
@@ -161,6 +196,29 @@ const output = process.env.CU_HOME_SHOTS;
       await axe();
       await p.click('[data-use]');
       await p.waitForSelector('#pick-review h2:text("Replace")');
+      if (app) {
+        const replace = p.locator('#pick-review [data-use]');
+        assert.equal(await p.textContent('#pick-review button:first-child'),'Keep saved session');
+        await replace.evaluate(button=>button.click()); // synthetic second tap, while disarmed
+        assert.equal(await read(),raw);
+        await replace.focus();
+        await p.goBack();
+        await p.waitForSelector('#pick-review ol');
+        assert.equal(await read(),raw);
+        await p.click('#pick-review [data-use]');
+        await p.waitForSelector('#pick-review h2:text("Replace")');
+        const other = JSON.stringify(sessionFor(plans[1]));
+        await p.evaluate(([k,v])=>localStorage.setItem(k,v),[SESSION_KEY,other]);
+        await replace.click();
+        assert.equal(await read(),other);
+        assert(await replace.isDisabled());
+        await p.evaluate(([k,v])=>localStorage.setItem(k,v),[SESSION_KEY,raw]);
+        await p.goBack();
+        await p.waitForSelector('#pick-review ol');
+        await p.click('#pick-review [data-use]');
+        await p.waitForSelector('#pick-review h2:text("Replace")');
+        await axe();
+      }
       await shot('confirm');
       await p.click('#pick-review button:first-child');
       await p.waitForSelector('#pick-form');
