@@ -315,7 +315,7 @@ const params = new URLSearchParams(location.search);
 const desiredPlayers = Number(params.get('players'));
 const groupEntry = page === 'planner' && [1,2,3,4].includes(desiredPlayers);
 if (page === 'practice' || (groupEntry && !location.hash)) {
-  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=b11');
+  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=ux51b');
   if (groupEntry) {
     // The existing Android group chooser opens the planner with ?players=N.
     // Reuse its four preset records and keep the original form and anchors below.
@@ -454,7 +454,7 @@ if (page === 'planner') {
   // Hydrate the existing preset tab and saved plan in one render. Otherwise
   // selecting the tab above an already visible fragment moves the form by two cards.
   const [{showProposal,describe}, entry] = await Promise.all([
-    import('./practice-home.mjs?v=b11'),
+    import('./practice-home.mjs?v=ux51b'),
     customEntry ? import('./recommend.mjs?v=a12') : null
   ]);
   const keepBuilder = location.hash === '#build-your-own' && !history.state?.drillReturn &&

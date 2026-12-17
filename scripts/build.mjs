@@ -164,14 +164,14 @@ function page(route, title, description, body, kind) {
     // and preload the shared practice entry without raising its priority.
     if (kind === 'practice' || kind === 'library') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
     output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux51"></head>');
-    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=b11"></head>');
+    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=ux51b"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 #library-filters[data-pending-fields] ~ :is(.filter-bottom,#results) {display:none}
 #library-filters[data-pending-fields] ~ #library-notice {display:block;margin-bottom:100vh}
 #library-filters[data-pending-fields] ~ #library-notice::before {content:"Finding matching drills…"}
 </style></head>`);
-    if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux51"></head>');
+    if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux51b"></head>');
   }
   if (['library','players','activity','planner'].includes(kind)) {
     output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=a14" media="screen"></head>');

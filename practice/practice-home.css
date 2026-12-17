@@ -115,3 +115,21 @@
   #resume-title {flex-basis:100%}
   #session-controls [hidden] {display:none}
 }
+
+@media screen {
+  /* Let keyboard scrolling settle before the dock's focus guard runs. */
+  html:has(#pick-form :focus-visible) {scroll-behavior:auto}
+  #pick-form :is(button,a,select) {scroll-margin-block:14px}
+  #pick-form .pick-actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  #pick-form .pick-actions :is(button,a) {
+    flex:1 1 9rem;min-height:48px;display:flex;align-items:center;justify-content:center;
+    padding:9px 6px;margin:0;text-align:center;border-radius:12px;
+    font-size:.94rem;font-weight:700;line-height:1.25;
+  }
+  #pick-form .pick-actions button {
+    background:var(--action);color:var(--on-action);border-color:var(--action);
+  }
+  #pick-form .pick-actions a {color:white;text-decoration:none;border:1px solid #93aac7}
+  #pick-form .pick-actions a:hover {border-color:var(--cue);text-decoration:underline}
+  #pick-form .pick-actions svg {display:none}
+}
