@@ -1,7 +1,7 @@
 import { brand } from '../tools/brand.mjs?v=ux2';
 import { byId } from './catalogue.mjs?v=a12';
 import { activityLabel, total } from './core.mjs?v=a12';
-import { illustrations, openingKey, openingPath } from './illustrations.mjs?v=b1';
+import { illustrations, openingKey, openingPath } from './illustrations.mjs?v=b11';
 
 const navy = '#112952',
   teal = '#00766e',

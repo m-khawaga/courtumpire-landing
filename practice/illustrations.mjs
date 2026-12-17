@@ -66,13 +66,27 @@ export const illustrations = new Map([
   ['return-and-charge-pair', 'A serves from deuce to C. B and D cover opposite net positions.'],
   ['alley-pass-and-protect', 'A and B face C and D with the deep doubles alleys shaded.'],
 ]);
+// Updated stills are also shared by the library posters and printed plans.
+const stillVersion = id => ['serve-toss-and-catch','racket-bounce-control'].includes(id) ? 'b11' :
+  id === 'solo-serve-targets' ? 'a12' : 'advanced1';
+export const correctedGuides = new Set([
+  'down-the-line-target',
+  'drop-shot-recover',
+  'serve-toss-and-catch',
+  'racket-bounce-control',
+  'lob-cover-switch-trio',
+  'short-deep-feeder-triangle',
+  'rally-recover-relay',
+  'touch-doubles-boxes',
+  'return-and-charge-pair',
+]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';
-  const frame = `<img class="drill-still" src="/assets/drills/${id}-preview.webp?v=${id === 'solo-serve-targets' ? 'a12' : 'advanced1'}" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
+  const frame = `<img class="drill-still" src="/assets/drills/${id}-preview.webp?v=${stillVersion(id)}" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
   return eager ? frame : `<cu-rally data-id="${id}">${frame}</cu-rally>`;
 }
 
-export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=${id === 'solo-serve-targets' ? 'a12' : 'advanced1'}`;
+export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=${stillVersion(id)}`;
 
 const singleTarget = new Set([
   'down-the-line-target',

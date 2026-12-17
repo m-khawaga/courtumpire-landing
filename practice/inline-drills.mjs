@@ -69,6 +69,8 @@ function select() {
   }, touch ? 240 : 175);
 }
 function schedule() {
+  // The pending settle timer already selects from the latest intersections.
+  if (touch && settling && !requested) return;
   if (!update)
     update = requestAnimationFrame(() => {
       update = undefined;
@@ -264,7 +266,7 @@ class InlineRally extends HTMLElement {
       try {
         const [{ makeScene }, drill] = await Promise.all([
           import('./drill-scene.mjs?v=b1'),
-          import('./drill-loader.mjs?v=b1').then(m=>m.loadDrill(this.dataset.id)),
+          import('./drill-loader.mjs?v=b11').then(m=>m.loadDrill(this.dataset.id)),
         ]);
         if (controller.signal.aborted) return;
 
