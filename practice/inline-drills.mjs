@@ -3,7 +3,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const previews = new Set();
 const main = document.querySelector('.drill-demo');
 let touch = !matchMedia('(hover: hover) and (pointer: fine)').matches;
-let hovered,
+let requested,
+  hovered,
   current,
   pending,
   timer,
@@ -16,42 +17,31 @@ const preference = 'courtumpire.previews.paused';
 try { paused = localStorage.getItem(preference) === '1'; } catch { /* Per-page preference. */ }
 
 function candidate() {
-  if (paused || document.querySelector("#session-sheet[open]") || away || document.hidden || reduced.matches || !previews.size) return;
+  if (document.querySelector("#session-sheet[open]") || away || document.hidden || !previews.size) return;
   const top = Math.max(0, document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0);
   const visible = (box) => Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, top));
   if (main && visible(main.getBoundingClientRect())) return;
-  if (!touch)
-    return hovered && previews.has(hovered) && visible(hovered.getBoundingClientRect()) ? hovered : undefined;
-  let best,
-    nearest = Infinity;
-  for (const court of previews) {
-    if (court.closest('details:not([open])')) continue;
-    const box = court.getBoundingClientRect();
-    if (!box.height || visible(box) < box.height * 0.7) continue;
-    const distance = Math.abs(box.top + box.height / 2 - (top + innerHeight) / 2);
-    if (distance < nearest) {
-      nearest = distance;
-      best = court;
-    }
+  if (requested) {
+    const box = requested.getBoundingClientRect();
+    if (box.height && visible(box) >= box.height * 0.5) return requested;
+    requested = undefined;
   }
-  return best;
+  if (!touch && !paused && !reduced.matches && hovered && visible(hovered.getBoundingClientRect())) return hovered;
 }
 function select() {
   const next = candidate();
   if (current !== next) current?.stop();
-  if (pending === next) return;
+  if (pending === next && !requested) return;
   clearTimeout(timer);
+  pending = undefined;
+  if (!next || current === next) return;
+  if (next === requested) return next.play();
   pending = next;
-  if (next && current !== next) {
-    timer = setTimeout(
-      () => {
-        pending = undefined;
-        if (candidate() === next) next.play();
-        else select();
-      },
-      touch ? 240 : 175,
-    );
-  }
+  timer = setTimeout(() => {
+    pending = undefined;
+    if (candidate() === next) next.play();
+    else select();
+  }, 175);
 }
 function schedule() {
   if (!update)
@@ -84,9 +74,10 @@ function syncMotion() {
   }
   select();
 }
-reduced.addEventListener?.('change', syncMotion);
+reduced.addEventListener?.('change', () => { requested = undefined; syncMotion(); });
 document.addEventListener('click', (event) => {
   if (!event.target.closest('.preview-toggle')) return;
+  requested = undefined;
   paused = !paused;
   try { localStorage.setItem(preference, paused ? '1' : '0'); } catch { /* Storage unavailable. */ }
   syncMotion();
@@ -158,6 +149,22 @@ class InlineRally extends HTMLElement {
       this.classList.add('unavailable');
       this.disable();
     };
+    // Keep controls outside the illustration link and its aria-hidden figure.
+    const link = this.closest('.drill-link');
+    const mark = link?.parentElement.querySelector('.animated-mark');
+    const button = this.button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'play-preview';
+    this.titleText = link?.querySelector('.drill-link-name')?.textContent.replace(/^View drill: /, '') ||
+      this.dataset.id.replaceAll('-', ' ');
+    this.label('Play');
+    button.onclick = () => {
+      hovered = undefined;
+      requested = current === this ? undefined : this;
+      select();
+    };
+    if (mark) mark.append(button);
+    else link?.after(button);
     previews.add(this);
     if (previews.size === 1) syncMotion();
     viewport?.observe(this);
@@ -165,14 +172,20 @@ class InlineRally extends HTMLElement {
     if (poster.complete && !poster.naturalWidth) poster.onerror();
     schedule();
   }
+  label(action) {
+    this.button.textContent = action + ' preview';
+    this.button.setAttribute('aria-label', this.button.textContent + ' of ' + this.titleText);
+    this.button.dataset.action = action;
+  }
   async play() {
     current = this;
+    this.label(this.draw ? 'Pause' : 'Cancel');
     if (!this.draw) {
       const controller = (this.controller = new AbortController());
       try {
         const [{ makeScene }, drill] = await Promise.all([
           import('./drill-scene.mjs?v=a1a1'),
-          import('./drill-loader.mjs?v=a1a1').then(m=>m.loadDrill(this.dataset.id)),
+          import('./drill-loader.mjs?v=a11').then(m=>m.loadDrill(this.dataset.id)),
         ]);
         if (controller.signal.aborted) return;
 
@@ -188,6 +201,7 @@ class InlineRally extends HTMLElement {
         return;
       }
     }
+    this.label('Pause');
     let last;
     const frame = (now) => {
       if (current !== this) return;
@@ -208,11 +222,14 @@ class InlineRally extends HTMLElement {
   stop() {
     if (current !== this) return;
     current = undefined;
+    this.label('Play');
     cancelAnimationFrame(this.frame);
     if (!this.draw) this.controller?.abort();
   }
   disable() {
     this.stop();
+    this.button?.remove();
+    if (requested === this) requested = undefined;
     previews.delete(this);
     viewport?.unobserve(this);
     if (hovered === this) hovered = undefined;

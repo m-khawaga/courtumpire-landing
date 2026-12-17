@@ -8,5 +8,6 @@ export async function loadDrill(id) {
   }
   if (id === 'parallel-lane-pairs')
     return (await import('./sequences/parallel-lane-pairs.mjs?v=lanes1')).default;
-  return (await import(`./sequences/${id}.mjs?v=advanced2`)).default;
+  const version = id === 'shadow-recovery' || id === 'three-player-volley' ? 'a11' : 'advanced2';
+  return (await import(`./sequences/${id}.mjs?v=${version}`)).default;
 }
