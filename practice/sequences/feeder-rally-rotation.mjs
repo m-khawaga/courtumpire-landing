@@ -1,12 +1,12 @@
 import { guide } from './lesson.mjs?v=b1';
 
-const g=guide({A:[258,383],B:[169,170],C:[34,353,[46,-34]]},'The outside feeder counts. Keep one diagonal and record the best of three rallies.');
+const g=guide({A:[258,383],B:[169,170],C:[44,353,[48,-26]]},'The outside feeder counts. Keep one diagonal and record the best of three rallies.');
 g.cue(0,'C feeds from outside','Stay outside the lane after feeding. B returns crosscourt to A.','Set up');
 let best=0;
 for(const [i,t] of [3,18,29,43].entries()){
   const swap=i===3;
   if(swap){
-    g.set(40,{A:[255,386],B:[42,175,[48,-42]],C:[160,172]});
+    g.set(40,{A:[255,386],B:[44,175,[51,-20]],C:[160,172]});
     best=0;
   }
   const order=['CBABAB','CBAB','CBA','BACAC'][i];

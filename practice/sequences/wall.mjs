@@ -22,7 +22,7 @@ export function wall(volley,panels){
       segments.push([impact,side?164:218+10*(j%3),volley?64:78,j===n]);
       if(j){
         best=Math.max(best,j);
-        g.board(impact,'Run '+(i%5+1),volley?j+' volleys':j+' · Best '+best);
+        g.board(impact,'Run '+(i%5+1),volley?j+(j===1?' volley':' volleys'):j+' · Best '+best);
       }
       if(!i&&!j)g.cue(impact,'Read the rebound',volley?'Keep the racket quiet. Meet it before the floor.':'Give it one floor bounce, then send it back above the line.','Rebound');
       if(j===n){

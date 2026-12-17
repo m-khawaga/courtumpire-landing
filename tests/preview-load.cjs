@@ -1,4 +1,4 @@
-// Isolated capacity fixture. Fifty cards share the 21 released definitions.
+// Isolated capacity fixture. Use all 50 definitions, then repeat one ID.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const server = require('../scripts/preview.cjs');
@@ -24,8 +24,9 @@ const server = require('../scripts/preview.cjs');
     const count = await page.evaluate(async () => {
       const grid = document.querySelector('#results');
       const templates = [...grid.querySelectorAll('article:has(cu-rally)')];
+      if (new Set(templates.map(el=>el.querySelector('cu-rally').dataset.id)).size!==50) throw Error('Missing guide');
       const copies = Array.from({length: 50}, (_, i) => {
-        const card = templates[i % templates.length].cloneNode(true);
+        const card = templates[i===22 ? 1 : i].cloneNode(true);
         card.querySelector('.play-preview').remove();
         // Simulate 50 distinct posters even when they share artwork.
         card.querySelector('img').src += '&fixture=' + i;

@@ -29,8 +29,8 @@ for(const [i,t] of [3,23,37,48,64].entries()){
     g.cue(end,'Beyond the baseline','Stop. Recover the ball before the next start. Finish the sequence at time.');
   }
 }
-g.change(58,'AFTER FOUR STARTS','Swap ends','C + D play straight',3.6);
-g.cue(58,'Walk round the posts','View turns with A and B. They now hit diagonally from these corners.','Rotate');
+g.change(59,'AFTER FOUR STARTS','Swap ends','C + D play straight',3.6);
+g.cue(59,'Walk round the posts','View turns with A and B. They now hit diagonally from these corners.','Rotate');
 g.print([[0,'Fixed corners','Use singles width and one bounce. A feeds straight to C.'],
 [4.72,'Diagonal','C goes across to B. The feed does not count.'],
 [6.39,'Straight','B keeps the ball on this half to D.'],

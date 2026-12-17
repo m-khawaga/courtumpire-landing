@@ -13,7 +13,7 @@ for(const [i,[x,y]] of attempts.entries()){
   const local=side?440-x:x, boundary=(220+edge(y))/2;
   const hit=legal&&(wide?local<=boundary:local>=boundary);
   calls.push([i===0?0:t-2.1,side,wide]);
-  g.board(i===0?0:t-2.1,(side?'Ad ':'Deuce ')+n+'/6',target+' · '+points+' pts');
+  g.board(i===0?0:t-2.1,(side?'Ad ':'Deuce ')+n+'/6',target+' · '+points+(points===1?' pt':' pts'));
   g.cue(i?t-2.1:0,'Call '+target, i?'Alternate even after a miss. Keep the same racket hand.':'Deuce side. Aim diagonally into the shaded half. Six serves on each side.',
     ({0:'Deuce',1:'Wrong half',3:'Long',6:'Ad side',11:'Total'})[i]);
   g.hit(t,'A','serve',[x,y,.7],20,'serve');

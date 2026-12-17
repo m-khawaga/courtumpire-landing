@@ -11,7 +11,7 @@ counts.forEach((count,i)=>{
   g.board(i?t-1.6:0,'Exchange '+(i%5+1),'Feed · 0');
   const stop=g.rally(t,pair.repeat(4).slice(0,count+1),[i%2?354:139,count%2===i%2?227:339],{
     feed:'feed',gap:1.28,style:Array(count+1).fill('volley'),via:Array(count).fill(null),
-    onHit(time,id,j){if(j)g.board(time,'Exchange '+(i%5+1),j+' volleys')}
+    onHit(time,id,j){if(j)g.board(time,'Exchange '+(i%5+1),j+(j===1?' volley':' volleys'))}
   });
   g.cue(stop,i===0?'Six together':'Stop on the bounce','Let the ball go. Clear it safely before switching feeders.');
   if(i===4){

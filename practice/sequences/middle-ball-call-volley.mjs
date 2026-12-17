@@ -10,7 +10,7 @@ for(const [i,t] of [3,11,19,27,35,43,55].entries()){
   const swap=i===6,right=i%2===1,caller=right?'C':swap?'A':'B',other=right?'B':swap?'B':'C';
   if(swap){
     score=0;
-    g.set(52,{A:[168,358],B:[233,359,[58,-40]],C:[254,94]});
+    g.set(52,{A:[168,358],B:[270,359,[58,-40]],C:[254,94]});
   }
   g.hit(t,swap?'C':'A','drive',null,36,'feed');
   g.board(i?t-1.6:0,'Feed '+(i%6+1),score+' / 6');

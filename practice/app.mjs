@@ -1,12 +1,12 @@
-import { mountOverview } from './session-overview.mjs?v=a12';
+import { mountOverview } from './session-overview.mjs?v=b1';
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs?v=ux2';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=a12';
 import { defaults, SESSION_KEY, compatible, generate, conflicts, add, swapOptions, total, load, save, restore, summary, activityLabel } from './core.mjs?v=a12';
-import { illustrations } from './illustrations.mjs?v=a12';
-import { linkedPreview, instructions, escape } from './render.mjs?v=a12';
+import { illustrations } from './illustrations.mjs?v=b1';
+import { linkedPreview, instructions, escape } from './render.mjs?v=b1';
 import { hydrateVideos } from './video.mjs';
-import { printReport } from './print-plan.mjs?v=a12';
+import { printReport } from './print-plan.mjs?v=b1';
 import { adMode } from './ads-config.mjs';
 // No advertising renderer/provider script is fetched in off mode.
 const mountAds = adMode(location) === 'preview' ? (await import('./ads.mjs')).mountAds : () => {};
@@ -50,7 +50,7 @@ async function exportPractice(button) {
     try {
       const captured = { ...session, blocks: session.blocks.map(block => ({ ...block })) };
       await saveEmbeddedPdf(report, { preparePractice: async imageData => {
-        const {practiceDefinition} = await import('./native-plan.mjs?v=a12');
+        const {practiceDefinition} = await import('./native-plan.mjs?v=b1');
         return practiceDefinition(captured,report,imageData);
       }});
     } finally { report.remove(); }
@@ -85,7 +85,7 @@ const overview = mountOverview({
   read:()=>session, visit, remove, move, undo, clear, setMinutes,
   async print(button) {
     if (!browserReady && !document.documentElement.dataset.cuApp) {
-      enableBrowserPlan(import('./browser-plan.mjs?v=a12'), () => !document.documentElement.dataset.cuApp);
+      enableBrowserPlan(import('./browser-plan.mjs?v=b1'), () => !document.documentElement.dataset.cuApp);
     }
     overviewPrinting = document.documentElement.dataset.cuNativePdf !== '1';
     await exportPractice(button);
@@ -266,7 +266,7 @@ const params = new URLSearchParams(location.search);
 const desiredPlayers = Number(params.get('players'));
 const groupEntry = page === 'planner' && [1,2,3,4].includes(desiredPlayers);
 if (page === 'practice' || (groupEntry && !location.hash)) {
-  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=a12');
+  const {mountPicker, picker, describe} = await import('./practice-home.mjs?v=b1');
   if (groupEntry) {
     // The existing Android group chooser opens the planner with ?players=N.
     // Reuse its four preset records and keep the original form and anchors below.
@@ -405,7 +405,7 @@ if (page === 'planner') {
   // Hydrate the existing preset tab and saved plan in one render. Otherwise
   // selecting the tab above an already visible fragment moves the form by two cards.
   const [{showProposal,describe}, entry] = await Promise.all([
-    import('./practice-home.mjs?v=a12'),
+    import('./practice-home.mjs?v=b1'),
     customEntry ? import('./recommend.mjs?v=a12') : null
   ]);
   const keepBuilder = location.hash === '#build-your-own' && !history.state?.drillReturn &&

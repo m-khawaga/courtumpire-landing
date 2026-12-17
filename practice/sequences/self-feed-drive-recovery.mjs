@@ -14,7 +14,7 @@ for(const [i,x] of [218,154,236,206,285,240].entries()){
   if(i)g.cue(t-3.5,right?'Deuce corner':'Ad corner','Court clear. Two steps, drop and drive after one bounce.',i===1?'Backhand':null);
   const good=deep(x,y)&&Math.abs(x-220)<=(220-edge(y))/3;
   hits+=Number(good);
-  g.board(t+1.65,good?'Middle +1':'Outside T',hits+' hit · '+returns+' home');
+  g.board(t+1.65,good?'Middle +1':'Outside middle',hits+' hit · '+returns+' home');
   g.cue(t+1.65,good?'In the middle third':'Outside the middle','Finish the recovery even on a miss. Balance at the centre mark.',i===0?'Recover':null);
   if(g.at(t+2.86,'A')[0]===220)returns++;
   g.board(t+2.85,'Centre +1',(hits+returns)+' / 12');

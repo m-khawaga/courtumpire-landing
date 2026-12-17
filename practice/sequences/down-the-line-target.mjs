@@ -9,6 +9,7 @@ const tally=()=> 'A '+points[0]+' · B '+points[1];
 for(const [i,t] of [3,16,23,30,37,50].entries()){
   const right=i===5, lanes=right?'Right':'Left', ids=i%2?'BA':'AB';
   const pattern=i===0||right?ids.repeat(3):ids;
+  if(right)g.board(42,'Change lane',tally());
   if(i)g.cue(t-1.65,ids[0]+' drop-feeds','Rally '+(i+1)+'. Reset the return count. Cross the centre line and play stops.',i===1?'Miss':right?'Restart':null);
   g.board(i?t-1.65:0,lanes+' · 0 returns',tally());
   const target=i===0?[147,   413]:right?[282,142]:[250,i%2?153:411];
@@ -30,8 +31,7 @@ for(const [i,t] of [3,16,23,30,37,50].entries()){
 g.move(42.4,47.5,'A',230,474,true);
 g.move(42.4,47.5,'B',314,94,true);
 g.cue(42,'After five rallies','Dead ball. Walk across together, then B starts down the right.','Switch');
-g.board(42,'Change lane',tallyForSwitch());
-function tallyForSwitch(){return 'A 1 · B 2'}
+
 g.print([[0,'Agree a lane','Use the left singles half including the lines. Shading marks depth.'],
 [3.1,'Drop-feed','A lets the ball bounce first. Leave the feed out of the count.'],
 [4.65,'Keep it straight','B returns down the same half. Build four together.'],

@@ -55,7 +55,7 @@ const actions = {
         'sequences/' + id,
         'sequences/strokes',
       ]) {
-        const version = name.startsWith('sequences/') ? 'advanced2' : name === 'drill-scene' ? 'a1a1' : 'a12';
+        const version = name.startsWith('sequences/') ? 'advanced2' : 'b1';
         assert(requests.has('/practice/' + name + '.mjs?v=' + version), name + ' release URL');
       }
       if (id === 'slice-low-lane') {

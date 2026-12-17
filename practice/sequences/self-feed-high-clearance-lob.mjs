@@ -19,7 +19,7 @@ for(const [i,y] of [144,199,134,148,193,138].entries()){
 g.cue(43,'Pause after six','Four of six. Pause, then alternate sides again. Finish the current shot at time.','Pause');
 g.print([[0,'Clear the court','One ball near the service line. Check above and beyond the court.'],
 [2.5,'Drop ahead','Allow one bounce on the forehand side.'],
-[3.3,'High clearance','Lift gently over the net. Aim for the shaded central backcourt.'],
+[3.12,'High clearance','Lift gently over the net. Aim for the shaded central backcourt.'],
 [5.6,'Wait for the stop','Walk around the net to retrieve only after the ball stops.'],
 [10.2,'Backhand next','Alternate after every shot. This short landing scores zero.'],
 [38.5,'Six attempts','Count only high, safe target hits. Pause after six and repeat.']]);

@@ -26,7 +26,7 @@ const expected=[
   [
     "self-feed-drive-recovery",
     "AAAAAA",
-    "Outside T",
+    "Outside middle",
     "10 / 12"
   ],
   [
@@ -214,6 +214,46 @@ for(const [id,prefix,...states] of expected.slice(Number(process.argv[2]||1)-1,N
  for(const [t,left,right] of d.ledger){
    assert.equal(d.status(t),left,id+' at '+t);
    assert.equal(d.score(t),right,id+' at '+t);
+ }
+ // Landing, restarts and rotations are checked separately from the score text.
+ if(id==='serve-placement-ladder'){
+  const serves=d.shots.filter(s=>s[1]);
+  assert.equal(serves.length,12);
+  const result=serves.map(([t,l,p,k,kind,arc,e],i)=>{
+   assert.equal(kind,'serve');
+   assert.equal(Math.sign(p[0]-220),i<6?1:-1);
+   assert.match(d.score(t-1.25),i%2?/T2 centre/:/T1 wide/);
+   const [x,y]=e.via;
+   const half=i<6?x:440-x;
+   assert.equal(d.status(t+1.261),['Hit +1','Wrong half +0','Hit +1','Out +0','Wrong half +0','Hit +1','Hit +1','Hit +1','Out +0','Hit +1','Hit +1','Out +0'][i]);
+   return [half<160?'wide':'centre',legalServe(x,y,i>=6)]
+  });
+  assert.deepEqual(result[1],['wide',true]);
+  assert.deepEqual(result[11],['wide',false]);
+ }
+ if(d.wall){
+  const rebounds=d.shots.filter(s=>s[1]==='wall');
+  assert(rebounds.length>10);
+  for(const [, , [x,y,h],k] of rebounds){
+   assert(x>=105&&x<=335&&y===226&&y-h<192);
+   if(id==='wall-consistency')assert(k>0&&k<1);
+   else assert(k===0||k===1);
+  }
+ }
+ if(id==='approach-split-step-rehearsal')assert(d.ballFree);
+ if(id==='middle-ball-call-volley')assert.deepEqual(d.shots.filter(([t,l])=>l&&t>=19&&t<27).map(e=>e[1]),['A']);
+ if(id==='four-corner-one-ball'){
+  assert.deepEqual(d.shots.filter(s=>s[4]).map(s=>s[1]),['A','B','A','B','C']);
+  assert.equal(d.shots.slice(-7,-1).map(s=>s[1]).join(''),'CADBCA');
+ }
+ if(id==='touch-doubles-boxes'){
+  assert.equal(d.shots.filter(s=>s[4]).map(s=>s[1]).join(''),'ACBDACBDA');
+  const ends=t=>Object.entries(d.positions(t)).filter(([,p])=>p[1]>279).map(([l])=>l).join('');
+  assert.deepEqual([ends(1),ends(81),ends(90)],['AB','BD','BC']);
+ }
+ if(id==='alley-pass-and-protect'){
+  const awards=d.ledger.filter(([,a])=>/\+[12]$/.test(a));
+  assert.deepEqual(awards.map(r=>r[1]),['AB +2','AB +1','CD +1','CD +1','CD +2']);
  }
  const snapshots=[];
  const times=[0,...d.chapters.map(c=>c[0]),...d.panels.map(c=>c[0]),d.duration];

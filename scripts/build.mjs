@@ -157,14 +157,14 @@ function page(route, title, description, body, kind) {
   }
   if (['practice','planner','library','activity','players'].includes(kind)) {
     output = output.replace('<title>', practiceHead(kind)+'<title>')
-      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=a12');
+      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=b1');
   }
   if (['practice','planner','library'].includes(kind)) {
     // Home and the library use only the embedded rules from weekly.css. Request them directly
     // and preload the shared practice entry without raising its priority.
     if (kind === 'practice' || kind === 'library') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
-    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=a12"></head>');
-    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=a12"></head>');
+    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=b1"></head>');
+    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=b1"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 #library-filters[data-pending-fields] ~ :is(.filter-bottom,#results) {display:none}
@@ -182,7 +182,7 @@ function page(route, title, description, body, kind) {
     output = kind === 'library'
       ? output.replace('<!-- preview preference -->', control)
       : output.replace(slot, control+slot);
-    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=a14"></script></head>');
+    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=b1"></script></head>');
   }
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=session1">':'')+'</head>'));
 }
@@ -245,7 +245,7 @@ page('/tennis-drills/','Tennis games and drills for 1–4 players',`Find ${activ
     <select name="focus" aria-label="Skill focus">${options(focuses,'All skills')}</select>
     <select name="level" aria-label="Exact drill difficulty">${options(['Beginner','Intermediate'],'All difficulties')}</select>
     <details class="filter-options"><summary>Filters<span></span></summary><div>
-      <label>Guide<select name="guide"><option value="">All guides</option><option value="animated">Animated</option><option value="static">Static</option></select></label>
+      <label>Guide<select name="guide"><option value="">All guides</option><option value="animated">Animated</option></select></label>
       <label>Equipment<select name="equipment"><option value="">Any equipment</option><option value="balls">Rackets and balls</option><option value="none">No ball needed</option><option value="pair">Two balls required</option></select></label>
       <label>Facility<select name="wall"><option value="">Any facility</option><option value="exclude">No wall needed</option><option value="required">Wall required</option></select></label>
       <label>Drill type<select name="type">${options(['Cooperative drill','Competitive game','Match format'],'Any type')}</select></label>

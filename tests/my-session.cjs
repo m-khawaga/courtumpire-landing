@@ -328,8 +328,8 @@ const dialog = (p,selector,accept=false) => {
       } else assert(await p.locator('#complete-instructions .court-figure').isVisible());
     }
     assert.equal(activities.length,50);
-    assert.equal(illustrations.size,21);
+    assert.equal(illustrations.size,50);
     assert.deepEqual(errors,[]);
-    console.log('50 details, 21 players, fallback schematics, captions and canonical links passed');
+    console.log('50 details, 50 players, fallback schematics, captions and canonical links passed');
   } finally {await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>server.close());

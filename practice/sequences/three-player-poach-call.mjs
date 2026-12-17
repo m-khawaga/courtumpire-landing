@@ -24,7 +24,7 @@ for(const [i,t] of [3,13,23,33,48].entries()){
   g.board(t+4,'Covered +1',cover+' cover · '+hits+' hit');
   hits+=+(deep(x,y)&&(x<220)===swap);
   g.board(t+5.68,'First bounce',cover+' + '+hits+' = '+(cover+hits));
-  g.cue(t+5.68,i===2?'Covered, outside T':'Stop on landing','Walk back into place. Check all three before another feed.',i===2?'Miss':i===0?'Reset':null);
+  g.cue(t+5.68,i===2?'Covered, off target':'Stop on landing','Walk back into place. Check all three before another feed.',i===2?'Miss':i===0?'Reset':null);
   if(!swap){
     g.move(t+6,t+8,net,133,336);
     g.move(t+6,t+8,base,248,475);
