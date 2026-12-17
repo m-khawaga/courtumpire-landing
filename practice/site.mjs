@@ -83,10 +83,10 @@ const kind=document.body.dataset.page;
 if(['practice','planner','library','activity','players'].includes(kind)){
   // Start the picker graph while the shared practice module loads. Its owner
   // still awaits the same cached module when the session is ready.
-  if (kind==='practice') import('./practice-home.mjs?v=b11').catch(()=>{});
+  if (kind==='practice') import('./practice-home.mjs?v=ux51b').catch(()=>{});
   let app;
   try {
-    [app] = await Promise.all([import('./app.mjs?v=b11'),presentation]);
+    [app] = await Promise.all([import('./app.mjs?v=ux51'),presentation]);
   } finally {
     const form = document.querySelector('form[data-pending-fields]');
     if (form) {

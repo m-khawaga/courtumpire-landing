@@ -99,6 +99,14 @@ function mountPicker(root, {read, apply}) {
   const review = root.querySelector('#pick-review');
   const fields = form.elements;
   const button = form.querySelector('button');
+  // Move the existing destination, so tab order follows the visible order.
+  // Leave the embedded chooser and the no-script fallback in their original order.
+  if (document.body.dataset.page === 'practice' && !document.documentElement.dataset.cuApp) {
+    const actions = document.createElement('div');
+    actions.className = 'pick-actions';
+    button.before(actions);
+    actions.append(button,form.querySelector('[data-custom]'));
+  }
   const curated = JSON.parse(root.dataset.curated);
   const query = new URLSearchParams(location.search);
   let draft, explicit, wall, view;

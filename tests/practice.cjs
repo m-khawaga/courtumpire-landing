@@ -164,7 +164,7 @@ const KEY = 'courtumpire.practice.v1';
     const offPositions=await page.locator('.activity-card').evaluateAll(nodes=>nodes.slice(0,8).map(n=>n.offsetTop));
     await open('/tennis-drills/'); assert.deepEqual(await page.locator('.activity-card').evaluateAll(nodes=>nodes.slice(0,8).map(n=>n.offsetTop)),offPositions,'off/live-inert layouts have identical card positions: no reserved gaps');
     await open('/practice-planner/?ads=preview'); check(await page.locator('[data-ad-slot]').count()===0,'no placements in planner');
-    await page.getByRole('button',{name:'Start session',exact:true}).click(); check(await page.locator('[data-ad-slot]').count()===0,'no preview ads in active courtside');
+    await page.getByRole('button',{name:/^Resume activity 2 of [0-9]+$/}).click(); check(await page.locator('[data-ad-slot]').count()===0,'no preview ads in active courtside');
     await page.getByRole('button',{name:'Back to plan'}).click();
     await page.click('#session-dock > button');
     await page.click('[data-more]');
