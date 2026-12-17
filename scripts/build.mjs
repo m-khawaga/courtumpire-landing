@@ -157,15 +157,16 @@ function page(route, title, description, body, kind) {
   }
   if (['practice','planner','library','activity','players'].includes(kind)) {
     output = output.replace('<title>', practiceHead(kind)+'<title>')
-      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=a11');
+      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=a12');
   }
   if (['practice','planner','library'].includes(kind)) {
-    // Home uses only the embedded rules from weekly.css. Request them directly
+    // Home and the library use only the embedded rules from weekly.css. Request them directly
     // and preload the shared practice entry without raising its priority.
-    if (kind === 'practice') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
-    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=a1a1"></head>');
-    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=a1a1"></head>');
+    if (kind === 'practice' || kind === 'library') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
+    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=a12"></head>');
+    if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=a12"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 #library-filters[data-pending-fields] ~ :is(.filter-bottom,#results) {display:none}
 #library-filters[data-pending-fields] ~ #library-notice {display:block;margin-bottom:100vh}
 #library-filters[data-pending-fields] ~ #library-notice::before {content:"Finding matching drills…"}
@@ -176,12 +177,12 @@ function page(route, title, description, body, kind) {
     output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=a11" media="screen"></head>');
   }
   if (hasPreviews) {
-    const control = '<button class="preview-toggle" type="button" hidden>Pause previews</button>';
+    const control = '<button class="preview-toggle" type="button" hidden>Pause autoplay</button>';
     const slot = kind === 'planner' ? '<!-- preview preference -->' : '<div class="activity-grid"';
     output = kind === 'library'
       ? output.replace('<!-- preview preference -->', control)
       : output.replace(slot, control+slot);
-    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=a11b"></script></head>');
+    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=a12"></script></head>');
   }
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=session1">':'')+'</head>'));
 }
@@ -275,7 +276,7 @@ function drillDemo(a) {
  <div class="drill-chapters" role="group" aria-label="Jump to a step">${chapters.map(([, label], i) => `<button type="button">0${i + 1} ${label}</button>`).join('')}</div>
  <small>Yellow badge = hitter · Ring = bounce${drill.footwork ? ' · Dashes = reset' : ''}</small>`;
   return `<div class="drill-demo">
-    <div class="drill-options"><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf?v=${['three-player-volley','shadow-recovery'].includes(a.id) ? 'a11' : 'advanced1'}">Download drill PDF</a></div>
+    <div class="drill-options"><a class="text-link" hidden download href="/assets/drills/${a.id}.pdf?v=${['solo-serve-targets','three-player-volley','shadow-recovery'].includes(a.id) ? 'a12' : 'advanced1'}">Download drill PDF</a></div>
     ${preview(a.id,true)}<div class="drill-player">${shell}</div>${court(a)}
     <div class="drill-status" role="status"></div>
   </div>`;

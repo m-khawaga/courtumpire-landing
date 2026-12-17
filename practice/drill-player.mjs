@@ -1,4 +1,4 @@
-import { loadDrill } from './drill-loader.mjs?v=a11';
+import { loadDrill } from './drill-loader.mjs?v=a12';
 import { makeScene } from './drill-scene.mjs?v=a1a1';
 
 export async function prepare(root, id, signal) {

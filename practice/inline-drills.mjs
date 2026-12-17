@@ -70,14 +70,18 @@ function syncMotion() {
   if (toggle) {
     toggle.hidden = reduced.matches || !previews.size;
     toggle.classList.toggle('resume', paused);
-    toggle.textContent = paused ? 'Resume previews' : 'Pause previews';
+    toggle.textContent = paused ? 'Allow autoplay' : 'Pause autoplay';
+    toggle.title = paused
+      ? 'Allow previews on hover. Touch previews still require Play.'
+      : 'Stop the current preview and disable hover playback. Play still works.';
+    toggle.setAttribute('aria-description', toggle.title);
   }
   select();
 }
 reduced.addEventListener?.('change', () => { requested = undefined; syncMotion(); });
 document.addEventListener('click', (event) => {
   if (!event.target.closest('.preview-toggle')) return;
-  requested = undefined;
+  if (!paused) requested = undefined;
   paused = !paused;
   try { localStorage.setItem(preference, paused ? '1' : '0'); } catch { /* Storage unavailable. */ }
   syncMotion();
@@ -180,6 +184,8 @@ class InlineRally extends HTMLElement {
     this.button.textContent = action + ' preview';
     this.button.setAttribute('aria-label', this.button.textContent + ' of ' + this.titleText);
     this.button.dataset.action = action;
+    if (action === 'Cancel') this.button.setAttribute('aria-description', 'Loading preview. Activate to cancel.');
+    else this.button.removeAttribute('aria-description');
   }
   async play() {
     current = this;
@@ -189,7 +195,7 @@ class InlineRally extends HTMLElement {
       try {
         const [{ makeScene }, drill] = await Promise.all([
           import('./drill-scene.mjs?v=a1a1'),
-          import('./drill-loader.mjs?v=a11').then(m=>m.loadDrill(this.dataset.id)),
+          import('./drill-loader.mjs?v=a12').then(m=>m.loadDrill(this.dataset.id)),
         ]);
         if (controller.signal.aborted) return;
 
@@ -227,7 +233,7 @@ class InlineRally extends HTMLElement {
   stop() {
     if (current !== this) return;
     current = undefined;
-    this.label('Play');
+    this.label(this.at > 0 ? 'Resume' : 'Play');
     cancelAnimationFrame(this.frame);
     if (!this.draw) this.controller?.abort();
   }
