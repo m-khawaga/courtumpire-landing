@@ -1,36 +1,7 @@
 import { define } from './define.mjs?v=a1a1';
 import { walk, standing, mountFeet } from './walk.mjs?v=a1a1';
 import { lerp } from '../drill-motion.mjs?v=advanced1';
-import { tealBackhand, stroke } from './strokes.mjs?v=advanced1';
 
-const forehand = stroke({
-  base: 0,
-  hit: 1,
-  strings: [438, 270],
-  soles: { 0: [367, 506], 15: [313, 478], 1: [317, 505], 8: [282, 501] },
-  scales: { 15: 0.164, 1: 0.196, 8: 0.16 },
-  transitions: [
-    [-0.67, 0.07, 15],
-    [-0.13, 0.055, 1],
-    [0.24, 0.06, 8],
-    [0.83, 0.075, 0],
-  ],
-  tilt: [
-    [-1, 0],
-    [-0.4, 4],
-    [0, 0],
-    [0.4, -5],
-    [1, 0],
-  ],
-  height: [
-    [-1, 1],
-    [-0.45, 0.949],
-    [0, 1],
-    [0.44, 1],
-    [1, 1],
-  ],
-  reach: [0.8, 0.85],
-});
 const reps = [2, 11, 20, 29].map((start, i) => ({
   start,
   side: i % 2 ? 77 : 363,
@@ -38,51 +9,106 @@ const reps = [2, 11, 20, 29].map((start, i) => ({
   end: start + 8,
 }));
 const completed = (t) => reps.filter((r) => r.end <= t).length;
-// Use the calibrated grip and soles at u=0. Load earlier, then carry
-// both hands through to the opposite shoulder instead of rewinding the hit.
-function backhand(u) {
-  const state = tealBackhand.sample(u < 0 ? u * 0.64 : u * 0.47, 0, 1);
-  if (state.pose === 19 || (state.previous === 19 && state.alpha < 1)) {
-    if (state.pose === 0) state.alpha = Math.max(0, Math.min(1, (state.alpha - 0.32) / 0.36));
-    state.turn = lerp(u, [
-      [-0.46, 10],
-      [-0.19, -13],
-      [0, 0],
-      [0.49, 117],
-      [0.61, 119],
-      [0.89, 161],
-    ]);
-    // Small lateral transfer above the waist. The upper arm and racket
-    // travel behind the head. Lower the grip on the way back to ready.
-    state.shoulders = lerp(u, [[-0.5, 0], [-0.23, -10], [0, 0], [0.5, 13], [0.89, 0]]);
-    state.lower = lerp(u, [[0.56, 0], [0.89, 32]]);
-  }
-  return state;
+// The same shoes support the walk and both shadow strokes. Work in the
+// 512-unit pose canvas, with independent grip, shoulder and waist pivots.
+// The racket follows the hand around the shoulder before the wrist turns.
+const back = {
+  pose: 19, waist: [334, 313], shoulder: [280, 248], grip: [191, 301],
+  arm: 'M0 217H242L273 244L295 259L288 284L274 301L228 323L187 323V348H0Z',
+  racket: 'M0 220H189V343H0Z',
+  // seconds from rehearsal, torso lean, shoulder sweep, racket angle, weight shift
+  keys: [
+    [-0.88, 11, -116, 87, 16],
+    [-0.73, 11, -112, 87, 16],
+    [-0.49, -3, 10, 14, -5],
+    [-0.19, -6, -8, -13, -9],
+    [0, 0, 0, 0, 0],
+    [0.32, 9, -107, 62, 12],
+    [0.55, 10, -189, 92, 12],
+    [0.62, 10, -189, 92, 12],
+    [0.8, 6, -142, 135, 14],
+    [0.99, 11, -116, 87, 16],
+    [1.06, 11, -116, 87, 16],
+  ],
+};
+const front = {
+  pose: 1, waist: [201, 321], shoulder: [283, 264], grip: [371, 277],
+  arm: 'M285 231L266 256L277 303H512V210H305Z',
+  racket: 'M370 209H512V316H370Z',
+  keys: [
+    [-0.86, -7, 81, -72, -10],
+    [-0.75, -7, 81, -72, -10],
+    [-0.48, 6, -26, -33, 6],
+    [-0.16, 5, 15, 17, 8],
+    [0, 0, 0, 0, 0],
+    [0.26, -8, -65, -84, -8],
+    [0.48, -10, -82, -105, -12],
+    [0.57, -10, -82, -105, -12],
+    [0.74, -6, -41, -80, -8],
+    [0.97, -7, 81, -72, -10],
+    [1.06, -7, 81, -72, -10],
+  ],
+};
+
+function swing(u, stroke) {
+  // Match the ready racket at both ends. One solid silhouette throughout.
+  if (u < -0.825 || u > 1.04) return standing();
+  // Local placement replaces the generic sprite (p19 has no default anchor).
+  return { ...standing(stroke.pose), placement: () => 'translate(0 0)', stroke, u };
 }
+
 function mountMovement(parent, id, add, attrs) {
   const feet = mountFeet(parent, id, add, attrs);
-  const reach = add(parent, 'g');
-  const limb = 'M0 208H267L290 222L293 252L287 281L273 300L238 337H0Z';
-  const waist = add(reach, 'clipPath', { id: 'legs-19' });
-  add(waist, 'rect', { x: 0, y: 334, width: 512, height: 178 });
-  add(reach, 'use', { href: '#drill-p19', 'clip-path': 'url(#legs-19)' });
-  const upper = add(reach, 'g');
-  const [arms] = ['arms', 'body'].map((key, i) => {
-    const mask = add(upper, 'clipPath', { id: key + '-19' });
-    add(mask, 'path', { d: (i ? 'M0 0H512V337H0Z' : '') + limb, 'clip-rule': 'evenodd' });
-    return add(upper, 'use', { href: '#drill-p19', 'clip-path': 'url(#' + key + '-19)' });
+  const rig = add(parent, 'g');
+  const use = (layer, pose, label, path) => {
+    const key = label + '-' + pose;
+    const mask = add(layer, 'clipPath', { id: key });
+    add(mask, 'path', { d: path, 'clip-rule': 'evenodd' });
+    return add(layer, 'use', { href: '#drill-p' + pose, 'clip-path': 'url(#' + key + ')' });
+  };
+  const stance = use(rig, 0, 'stance', 'M0 321H512V512H0Z');
+  const actions = [back, front].map((stroke) => {
+    const { pose, grip, waist, shoulder, arm, racket, keys } = stroke;
+    const layer = add(rig, 'g');
+    const base = pose === 19 ? 'M0 0H512V324H189V350H0Z' : 'M0 0H512V333H0Z';
+    const balance = pose === 1 ? 'M0 218H139L155 248L168 294L120 330H0Z' : '';
+    const torso = use(layer, pose, 'torso', base + arm + balance);
+    const elbow = pose === 19 && use(layer, 0, 'elbow', 'M184 237L217 241L222 285L218 306L195 310Z');
+    const free = pose === 1 && use(layer, pose, 'balance', balance);
+    const reach = add(layer, 'g');
+    use(reach, pose, 'grip', arm + racket);
+    const strings = use(reach, pose, 'arms', racket);
+    // Keep the near elbow in view while both hands cross behind the shirt.
+    if (pose === 19) layer.append(torso);
+    const tracks = [1, 2, 3, 4].map(i => keys.map(k => [k[0], k[i]]));
+    return (state) => {
+      const shown = state.stroke === stroke;
+      attrs(layer, { display: shown ? 'inline' : 'none' });
+      if (!shown) return;
+      const [lean, sweep, angle, shift] = tracks.map(track => lerp(state.u, track));
+      const settle = pose === 19 ? lerp(state.u, [[-0.8, 10], [-0.47, 0], [0.85, 0], [1.01, 10]]) : 0;
+      attrs(layer, {
+        transform: 'translate(' + (255 + shift) + ' ' + (316 + settle) + ') rotate(' + lean + ') translate(' + -waist[0] + ' ' + -waist[1] + ')',
+      });
+      if (elbow) attrs(elbow, { opacity: lerp(sweep, [[-85, 1], [-30, 0]]), transform: 'translate(70 12) rotate(-17 214 270)' });
+      if (free) attrs(free, { transform: 'rotate(' + lerp(state.u, [[-0.8, -47], [-0.3, -13], [0, 0], [0.55, -15], [1, -47]]) + ' 155 258)' });
+      const across = pose === 19 ? lerp(sweep, [[-180, 34], [-120, 20], [-40, 0]]) : 0;
+      // Bend the elbow back into guard before changing to the ready sprite.
+      const bend = pose === 19 ? lerp(sweep, [[-142, 0], [-116, -28], [-60, 0]]) :
+        lerp(sweep, [[28, 0], [81, -29]]);
+      attrs(reach, { transform: 'translate(' + across + ' ' + bend + ') rotate(' + sweep + ' ' + shoulder.join(' ') + ')' });
+      attrs(strings, { transform: 'rotate(' + (angle - sweep) + ' ' + grip.join(' ') + ')' });
+    };
   });
+  // The racket passes in front of the player, behind the shorts in this rear view.
+  rig.append(stance);
   return (state, body, x, y) => {
     feet(state, body, x, y);
-    attrs(reach, { display: state.turn !== undefined ? 'inline' : 'none' });
-    if (state.turn === undefined) return;
-    // Only replace p19. Preserve the other pose during the short handoff.
-    const entering = state.pose === 19;
-    attrs(body.children[entering ? 1 : 0], { opacity: 0 });
-    attrs(reach, { opacity: entering ? state.alpha : 1 - state.alpha });
-    attrs(reach, { transform: 'translate(' + x + ' ' + y + ') ' + state.placement(19) });
-    attrs(upper, { transform: 'translate(' + state.shoulders + ' 0)' });
-    attrs(arms, { transform: 'translate(0 ' + state.lower + ') rotate(' + state.turn + ' 287 231)' });
+    attrs(rig, { display: state.stroke ? 'inline' : 'none' });
+    if (!state.stroke) return;
+    attrs(body, { display: 'none' });
+    attrs(rig, { transform: 'translate(' + x + ' ' + y + ') scale(0.22932) translate(-269 -506)' });
+    for (const draw of actions) draw(state);
   };
 }
 function action(t) {
@@ -92,7 +118,7 @@ function action(t) {
   if (Math.abs(u) <= 1.1)
     return {
       x: r.side,
-      state: r.side > 220 ? forehand.sample(u, 0, 1) : backhand(u),
+      state: swing(u, r.side > 220 ? front : back),
     };
   const out = u < 0;
   const step = out ? walk(220, r.side, (t - r.start) / 2.9) : walk(r.side, 220, (u - 1.1) / 2.9);
@@ -101,7 +127,7 @@ function action(t) {
 
 export default define({
   roleMap: { A: 'near' },
-  art: [0, 1, 8, 15, 19],
+  art: [0, 1, 19],
   ballFree: true,
   hits: [],
   duration: 42,
