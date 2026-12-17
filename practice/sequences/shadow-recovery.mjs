@@ -10,10 +10,10 @@ const forehand = stroke({
   soles: { 0: [367, 506], 15: [313, 478], 1: [317, 505], 8: [282, 501] },
   scales: { 15: 0.164, 1: 0.196, 8: 0.16 },
   transitions: [
-    [-0.67, 0.2, 15],
-    [-0.13, 0.14, 1],
-    [0.24, 0.17, 8],
-    [0.83, 0.24, 0],
+    [-0.67, 0.07, 15],
+    [-0.13, 0.055, 1],
+    [0.24, 0.06, 8],
+    [0.83, 0.075, 0],
   ],
   tilt: [
     [-1, 0],
@@ -38,36 +38,51 @@ const reps = [2, 11, 20, 29].map((start, i) => ({
   end: start + 8,
 }));
 const completed = (t) => reps.filter((r) => r.end <= t).length;
-// Slow the calibrated return to ready after the two-handed contact.
-// Keep the grip, both hands and the frame together about the lead shoulder.
+// Use the calibrated grip and soles at u=0. Load earlier, then carry
+// both hands through to the opposite shoulder instead of rewinding the hit.
 function backhand(u) {
-  const state = tealBackhand.sample(u > 0 ? u * 0.58 : u, 0, 1);
-  state.turn = lerp(u, [
-    [-0.27, 0],
-    [-0.12, -10],
-    [0, 0],
-    [0.32, 54],
-    [0.43, 54],
-    [0.61, 0],
-  ]);
+  const state = tealBackhand.sample(u < 0 ? u * 0.64 : u * 0.47, 0, 1);
+  if (state.pose === 19 || (state.previous === 19 && state.alpha < 1)) {
+    if (state.pose === 0) state.alpha = Math.max(0, Math.min(1, (state.alpha - 0.32) / 0.36));
+    state.turn = lerp(u, [
+      [-0.46, 10],
+      [-0.19, -13],
+      [0, 0],
+      [0.49, 117],
+      [0.61, 119],
+      [0.89, 161],
+    ]);
+    // Small lateral transfer above the waist. The upper arm and racket
+    // travel behind the head. Lower the grip on the way back to ready.
+    state.shoulders = lerp(u, [[-0.5, 0], [-0.23, -10], [0, 0], [0.5, 13], [0.89, 0]]);
+    state.lower = lerp(u, [[0.56, 0], [0.89, 32]]);
+  }
   return state;
 }
 function mountMovement(parent, id, add, attrs) {
   const feet = mountFeet(parent, id, add, attrs);
   const reach = add(parent, 'g');
   const limb = 'M0 208H267L290 222L293 252L287 281L273 300L238 337H0Z';
-  const layers = ['body', 'arms'].map((key, i) => {
-    const mask = add(reach, 'clipPath', { id: key + '-19' });
-    add(mask, 'path', { d: (i ? '' : 'M0 0H512V512H0Z') + limb, 'clip-rule': 'evenodd' });
-    return add(reach, 'use', { href: '#drill-p19', 'clip-path': 'url(#' + key + '-19)' });
+  const waist = add(reach, 'clipPath', { id: 'legs-19' });
+  add(waist, 'rect', { x: 0, y: 334, width: 512, height: 178 });
+  add(reach, 'use', { href: '#drill-p19', 'clip-path': 'url(#legs-19)' });
+  const upper = add(reach, 'g');
+  const [arms] = ['arms', 'body'].map((key, i) => {
+    const mask = add(upper, 'clipPath', { id: key + '-19' });
+    add(mask, 'path', { d: (i ? 'M0 0H512V337H0Z' : '') + limb, 'clip-rule': 'evenodd' });
+    return add(upper, 'use', { href: '#drill-p19', 'clip-path': 'url(#' + key + '-19)' });
   });
   return (state, body, x, y) => {
     feet(state, body, x, y);
-    attrs(reach, { display: state.turn ? 'inline' : 'none' });
-    if (!state.turn) return;
-    attrs(body, { display: 'none' });
+    attrs(reach, { display: state.turn !== undefined ? 'inline' : 'none' });
+    if (state.turn === undefined) return;
+    // Only replace p19. Preserve the other pose during the short handoff.
+    const entering = state.pose === 19;
+    attrs(body.children[entering ? 1 : 0], { opacity: 0 });
+    attrs(reach, { opacity: entering ? state.alpha : 1 - state.alpha });
     attrs(reach, { transform: 'translate(' + x + ' ' + y + ') ' + state.placement(19) });
-    attrs(layers[1], { transform: 'rotate(' + state.turn + ' 287 231)' });
+    attrs(upper, { transform: 'translate(' + state.shoulders + ' 0)' });
+    attrs(arms, { transform: 'translate(0 ' + state.lower + ') rotate(' + state.turn + ' 287 231)' });
   };
 }
 function action(t) {
@@ -92,7 +107,9 @@ export default define({
   duration: 42,
   locate(t) {
     const x = action(t).x;
-    return { A: [x, 477, [0, -120]] };
+    // Move the badge into the open lane during the walk, clear of the high finish.
+    const left = lerp(x, [[80, 1], [190, 0]]);
+    return { A: [x, 477, [55 * left, -120 + 66 * left]] };
   },
   poseAt: (t) => action(t).state,
   mountFeet: mountMovement,
