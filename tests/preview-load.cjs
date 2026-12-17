@@ -37,6 +37,7 @@ const server = require('../scripts/preview.cjs');
       return grid.querySelectorAll('.play-preview').length;
     });
     assert.equal(count, 50);
+    assert(await page.locator('#results cu-rally').evaluateAll(nodes => nodes.every(el => !el.shadowRoot)));
     await page.waitForTimeout(700);
     assert.deepEqual(requests, [], 'scrolling loaded a live court');
     const cards = page.locator('#results .activity-card');

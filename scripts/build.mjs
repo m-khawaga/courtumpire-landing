@@ -181,7 +181,7 @@ function page(route, title, description, body, kind) {
     output = kind === 'library'
       ? output.replace('<!-- preview preference -->', control)
       : output.replace(slot, control+slot);
-    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=a11"></script></head>');
+    output = output.replace('</head>', '<script type="module" src="/practice/inline-drills.mjs?v=a11b"></script></head>');
   }
   write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),output.replace(`<link rel="canonical" href="${canon}">`,canonicalTag).replace('</head>',breadcrumbData+(body.includes('data-drill=')?'<link rel="stylesheet" href="/practice/drill.css?v=session1">':'')+'</head>'));
 }

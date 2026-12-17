@@ -165,7 +165,7 @@ async function interactionEdges(browser, origin) {
     await p.waitForSelector('body[data-practice-ready]');
     await center(court);
     if (fail !== '-preview.webp') await control(court).tap();
-    await p.waitForFunction((e) => (e.classList.contains('unavailable') || e.controller?.signal.aborted) && e.shadowRoot.querySelector('svg').hasAttribute('hidden'), await court.elementHandle());
+    await p.waitForFunction((e) => (e.classList.contains('unavailable') || e.controller?.signal.aborted) && (!e.shadowRoot || e.shadowRoot.querySelector('svg').hasAttribute('hidden')), await court.elementHandle());
     const fallback = fail === '-preview.webp' ? '.thumbnail > svg' : 'cu-rally img';
     assert(await p.locator('.activity-card:has(cu-rally)').first().locator(fallback).isVisible());
     const link = p.locator('.activity-card:has(cu-rally) .drill-link').first();
@@ -219,7 +219,8 @@ async function interactionEdges(browser, origin) {
           ) &&
           u.search !==
             (u.pathname === '/practice/practice.css' ? '?v=ux2' :
-              /\/(site|inline-drills|drill-launcher|drill-player|drill-loader)\.mjs$/.test(u.pathname) ? '?v=a11' : '?v=a1a1')
+              u.pathname === '/practice/inline-drills.mjs' ? '?v=a11b' :
+              /\/(site|drill-launcher|drill-player|drill-loader)\.mjs$/.test(u.pathname) ? '?v=a11' : '?v=a1a1')
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && u.search !== '?v=session1') return r.abort();

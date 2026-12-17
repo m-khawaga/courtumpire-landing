@@ -122,14 +122,6 @@ document.addEventListener(
 
 class InlineRally extends HTMLElement {
   connectedCallback() {
-    const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>
-      slot, svg {display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;overflow:hidden}
-      svg {font:bold 15px "DejaVu Sans",sans-serif}
-      svg[hidden],slot[hidden] {display:none}
-    </style>
-    <slot></slot><svg hidden aria-hidden="true" viewBox="0 0 440 518"></svg>`;
-    this.svg = root.querySelector('svg');
     this.at = 0;
     this.onpointerenter = (e) => {
       if (e.pointerType === 'touch' || (e.pointerType === 'pen' && e.buttons)) return;
@@ -172,6 +164,18 @@ class InlineRally extends HTMLElement {
     if (poster.complete && !poster.naturalWidth) poster.onerror();
     schedule();
   }
+  // Leave the parser-discovered poster in normal flow until playback.
+  // No per-card SVG, style parsing or re-slotting during library startup.
+  mountCourt() {
+    const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>
+      slot, svg {display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;overflow:hidden}
+      svg {font:bold 15px "DejaVu Sans",sans-serif}
+      svg[hidden],slot[hidden] {display:none}
+    </style>
+    <slot></slot><svg hidden aria-hidden="true" viewBox="0 0 440 518"></svg>`;
+    this.svg = root.querySelector('svg');
+  }
   label(action) {
     this.button.textContent = action + ' preview';
     this.button.setAttribute('aria-label', this.button.textContent + ' of ' + this.titleText);
@@ -189,6 +193,7 @@ class InlineRally extends HTMLElement {
         ]);
         if (controller.signal.aborted) return;
 
+        this.mountCourt();
         const render = await makeScene(this.svg, drill, controller.signal);
         if (controller.signal.aborted) return;
         render(0);
@@ -236,8 +241,8 @@ class InlineRally extends HTMLElement {
     this.controller?.abort();
     this.draw = undefined;
     if (!previews.size) syncMotion();
-    this.svg.setAttribute('hidden', '');
-    this.shadowRoot.querySelector('slot').hidden = false;
+    this.svg?.setAttribute('hidden', '');
+    if (this.shadowRoot) this.shadowRoot.querySelector('slot').hidden = false;
     schedule();
   }
   disconnectedCallback() {
