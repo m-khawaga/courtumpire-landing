@@ -6,6 +6,7 @@ const center = (court) => court.evaluate((el) => el.scrollIntoView({ block: 'cen
 const time = (court) => court.evaluate((el) => el.at);
 const wait = async (p, court, min = 0) =>
   p.waitForFunction(([el, min]) => el.at > min, [await court.elementHandle(), min]);
+const control = (court) => court.locator('xpath=ancestor::a[1]/..').locator('.play-preview');
 async function play(p, court, mobile, kind) {
   const url = p.url();
   await center(court);
@@ -16,6 +17,11 @@ async function play(p, court, mobile, kind) {
     await court.hover();
     await p.waitForTimeout(70);
     assert.equal(await time(court), 0, 'ignore incidental hover');
+  }
+  if (mobile) {
+    await p.waitForTimeout(330);
+    assert.equal(await time(court), 0);
+    await control(court).tap();
   }
   await wait(p, court, 0.2);
   assert.equal(p.url(), url);
@@ -47,7 +53,12 @@ async function play(p, court, mobile, kind) {
   const at = await time(court);
   await p.waitForTimeout(300);
   assert.equal(await time(court), at, 'paused on leave');
-  if (mobile) await center(court);
+  if (mobile) {
+    await center(court);
+    await p.waitForTimeout(310);
+    assert.equal(await time(court), at);
+    await control(court).tap();
+  }
   else await court.hover();
   await wait(p, court, at + 0.08);
   assert((await time(court)) < at + 1, 'resume the held frame');
@@ -67,6 +78,9 @@ async function interactionEdges(browser, origin) {
   await p.locator('[data-choice=rejected]').tap();
   const court = p.locator('cu-rally').first();
   await center(court);
+  await p.waitForTimeout(500);
+  assert.equal(await time(court), 0);
+  await control(court).tap();
   await wait(p, court, 0.2);
   await p.evaluate(() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
@@ -95,16 +109,25 @@ async function interactionEdges(browser, origin) {
   assert.equal(p.url(), url);
   assert((await p.evaluate(() => scrollY)) > before + 100);
   await center(court);
+  if (await control(court).getAttribute('data-action') === 'Play') await control(court).tap();
   await wait(p, court, 0.6);
+  await control(court).tap();
+  const stoppedManually = await time(court);
+  await p.waitForTimeout(250);
+  assert.equal(await time(court), stoppedManually);
   // Switch to a mouse on a touch-capable device, then back to touch.
   await court.hover();
+  await wait(p, court, stoppedManually + 0.1);
   await p.mouse.move(10, 10);
   const held = await time(court);
   await p.waitForTimeout(420);
   assert.equal(await time(court), held);
   await p.locator('.activity-card:has(cu-rally) .eyebrow').first().tap();
+  await p.waitForTimeout(350);
+  assert.equal(await time(court), held, 'a tap outside Play must not start a preview');
+  await control(court).tap();
   await wait(p, court, held + 0.1);
-  // Place two real cards in the same viewport and change which is closest.
+  // Place two real cards in the same viewport and explicitly switch playback.
   await p.evaluate(() => {
     const [a, b] = [...document.querySelectorAll('cu-rally')].map((e) => e.closest('article'));
     a.after(b);
@@ -114,6 +137,7 @@ async function interactionEdges(browser, origin) {
   await wait(p, court, 0.2);
   const other = p.locator('cu-rally').nth(1);
   await center(other);
+  await control(other).tap();
   await wait(p, other, 0.3);
   const stopped = await time(court);
   await p.waitForTimeout(320);
@@ -125,6 +149,7 @@ async function interactionEdges(browser, origin) {
   assert(await detached.evaluate((e, t) => e.at === t && e.controller.signal.aborted, end));
   await p.goto(origin + '/tennis-drills/cooperative-volley/');
   await center(court);
+  await control(court).tap();
   await wait(p, court, 0.15);
   await p.goto(origin + '/practice-planner/');
   await p.locator('#singles-60 summary').tap();
@@ -139,6 +164,7 @@ async function interactionEdges(browser, origin) {
     await p.goto(url);
     await p.waitForSelector('body[data-practice-ready]');
     await center(court);
+    if (fail !== '-preview.webp') await control(court).tap();
     await p.waitForFunction((e) => (e.classList.contains('unavailable') || e.controller?.signal.aborted) && e.shadowRoot.querySelector('svg').hasAttribute('hidden'), await court.elementHandle());
     const fallback = fail === '-preview.webp' ? '.thumbnail > svg' : 'cu-rally img';
     assert(await p.locator('.activity-card:has(cu-rally)').first().locator(fallback).isVisible());
@@ -160,7 +186,7 @@ async function interactionEdges(browser, origin) {
   await plain.waitForURL(origin + '/tennis-drills/shadow-recovery/');
   await plain.close();
   console.log(
-    'Touch drag, hybrid input, nearest preview, cleanup, Quick Practice Back, keyboard, JS and asset fallbacks OK',
+    'Touch drag, hybrid input, manual previews, cleanup, Quick Practice Back, keyboard, JS and asset fallbacks OK',
   );
 }
 (async () => {
@@ -192,7 +218,8 @@ async function interactionEdges(browser, origin) {
             u.pathname,
           ) &&
           u.search !==
-            (u.pathname === '/practice/practice.css' ? '?v=ux2' : '?v=a1a1')
+            (u.pathname === '/practice/practice.css' ? '?v=ux2' :
+              /\/(site|inline-drills|drill-launcher|drill-player|drill-loader)\.mjs$/.test(u.pathname) ? '?v=a11' : '?v=a1a1')
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && u.search !== '?v=session1') return r.abort();
@@ -290,6 +317,7 @@ async function interactionEdges(browser, origin) {
         return r.top >= 0 && r.bottom <= innerHeight;
       }), 'restored session preview must fit the viewport');
       if (!mobile) await session.hover();
+      else await control(session).tap();
       await wait(p, session, 0.1);
       const saved = await p.evaluate((k) => localStorage.getItem(k), key);
       assert(saved);
@@ -317,6 +345,13 @@ async function interactionEdges(browser, origin) {
       await p.waitForTimeout(500);
       assert.equal(await time(reduced), 0);
       assert(await reduced.locator('img').isVisible());
+      await control(reduced).focus();
+      await p.keyboard.press('Enter');
+      await wait(p, reduced, 0.1);
+      await p.keyboard.press('Space');
+      const frozen = await time(reduced);
+      await p.waitForTimeout(300);
+      assert.equal(await time(reduced), frozen);
       assert.deepEqual(errors, []);
       console.log(
         width,

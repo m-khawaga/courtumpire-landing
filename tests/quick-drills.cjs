@@ -287,7 +287,7 @@ const sizes = [
       await p.locator('.show-player').waitFor();
       assert.equal(await p.locator('.drill-track input').inputValue(), '0');
       const href = await demo.locator('a[download]').getAttribute('href');
-      assert.equal(new URL(href, origin).href, origin + '/assets/drills/' + id + '.pdf?v=advanced1');
+      assert.equal(new URL(href, origin).href, origin + '/assets/drills/' + id + '.pdf?v=' + (['three-player-volley','shadow-recovery'].includes(id) ? 'a11' : 'advanced1'));
       const pdf = await ctx.request.get(new URL(href, origin).href);
       assert.equal(pdf.headers()['content-type'], 'application/pdf');
       assert((await pdf.body()).subarray(0, 5).equals(Buffer.from('%PDF-')));

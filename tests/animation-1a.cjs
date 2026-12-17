@@ -169,7 +169,17 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
           if (!contacts.length) {
             set(15.32);
             const arm = svg.querySelector('use[clip-path="url(#arms-19)"]');
-            if (!arm.getAttribute('transform').includes('rotate(54 ')) throw Error('missing backhand finish');
+            const tip = () => xy(arm, [115, 295]);
+            const rising = tip();
+            set(15);
+            const contact = tip();
+            set(15.55);
+            const finish = tip();
+            set(15.8);
+            const lowering = tip();
+            if (!(contact.x < rising.x && rising.x < finish.x && finish.x < lowering.x &&
+                  finish.y < contact.y - 35 && lowering.y > finish.y + 8))
+              throw Error('backhand must finish high, then lower across the body');
           }
           return { error, drift, foot };
         },
@@ -201,6 +211,10 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
     });
     const library = home + '/tennis-drills/?cu-app=1&cu-theme=light';
     await touch.goto(library);
+    const play = (id) => touch.locator('.activity-card:has(cu-rally[data-id="' + id + '"]) .play-preview').tap();
+    await touch.waitForTimeout(600);
+    assert.equal(await touch.locator('cu-rally').evaluateAll(nodes => nodes.some(el => el.controller)), false);
+    await play('shadow-recovery');
     await touch.waitForFunction(
       () => document.querySelector('cu-rally[data-id=shadow-recovery]').controller?.signal.aborted,
     );
@@ -208,6 +222,7 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
     const scrollToCourt = async (id) => {
       const target = touch.locator('cu-rally[data-id="' + id + '"]').first();
       await target.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await play(id);
       await touch.waitForFunction((el) => el.at > 0, await target.elementHandle());
     };
     await scrollToCourt('solo-serve-targets');
