@@ -15,6 +15,8 @@ const server = require('../scripts/preview.cjs');
       const path = new URL(r.url()).pathname;
       if (/poses[/]|sequences[/]|drill-(scene|motion|loader|sequences)[.]mjs/.test(path)) requests.push(path);
     });
+    // Hold autoplay only during fixture construction, regardless of runner latency.
+    await page.addInitScript(() => localStorage.setItem('courtumpire.previews.paused', '1'));
     await page.goto(root + '/tennis-drills/?cu-app=1&cu-theme=dark');
     await page.waitForSelector('body[data-practice-ready]');
     await page.waitForTimeout(600);
@@ -30,6 +32,7 @@ const server = require('../scripts/preview.cjs');
         return card;
       });
       grid.replaceChildren(...copies);
+      document.querySelector('.preview-toggle').click();
       for (const card of copies) {
         card.scrollIntoView({block: 'center', behavior: 'instant'});
         await new Promise(requestAnimationFrame);
@@ -38,13 +41,12 @@ const server = require('../scripts/preview.cjs');
     });
     assert.equal(count, 50);
     assert(await page.locator('#results cu-rally').evaluateAll(nodes => nodes.every(el => !el.shadowRoot)));
-    await page.waitForTimeout(700);
-    assert.deepEqual(requests, [], 'scrolling loaded a live court');
+    assert.deepEqual(requests, [], 'fast scrolling loaded a live court');
     const cards = page.locator('#results .activity-card');
     const activate = async i => {
       const card = cards.nth(i);
-      await card.locator('.play-preview').tap();
-      await card.locator('[data-action=Pause]').waitFor();
+      await card.locator('cu-rally').evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
+      assert(await card.locator('.play-preview').isHidden());
       await page.waitForFunction(i => document.querySelectorAll('#results cu-rally')[i].at > 0, i);
     };
     for (const i of [49, 0, 1, 21, 22]) {
@@ -60,7 +62,7 @@ const server = require('../scripts/preview.cjs');
     await page.locator('#results').evaluate(el => el.replaceChildren());
     assert(requests.length > 0);
     assert.deepEqual(errors, []);
-    console.log('50 poster cards, zero animation requests after scrolling, five switches including repeated IDs, exclusive playback');
+    console.log('50 poster cards, zero animation requests while scrolling, five switches including repeated IDs, exclusive playback');
   } finally {
     await browser.close();
     server.close();

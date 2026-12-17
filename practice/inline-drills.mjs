@@ -3,9 +3,12 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const previews = new Set();
 const main = document.querySelector('.drill-demo');
 let touch = !matchMedia('(hover: hover) and (pointer: fine)').matches;
-let requested,
+const visibleCourts = new Set();
+let settling,
+  requested,
   hovered,
   current,
+  incumbent,
   pending,
   timer,
   update,
@@ -14,19 +17,41 @@ let requested,
 
 const toggle = document.querySelector('.preview-toggle');
 const preference = 'courtumpire.previews.paused';
-try { paused = localStorage.getItem(preference) === '1'; } catch { /* Per-page preference. */ }
+function readPreference() {
+  try { paused = localStorage.getItem(preference) === '1'; } catch { /* Per-page preference. */ }
+}
+readPreference();
 
 function candidate() {
   if (document.querySelector("#session-sheet[open]") || away || document.hidden || !previews.size) return;
   const top = Math.max(0, document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0);
-  const visible = (box) => Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, top));
+  const dock = document.querySelector('#session-dock')?.getBoundingClientRect();
+  const bottom = dock?.height ? Math.min(innerHeight, dock.top) : innerHeight;
+  const visible = (box) => Math.max(0, Math.min(box.bottom, bottom) - Math.max(box.top, top));
   if (main && visible(main.getBoundingClientRect())) return;
   if (requested) {
     const box = requested.getBoundingClientRect();
     if (box.height && visible(box) >= box.height * 0.5) return requested;
     requested = undefined;
   }
-  if (!touch && !paused && !reduced.matches && hovered && visible(hovered.getBoundingClientRect())) return hovered;
+  if (paused || reduced.matches) return;
+  if (!touch) return hovered && visible(hovered.getBoundingClientRect()) ? hovered : undefined;
+  if (settling || document.readyState !== 'complete' ||
+      (document.body.dataset.page === 'library' && !document.body.dataset.practiceReady)) return;
+
+  // Rank only intersecting courts. Keep the incumbent through near ties.
+  let best, nearest = Infinity;
+  for (const court of viewport ? visibleCourts : previews) {
+    const box = court.getBoundingClientRect();
+    if (!box.height || visible(box) < 0.65 * box.height) continue;
+    const distance = Math.hypot(box.x + box.width / 2 - innerWidth / 2,
+      box.y + box.height / 2 - (top + bottom) / 2) - (court === incumbent ? 20 : 0);
+    if (distance < nearest) {
+      nearest = distance;
+      best = court;
+    }
+  }
+  return best;
 }
 function select() {
   const next = candidate();
@@ -41,7 +66,7 @@ function select() {
     pending = undefined;
     if (candidate() === next) next.play();
     else select();
-  }, 175);
+  }, touch ? 240 : 175);
 }
 function schedule() {
   if (!update)
@@ -50,9 +75,42 @@ function schedule() {
       select();
     });
 }
-const viewport = window.IntersectionObserver && new IntersectionObserver(schedule, { threshold: [0, 0.7, 1] });
+const viewport = window.IntersectionObserver && new IntersectionObserver((entries) => {
+  for (const {target, isIntersecting} of entries) {
+    if (isIntersecting && previews.has(target)) visibleCourts.add(target);
+    else visibleCourts.delete(target);
+  }
+  schedule();
+}, { threshold: [0, 0.65, 1] });
+const layout = window.ResizeObserver && new ResizeObserver(schedule);
+function watchDock() {
+  const dock = document.querySelector('#session-dock');
+  if (dock) layout?.observe(dock);
+  schedule();
+}
+if (document.body.dataset.page === 'library' && !document.body.dataset.practiceReady) {
+  const ready = new MutationObserver(() => {
+    ready.disconnect();
+    watchDock();
+  });
+  ready.observe(document.body, {attributes:true, attributeFilter:['data-practice-ready']});
+}
+window.addEventListener('load', watchDock);
 if (main) viewport?.observe(main);
-window.addEventListener('scroll', schedule, { passive: true });
+window.addEventListener('scroll', () => {
+  if (!touch || requested) return schedule();
+  // No layout reads while swiping. Invalidate even a start awaiting a module.
+  if (!settling) {
+    current?.stop();
+    clearTimeout(timer);
+    pending = undefined;
+  }
+  clearTimeout(settling);
+  settling = setTimeout(() => {
+    settling = undefined;
+    select();
+  }, 45);
+}, { passive: true });
 window.addEventListener('resize', schedule);
 document.addEventListener('toggle', schedule, true);
 document.addEventListener('visibilitychange', select);
@@ -63,17 +121,26 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('pageshow', () => {
   away = false;
-  select();
+  readPreference();
+  syncMotion();
 });
 
+window.addEventListener('storage', (event) => {
+  if (event.key === preference || event.key === null) {
+    requested = undefined;
+    readPreference();
+    syncMotion();
+  }
+});
 function syncMotion() {
+  for (const court of previews) court.button.hidden = !paused && !reduced.matches;
   if (toggle) {
     toggle.hidden = reduced.matches || !previews.size;
     toggle.classList.toggle('resume', paused);
-    toggle.textContent = paused ? 'Allow autoplay' : 'Pause autoplay';
+    toggle.textContent = paused ? 'Resume autoplay' : 'Pause autoplay';
     toggle.title = paused
-      ? 'Allow previews on hover. Touch previews still require Play.'
-      : 'Stop the current preview and disable hover playback. Play still works.';
+      ? 'Automatically preview a visible court on touch or a hovered court with a mouse.'
+      : 'Stop automatic previews. You can still play individual previews.';
     toggle.setAttribute('aria-description', toggle.title);
   }
   select();
@@ -81,7 +148,7 @@ function syncMotion() {
 reduced.addEventListener?.('change', () => { requested = undefined; syncMotion(); });
 document.addEventListener('click', (event) => {
   if (!event.target.closest('.preview-toggle')) return;
-  if (!paused) requested = undefined;
+  requested = undefined;
   paused = !paused;
   try { localStorage.setItem(preference, paused ? '1' : '0'); } catch { /* Storage unavailable. */ }
   syncMotion();
@@ -149,6 +216,7 @@ class InlineRally extends HTMLElement {
     const link = this.closest('.drill-link');
     const mark = link?.parentElement.querySelector('.animated-mark');
     const button = this.button = document.createElement('button');
+    button.hidden = !paused && !reduced.matches;
     button.type = 'button';
     button.className = 'play-preview';
     this.titleText = link?.querySelector('.drill-link-name')?.textContent.replace(/^View drill: /, '') ||
@@ -189,6 +257,7 @@ class InlineRally extends HTMLElement {
   }
   async play() {
     current = this;
+    incumbent = this;
     this.label(this.draw ? 'Pause' : 'Cancel');
     if (!this.draw) {
       const controller = (this.controller = new AbortController());
@@ -241,6 +310,8 @@ class InlineRally extends HTMLElement {
     this.stop();
     this.button?.remove();
     if (requested === this) requested = undefined;
+    if (incumbent === this) incumbent = undefined;
+    visibleCourts.delete(this);
     previews.delete(this);
     viewport?.unobserve(this);
     if (hovered === this) hovered = undefined;

@@ -201,13 +201,13 @@ html:has(body:not([data-practice-ready]) #build-your-own:target) {scroll-behavio
   :is(#planner-form,#library-filters,#builder-review) :is(input,summary,button,select,a) {scroll-margin-block:8px}
 }
 
-/* Reserve the badge's space before custom-element upgrade. */
-.activity-grid .animated-mark {min-height:44px}
-.animated-mark:has(.play-preview) {font-size:0;gap:0}
-.animated-mark:has(.play-preview)::before {display:none}
+/* Keep the Animated label unless manual playback is needed. */
+html body .practice-page button.play-preview[hidden] {display:none}
+.animated-mark:has(.play-preview:not([hidden])) {font-size:0;gap:0}
+.animated-mark:has(.play-preview:not([hidden]))::before {display:none}
 html body .practice-page button.play-preview {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  min-height:44px;min-width:9.5em;padding:6px 10px;border-radius:12px;
+  min-height:44px;padding:5px 8px;border-radius:12px;
   color:#90f2e3;background:#153b50;border:1px solid #407580;
   font:700 .84rem/1.2 Arial,sans-serif;cursor:pointer;box-shadow:none;
 }

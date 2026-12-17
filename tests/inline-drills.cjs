@@ -18,11 +18,7 @@ async function play(p, court, mobile, kind) {
     await p.waitForTimeout(70);
     assert.equal(await time(court), 0, 'ignore incidental hover');
   }
-  if (mobile) {
-    await p.waitForTimeout(330);
-    assert.equal(await time(court), 0);
-    await control(court).tap();
-  }
+  assert(await control(court).isHidden());
   await wait(p, court, 0.2);
   assert.equal(p.url(), url);
   assert(
@@ -55,9 +51,8 @@ async function play(p, court, mobile, kind) {
   assert.equal(await time(court), at, 'paused on leave');
   if (mobile) {
     await center(court);
-    await p.waitForTimeout(310);
+    await p.waitForTimeout(80);
     assert.equal(await time(court), at);
-    await control(court).tap();
   }
   else await court.hover();
   await wait(p, court, at + 0.08);
@@ -78,9 +73,7 @@ async function interactionEdges(browser, origin) {
   await p.locator('[data-choice=rejected]').tap();
   const court = p.locator('cu-rally').first();
   await center(court);
-  await p.waitForTimeout(500);
-  assert.equal(await time(court), 0);
-  await control(court).tap();
+  assert(await control(court).isHidden());
   await wait(p, court, 0.2);
   await p.evaluate(() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
@@ -109,14 +102,19 @@ async function interactionEdges(browser, origin) {
   assert.equal(p.url(), url);
   assert((await p.evaluate(() => scrollY)) > before + 100);
   await center(court);
-  if (['Play', 'Resume'].includes(await control(court).getAttribute('data-action'))) await control(court).tap();
   await wait(p, court, 0.6);
+  const toggle = p.locator('.preview-toggle');
+  await toggle.evaluate(b => b.click());
+  assert(await control(court).isVisible());
+  await control(court).tap();
+  await wait(p, court, (await time(court)) + 0.1);
   await control(court).tap();
   assert.match(await control(court).getAttribute('aria-label'), /^Resume preview of .+/);
   const stoppedManually = await time(court);
   await p.waitForTimeout(250);
   assert.equal(await time(court), stoppedManually);
   // Switch to a mouse on a touch-capable device, then back to touch.
+  await toggle.evaluate(b => b.click());
   await court.hover();
   await wait(p, court, stoppedManually + 0.1);
   await p.mouse.move(10, 10);
@@ -124,11 +122,9 @@ async function interactionEdges(browser, origin) {
   await p.waitForTimeout(420);
   assert.equal(await time(court), held);
   await p.locator('.activity-card:has(cu-rally) .eyebrow').first().tap();
-  await p.waitForTimeout(350);
-  assert.equal(await time(court), held, 'a tap outside Play must not start a preview');
-  await control(court).tap();
+  await center(court);
   await wait(p, court, held + 0.1);
-  // Place two real cards in the same viewport and explicitly switch playback.
+  // Place two real cards in the same viewport and switch by proximity.
   await p.evaluate(() => {
     const [a, b] = [...document.querySelectorAll('cu-rally')].map((e) => e.closest('article'));
     a.after(b);
@@ -138,7 +134,7 @@ async function interactionEdges(browser, origin) {
   await wait(p, court, 0.2);
   const other = p.locator('cu-rally').nth(1);
   await center(other);
-  await control(other).tap();
+  assert(await control(other).isHidden());
   await wait(p, other, 0.3);
   const stopped = await time(court);
   await p.waitForTimeout(320);
@@ -150,7 +146,6 @@ async function interactionEdges(browser, origin) {
   assert(await detached.evaluate((e, t) => e.at === t && e.controller.signal.aborted, end));
   await p.goto(origin + '/tennis-drills/cooperative-volley/');
   await center(court);
-  await control(court).tap();
   await wait(p, court, 0.15);
   await p.goto(origin + '/practice-planner/');
   await p.locator('#singles-60 summary').tap();
@@ -165,7 +160,7 @@ async function interactionEdges(browser, origin) {
     await p.goto(url);
     await p.waitForSelector('body[data-practice-ready]');
     await center(court);
-    if (fail !== '-preview.webp') await control(court).tap();
+    assert(await control(court).isHidden());
     await p.waitForFunction((e) => (e.classList.contains('unavailable') || e.controller?.signal.aborted) && (!e.shadowRoot || e.shadowRoot.querySelector('svg').hasAttribute('hidden')), await court.elementHandle());
     const fallback = fail === '-preview.webp' ? '.thumbnail > svg' : 'cu-rally img';
     assert(await p.locator('.activity-card:has(cu-rally)').first().locator(fallback).isVisible());
@@ -220,9 +215,11 @@ async function interactionEdges(browser, origin) {
           ) &&
           u.search !==
             (u.pathname === '/practice/practice.css' ? '?v=ux2' :
+              u.pathname === '/practice/inline-drills.mjs' ? '?v=a14' :
               u.pathname === '/practice/drill-scene.mjs' ? '?v=a1a1' : '?v=a12')
         )
           return r.abort();
+        if (u.pathname === '/practice/discovery.css' && u.search !== '?v=a14') return r.abort();
         if (u.pathname === '/practice/drill.css' && u.search !== '?v=session1') return r.abort();
         if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=a12') return r.abort();
         return r.continue();
@@ -270,7 +267,7 @@ async function interactionEdges(browser, origin) {
         if (!mobile) await court.hover();
         await p.waitForTimeout(360);
         assert.equal(await time(court), at);
-        assert.equal(await p.getByText('Allow autoplay', { exact: true }).count(), 1);
+        assert.equal(await p.getByText('Resume autoplay', { exact: true }).count(), 1);
         await activate(p.locator('.preview-toggle'));
         assert.equal(await card.locator('summary,.preview-toggle').count(),0);
         const detail = await browser.newPage();
@@ -328,7 +325,7 @@ async function interactionEdges(browser, origin) {
         return r.top >= 0 && r.bottom <= innerHeight;
       }), 'restored session preview must fit the viewport');
       if (!mobile) await session.hover();
-      else await control(session).tap();
+      else assert(await control(session).isHidden());
       await wait(p, session, 0.1);
       const saved = await p.evaluate((k) => localStorage.getItem(k), key);
       assert(saved);
