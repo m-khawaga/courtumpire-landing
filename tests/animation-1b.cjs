@@ -120,6 +120,46 @@ const expected=[
     "BABABABABABAAC",
     "Wrong side",
     "5 pick · 4 in"
+  ],
+  [
+    "three-player-poach-call",
+    "ABCABCABCABCCAB",
+    "C: Mine!",
+    "4 + 3 = 7",
+    "B: Mine!"
+  ],
+  [
+    "middle-ball-call-volley",
+    "ABACAACABACCA",
+    "STOP · no call",
+    "5 / 6",
+    "A: Mine!"
+  ],
+  [
+    "lob-cover-switch-trio",
+    "ACAACACACCB",
+    "Leave · replay",
+    "4 + 3 = 7",
+    "B: Mine!"
+  ],
+  [
+    "short-deep-feeder-triangle",
+    "BACABACABB",
+    "4 complete",
+    "Rest 20 s"
+  ],
+  [
+    "rally-recover-relay",
+    "CACBCBC",
+    "8 / 8",
+    "No feed",
+    "B catches"
+  ],
+  [
+    "passer-front-back-pair",
+    "CACABCACACBC",
+    "B: Mine!",
+    "Solo 2 · Pair 2"
   ]
 ];
 
