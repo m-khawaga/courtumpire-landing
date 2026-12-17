@@ -1,4 +1,4 @@
-import { mountOverview } from './session-overview.mjs?v=ux52';
+import { mountOverview } from './session-overview.mjs?v=ux521';
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs?v=ux2';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=a12';
@@ -378,7 +378,7 @@ const params = new URLSearchParams(location.search);
 const desiredPlayers = Number(params.get('players'));
 const groupEntry = page === 'planner' && [1,2,3,4].includes(desiredPlayers);
 if (page === 'practice' || (groupEntry && !location.hash)) {
-  const {mountPicker, picker} = await import('./practice-home.mjs?v=ux52');
+  const {mountPicker, picker} = await import('./practice-home.mjs?v=ux521');
   if (groupEntry) {
     // The existing Android group chooser opens the planner with ?players=N.
     // Reuse its four preset records and keep the original form and anchors below.
@@ -510,7 +510,7 @@ if (page === 'planner') {
   // Hydrate the existing preset tab and saved plan in one render. Otherwise
   // selecting the tab above an already visible fragment moves the form by two cards.
   const [{showProposal}, entry] = await Promise.all([
-    import('./practice-home.mjs?v=ux52'),
+    import('./practice-home.mjs?v=ux521'),
     customEntry ? import('./recommend.mjs?v=a12') : null
   ]);
   const keepBuilder = location.hash === '#build-your-own' && !history.state?.drillReturn &&

@@ -138,6 +138,8 @@
   /* Embedded /practice/ only. Allow extra lines when the user's text is larger. */
   #pick-form.shared-practice {gap:12px}
   #pick-form .pick-shortcuts {display:block}
+  #pick-form.shared-practice :is(.pick-shortcuts,[data-match])[hidden] {display:none}
+  #pick-form.shared-practice[data-changed] [role=status] {min-height:6rem;display:flex}
   @media(max-width:760px) {
     body:has(.shared-practice input:is([type=radio],[type=checkbox]):focus) #session-dock:not([hidden]) {display:block}
   }

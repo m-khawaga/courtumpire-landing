@@ -45,6 +45,40 @@ const output = process.env.CU_HOME_SHOTS;
         assert.equal(await p.locator('#pick-form[inert]').count(),0);
         assert.equal(await p.locator('link[data-cu-embedded-style]').count(),1);
       };
+      // A slow app module must not swap in the public card or overwrite a tap.
+      for (const early of [false,true]) {
+        stall();
+        // A same-URL reload deliberately restores history.state.picker.
+        const entry = early ? 'cu-theme='+theme+'&cu-app=1' : query;
+        await p.goto(origin+'/practice/?'+entry,{waitUntil:'commit'});
+        const form = p.locator('#pick-form');
+        const submit = form.locator('button');
+        await form.locator('.pick-shortcuts').waitFor();
+        assert.equal(await form.locator('.pick-shortcuts a').count(),3);
+        assert.equal(await form.locator('.pick-actions [data-custom]').innerText(),'Build custom');
+        assert.match(await form.locator('.pick-card').innerText(),/suggested practice/i);
+        assert(await submit.isDisabled());
+        const initial = await submit.boundingBox();
+        if (early) {
+          await form.locator('[name=players][value="1"]').tap();
+          await form.locator('[name=duration][value="45"]').tap();
+          await form.locator('[name=wall]').check();
+          assert.match(await form.locator('[data-custom]').getAttribute('href'),/players=1.*duration=45.*wall=1/);
+          assert.equal(await form.locator('.pick-shortcuts:visible').count(),0);
+        }
+        release();
+        await p.waitForSelector('body[data-practice-ready]');
+        assert(await submit.isEnabled());
+        if (early) {
+          assert.equal(await form.locator('[name=players]:checked').inputValue(),'1');
+          assert.equal(await form.locator('[name=duration]:checked').inputValue(),'45');
+          assert(await form.locator('[name=wall]').isChecked());
+          assert.match(await form.locator('.pick-card').innerText(),/Solo practice/);
+        } else {
+          const ready = await submit.boundingBox();
+          for (const axis of ['x','y','width','height']) assert(Math.abs(ready[axis]-initial[axis])<1,axis);
+        }
+      }
       for (const group of ['1','3']) {
         stall();
         await p.goto(`${origin}/practice-planner/?players=${group}&${query}`,{waitUntil:'commit'});

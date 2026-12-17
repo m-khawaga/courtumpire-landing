@@ -1,3 +1,5 @@
+import {arrangePractice} from '../practice/practice-home.mjs';
+
 // Emitted before the Practice stylesheets. A parser-time decision is required:
 // the page may paint before any deferred module or WebView callback runs.
 function present(kind) {
@@ -17,9 +19,30 @@ function present(kind) {
 
 // Restore only the visible choices. Never deserialize markup, generate a plan,
 // read local storage or install actions here. The real picker owns those steps.
-function presentChoices() {
+function presentChoices(arrange) {
   const root = document.documentElement;
-  if (!root.dataset.pickPending) return;
+  const home = document.getElementById('pick-form');
+  if (home && root.dataset.cuApp) arrange(home);
+  if (!root.dataset.pickPending) {
+    if (!home?.classList.contains('shared-practice')) return;
+    // Controls are live during a slow module fetch. Preserve the user's actual
+    // selections and withdraw stale suggestions until the engine catches up.
+    home.onchange = event => {
+      home.dataset.changed = 'true';
+      const fields = home.elements;
+      const solo = fields.players.value === '1';
+      if (event.target === fields.level) home.dataset.levelChosen = 'true';
+      if (!home.dataset.levelChosen) fields.level.value = solo ? 'Beginner' : 'Intermediate';
+      fields.wall.parentElement.hidden = !solo;
+      const args = new URLSearchParams(new FormData(home));
+      if (!solo) args.delete('wall');
+      home.querySelector('[data-custom]').href = '/practice-planner/?'+args+'#build-your-own';
+      home.querySelector('[role=status]').textContent = 'Preparing your suggestion…';
+      home.querySelector('[data-match]').hidden = true;
+      home.querySelector('.pick-shortcuts').hidden = fields.players.value !== '2';
+    };
+    return;
+  }
   const state = history.state;
   const params = new URLSearchParams(state?.picker?.params || location.search);
   if (root.dataset.pickPending === 'group') {
@@ -74,7 +97,7 @@ html[data-cu-app="1"] {background:#05111b}
 html[data-cu-app="1"][data-cu-theme="light"] {background:#fafbfd}
 </style>`;
 }
-export const initialChoices = `<script>(${presentChoices})()</script>`;
+export const initialChoices = `<script>(${presentChoices})(${arrangePractice})</script>`;
 
 // Seed the controls only. Never duplicate filtering or session generation.
 // A drill return can include edits to the filters that aren't in the URL.

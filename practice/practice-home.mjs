@@ -31,6 +31,7 @@ function feature({plan, objective}, shared = false) {
 function picker(curated) {
   const initial = preferences(new URLSearchParams());
   const {skills, matches, filters} = discovery(initial);
+  const first = curated && recommend(initial,curated);
   return `<div id="practice-picker" data-curated="${curated ? escape(JSON.stringify(curated)) : ""}">
     <form id="pick-form" autocomplete="off">
       <div>
@@ -45,7 +46,7 @@ function picker(curated) {
         <label hidden class="pick-wall"><input name="wall" type="checkbox" value="1"> I have a permitted practice wall</label>
       </div>
       <div>
-        <section class="pick-card"><div role="status">${curated ? feature(recommend(initial,curated)) : ''}</div>
+        <section class="pick-card"><div role="status">${first ? feature(first) : ''}</div>
           <button type="submit" disabled>Review practice ${arrow}</button></section>
         <div class="pick-links">
           <a data-match href="/tennis-drills/?${escape(filters.toString())}">${icon('M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0')}<span>Browse ${matches.length} matching drills</span>${arrow}</a>
@@ -55,6 +56,7 @@ function picker(curated) {
         <p id="pick-note"></p>
       </div>
     </form>
+    ${first ? `<template id="shared-opening"><div>${feature(first,true)}</div><nav class="pick-shortcuts" aria-label="Drill shortcuts">${shortcuts(initial.players)}</nav></template>` : ''}
     <section id="pick-review" hidden></section>
   </div>`;
 }
@@ -140,6 +142,24 @@ function shortcuts(players) {
     <div>${links.map(([slug,name])=>`<a href="/tennis-drills/${slug}/">${name}</a>`).join('')}</div>`;
 }
 
+// Also emitted in the parser-time bootstrap. The template is inert on the
+// public site and on legacy planner routes. Reuse the same action elements.
+export function arrangePractice(form) {
+  const opening = document.getElementById('shared-opening');
+  if (!opening || !document.documentElement.dataset.cuApp || form.classList.contains('shared-practice')) return;
+  form.classList.add('shared-practice');
+  const custom = form.querySelector('[data-custom]');
+  custom.textContent = 'Build custom';
+  const actions = document.createElement('div');
+  actions.className = 'pick-actions';
+  const button = form.querySelector('button');
+  button.before(actions);
+  actions.append(button,custom);
+  const content = opening.content;
+  form.querySelector('[role=status]').replaceChildren(...content.firstElementChild.children);
+  form.querySelector('.pick-links').before(content.querySelector('nav'));
+}
+
 function mountPicker(root, {read, apply}) {
   const form = root.querySelector('form');
   const review = root.querySelector('#pick-review');
@@ -148,15 +168,9 @@ function mountPicker(root, {read, apply}) {
   // Move the existing destination, so tab order follows the visible order.
   const home = document.body.dataset.page === 'practice';
   const shared = home && !!document.documentElement.dataset.cuApp;
-  const quick = document.createElement('nav');
-  if (shared) {
-    form.classList.add('shared-practice');
-    form.querySelector('[data-custom]').textContent = 'Build custom';
-    quick.className = 'pick-shortcuts';
-    quick.setAttribute('aria-label','Drill shortcuts');
-    form.querySelector('.pick-links').before(quick);
-  }
-  if (home) {
+  if (shared) arrangePractice(form);
+  const quick = form.querySelector('.pick-shortcuts');
+  if (home && !shared) {
     const actions = document.createElement('div');
     actions.className = 'pick-actions';
     button.before(actions);
@@ -169,7 +183,10 @@ function mountPicker(root, {read, apply}) {
   function update(params) {
     const settings = preferences(params);
     const {skills, matches, filters} = discovery(settings);
-    if (shared) quick.innerHTML = shortcuts(settings.players);
+    if (shared) {
+      quick.hidden = false;
+      quick.innerHTML = shortcuts(settings.players);
+    }
     fields.players.value = settings.players;
     fields.duration.value = settings.duration;
     fields.level.value = settings.level;
@@ -178,6 +195,7 @@ function mountPicker(root, {read, apply}) {
     fields.focus.innerHTML = '<option value="">Any skill</option>'+options(skills);
     fields.focus.value = settings.focus;
     const match = form.querySelector('[data-match]');
+    match.hidden = false;
     match.href = '/tennis-drills/?'+filters;
     match.querySelector('span').textContent = `Browse ${matches.length} matching drill${matches.length===1?'':'s'}`;
     const context = new URLSearchParams(new FormData(form));
@@ -288,7 +306,15 @@ function mountPicker(root, {read, apply}) {
     const pickerLink = shared ? [...root.querySelectorAll('a')].indexOf(event.target.closest('a')) : undefined;
     history.replaceState({...history.state, pickerLink, pickerScroll:scrollY, pickerHeight:form.querySelector('[role=status]').offsetHeight},'');
   });
-  restore();
+  if (form.dataset.changed) {
+    explicit = !!form.dataset.levelChosen;
+    wall = fields.wall.checked;
+    const early = new URLSearchParams(new FormData(form));
+    if (!explicit) early.delete('level');
+    update(early);
+    delete form.dataset.changed;
+    delete form.dataset.levelChosen;
+  } else restore();
   form.inert = false;
   form.removeAttribute('aria-busy');
   delete document.documentElement.dataset.pickPending;

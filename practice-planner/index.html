@@ -17,7 +17,7 @@
 html[data-cu-app="1"] :is(.site-header,.breadcrumbs,.app-invite,.match-invite,.footer-columns) {display:none!important}
 html[data-cu-app="1"] {background:#05111b}
 html[data-cu-app="1"][data-cu-theme="light"] {background:#fafbfd}
-</style><title>Tennis Practice Planner for 1–4 Players | CourtUmpire</title><meta name="description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><link rel="canonical" href="https://courtumpire.com/practice-planner/"><meta property="og:type" content="website"><meta property="og:site_name" content="CourtUmpire"><meta property="og:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta property="og:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta property="og:url" content="https://courtumpire.com/practice-planner/"><meta property="og:image" content="https://courtumpire.com/assets/social-card.jpg"><meta property="og:image:alt" content="CourtUmpire tennis app icon"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta name="twitter:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta name="twitter:image" content="https://courtumpire.com/assets/social-card.jpg"><meta name="twitter:image:alt" content="CourtUmpire tennis app icon"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="/assets/favicon-32.png"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/weekly/weekly.css"><link rel="stylesheet" href="/practice/practice.css?v=ux2"><link rel="stylesheet" href="/tools/tools.css"><script src="/analytics.js" defer></script><script type="module" src="/practice/site.mjs?v=ux52"></script><link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux52"><link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=ux52"><link rel="stylesheet" href="/practice/practice-home.css?v=ux52"><link rel="stylesheet" href="/practice/discovery.css?v=a14" media="screen"><script type="module" src="/practice/inline-drills.mjs?v=b11"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://courtumpire.com/"},{"@type":"ListItem","position":2,"name":"Practice","item":"https://courtumpire.com/practice/"},{"@type":"ListItem","position":3,"name":"Build a practice","item":"https://courtumpire.com/practice-planner/"}]}</script></head>
+</style><title>Tennis Practice Planner for 1–4 Players | CourtUmpire</title><meta name="description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><link rel="canonical" href="https://courtumpire.com/practice-planner/"><meta property="og:type" content="website"><meta property="og:site_name" content="CourtUmpire"><meta property="og:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta property="og:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta property="og:url" content="https://courtumpire.com/practice-planner/"><meta property="og:image" content="https://courtumpire.com/assets/social-card.jpg"><meta property="og:image:alt" content="CourtUmpire tennis app icon"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Tennis Practice Planner for 1–4 Players | CourtUmpire"><meta name="twitter:description" content="Choose a 60-minute tennis practice plan or a 90-minute singles or doubles session. Edit drills, adjust times and print a plan for 1–4 players."><meta name="twitter:image" content="https://courtumpire.com/assets/social-card.jpg"><meta name="twitter:image:alt" content="CourtUmpire tennis app icon"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="/assets/favicon-32.png"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/weekly/weekly.css"><link rel="stylesheet" href="/practice/practice.css?v=ux2"><link rel="stylesheet" href="/tools/tools.css"><script src="/analytics.js" defer></script><script type="module" src="/practice/site.mjs?v=ux521"></script><link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux521"><link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=ux521"><link rel="stylesheet" href="/practice/practice-home.css?v=ux521"><link rel="stylesheet" href="/practice/discovery.css?v=a14" media="screen"><script type="module" src="/practice/inline-drills.mjs?v=b11"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://courtumpire.com/"},{"@type":"ListItem","position":2,"name":"Practice","item":"https://courtumpire.com/practice/"},{"@type":"ListItem","position":3,"name":"Build a practice","item":"https://courtumpire.com/practice-planner/"}]}</script></head>
 <body data-page="planner" data-section="practice"><a class="skip-link" href="#main-content">Skip to content</a><header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="/" aria-label="CourtUmpire home"><img src="/assets/app-icon-256.webp" alt="CourtUmpire app icon" width="42" height="42"><span>Court<span class="accent-text">Umpire</span></span></a>
@@ -48,10 +48,32 @@ html[data-cu-app="1"][data-cu-theme="light"] {background:#fafbfd}
         <p id="pick-note"></p>
       </div>
     </form>
+
     <section id="pick-review" hidden></section>
-  </div></template><script>(function presentChoices() {
+  </div></template><script>(function presentChoices(arrange) {
   const root = document.documentElement;
-  if (!root.dataset.pickPending) return;
+  const home = document.getElementById('pick-form');
+  if (home && root.dataset.cuApp) arrange(home);
+  if (!root.dataset.pickPending) {
+    if (!home?.classList.contains('shared-practice')) return;
+    // Controls are live during a slow module fetch. Preserve the user's actual
+    // selections and withdraw stale suggestions until the engine catches up.
+    home.onchange = event => {
+      home.dataset.changed = 'true';
+      const fields = home.elements;
+      const solo = fields.players.value === '1';
+      if (event.target === fields.level) home.dataset.levelChosen = 'true';
+      if (!home.dataset.levelChosen) fields.level.value = solo ? 'Beginner' : 'Intermediate';
+      fields.wall.parentElement.hidden = !solo;
+      const args = new URLSearchParams(new FormData(home));
+      if (!solo) args.delete('wall');
+      home.querySelector('[data-custom]').href = '/practice-planner/?'+args+'#build-your-own';
+      home.querySelector('[role=status]').textContent = 'Preparing your suggestion…';
+      home.querySelector('[data-match]').hidden = true;
+      home.querySelector('.pick-shortcuts').hidden = fields.players.value !== '2';
+    };
+    return;
+  }
   const state = history.state;
   const params = new URLSearchParams(state?.picker?.params || location.search);
   if (root.dataset.pickPending === 'group') {
@@ -94,7 +116,21 @@ html[data-cu-app="1"][data-cu-theme="light"] {background:#fafbfd}
     root.style.setProperty('--pick-range', (innerHeight+state.pickerScroll)+'px');
     scrollTo({top:state.pickerScroll,behavior:'instant'});
   }
-})()</script><div class="practice-intro"><h1>Tennis practice planner <span>for 1–4 players.</span></h1><p class="lead">Start with a plan or choose your own drills.</p></div><section class="ready-plans practice-shortcut" id="ready-made-plans" aria-labelledby="plans-heading">
+})(function arrangePractice(form) {
+  const opening = document.getElementById('shared-opening');
+  if (!opening || !document.documentElement.dataset.cuApp || form.classList.contains('shared-practice')) return;
+  form.classList.add('shared-practice');
+  const custom = form.querySelector('[data-custom]');
+  custom.textContent = 'Build custom';
+  const actions = document.createElement('div');
+  actions.className = 'pick-actions';
+  const button = form.querySelector('button');
+  button.before(actions);
+  actions.append(button,custom);
+  const content = opening.content;
+  form.querySelector('[role=status]').replaceChildren(...content.firstElementChild.children);
+  form.querySelector('.pick-links').before(content.querySelector('nav'));
+})</script><div class="practice-intro"><h1>Tennis practice planner <span>for 1–4 players.</span></h1><p class="lead">Start with a plan or choose your own drills.</p></div><section class="ready-plans practice-shortcut" id="ready-made-plans" aria-labelledby="plans-heading">
   <nav class="practice-nav practice-shortcut" aria-label="Practice options">
     <a href="#ready-made-plans">Quick Practice</a>
     <a href="/tennis-drills/">Browse Drills</a>
