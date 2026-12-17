@@ -80,6 +80,46 @@ const expected=[
     "3 volleys",
     "5 volleys",
     "Rest 30 s"
+  ],
+  [
+    "two-against-one",
+    "ABAACABACACA",
+    "Solo 2 · Pair 2",
+    "Solo 0 · Pair 0"
+  ],
+  [
+    "challenger-singles",
+    "ABBAABBACBCAAB",
+    "A 2 : 2 B",
+    "A scores",
+    "B scores",
+    "C scores"
+  ],
+  [
+    "feeder-rally-rotation",
+    "CBABABCBABCBABACAC",
+    "4 · Best 4",
+    "0 · Best 0"
+  ],
+  [
+    "two-returner-serve-lanes",
+    "ABAACAAACABACCA",
+    "Double fault",
+    "Legal 5/6",
+    "B 2/3 · C 2/3"
+  ],
+  [
+    "return-depth-observer",
+    "ABAABAAABABABCA",
+    "C: Out",
+    "C: Short",
+    "In 4 · Deep 3"
+  ],
+  [
+    "call-the-direction",
+    "BABABABABABAAC",
+    "Wrong side",
+    "5 pick · 4 in"
   ]
 ];
 

@@ -121,6 +121,10 @@ export function guide(start, summary, colours=['teal','blue','pink','orange']) {
     const [time,id,a,k,type,arc,e]=list[i],next=list[i+1];
     if(!id)return pos(list,i,t);
     if(t<time){
+      if(t<time-1.2 && time===list[0][0] && type!=='serve'){
+        const [x,y]=at(t,id);
+        return {x:x+e.contact[0]-(type==='drop'?Math.sign(e.contact[0])*20:12),y,h:type==='drop'?39:43};
+      }
       const f=clip(1+(t-time)/1.2);
       if(type==='serve')return {x:mix(a[0]-36,a[0],f),y:a[1],h:mix(87,a[2],f)+132*f*(1-f)};
       if(type==='drop')return {x:a[0]-Math.sign(e.contact[0])*20*(1-f),y:a[1],
@@ -185,5 +189,12 @@ export function guide(start, summary, colours=['teal','blue','pink','orange']) {
     return stop;
   }
   function print(rows){for(const row of rows)panel(...row)}
-  return {rally,print,hit,strike,set,move,at,end,land,position,poseAt,art,cue,board,panel,change,finish,moves,zones,actions,hits};
+  function second(t,[x,y]){
+    const [start,,,,,,a]=hits.at(-2);
+    hits.at(-2)[2]=(t-start)/(t+.7-start);
+    a.via=[x,y];
+    hits.pop();
+    end(t+.7,x,y+(y>279?21:-21),'Second bounce');
+  }
+  return {second,rally,print,hit,strike,set,move,at,end,land,position,poseAt,art,cue,board,panel,change,finish,moves,zones,actions,hits};
 }
