@@ -6,11 +6,11 @@ let best=0;
 for(const [i,t] of [3,18,29,43].entries()){
   const swap=i===3;
   if(swap){
-    g.set(40,{A:[255,386],B:[44,175,[51,-20]],C:[160,172]});
+    g.set(39.8,{A:[255,386],B:[44,175,[51,-20]],C:[160,172]});
     best=0;
   }
   const order=['CBABAB','CBAB','CBA','BACAC'][i];
-  g.board(i?t-1.6:0,'Feed excluded','0 · Best '+best);
+  g.board(swap?39.8:i?t-1.6:0,'Feed excluded','0 · Best '+best);
   if(i)g.cue(t-1.55,order[0]+' feeds','The feeder stays out and counts only successful crosscourt returns.',swap?'Restart':i===1?'Reset':null);
   const end=g.rally(t,order,[376,order.at(-1)==='A'?174:381],{feed:'feed',gap:1.75,style:swap?['back']:[],onHit(time,id,j){
     if(j&&j<order.length-1){

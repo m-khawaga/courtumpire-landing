@@ -19,7 +19,7 @@ export function returns(observer, panels){
       if(observer)g.move(t-4.1,t-1.6,'B',ad?321:171,94);
     }
     const label=()=>observer?'Turn '+(i%6+1)+'/6':'Legal '+legal+'/6';
-    g.board(i?t-1.6:0,label(),swap?'New round':totals());
+    g.board(swap?63:i?t-1.6:0,label(),swap?'New round':totals());
     if(i)g.cue(t-1.55,receiver+' receives '+(ad?'ad':'deuce'),'Retrieve on a dead ball. Wait until everyone is set.',swap?'Restart':i===1?'Ad side':null);
     const faults=i===1?1:i===2?2:0;
     for(let j=0;j<faults;j++){

@@ -12,7 +12,7 @@ for(const [i,t] of [3,14,25,36,51].entries()){
     g.set(48,{A:[110,352],B:[241,352],C:[181,94],D:[323,94]});
     a=c=0;
   }
-  g.board(i?t-1.6:0,'Point '+(i%4+1),'AB '+a+' · '+c+' CD');
+  g.board(change?48:i?t-1.6:0,'Point '+(i%4+1),'AB '+a+' · '+c+' CD');
   g.cue(t-.5,order[0]+' feeds underarm',order[1]+' calls and volleys comfortably back. Alternate the opening pair.',i===1?'Alternate':change?'Restart':null);
   const target=[[84,148],[218,138],[375,415],[387,136],[56,414]][i];
   const [x,y]=target;

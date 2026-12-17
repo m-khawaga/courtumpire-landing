@@ -18,7 +18,7 @@ for(const [i,t] of [3,10,17,24,35,47,59].entries()){
   const end=g.rally(t,order,[x,y]);
   if(good)g.second(end,[x,y]);
   const aWins=(order[1]===pair[0])===good;
-  g.board(i?t-2:0,rest+' scores',pair[0]+' '+near+' : '+far+' '+pair[1]);
+  g.board(i>=4?t-3:i?t-2:0,rest+' scores',pair[0]+' '+near+' : '+far+' '+pair[1]);
   g.cue(t-1.5,order[0]+' feeds','Alternate the drop-feed. Play singles with one bounce.',i===1?'Alternate':null);
   near+=+aWins;far+=+!aWins;
   g.board(end+(good?.7:0),good?'Double bounce':'Out',pair[0]+' '+near+' : '+far+' '+pair[1]);

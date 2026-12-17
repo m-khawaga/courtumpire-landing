@@ -1,4 +1,4 @@
-import { returns } from './returns.mjs?v=b1';
+import { returns } from './returns.mjs?v=b11';
 export default returns(false,[
  [0,'Alternate receivers','A serves. B takes deuce, C takes ad. Wait well apart behind the line.'],
  [3.1,'Diagonal serve','Allow two serve chances on the same side. Count one legal serve at most.'],

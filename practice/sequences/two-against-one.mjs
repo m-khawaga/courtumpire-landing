@@ -6,10 +6,10 @@ g.cue(0,'One against two','A drop-feeds. B and C call so just one racket takes e
 let solo=0,pair=0;
 for(const [i,t] of [3,12,21,30,42].entries()){
   const change=i===4,who=change?'C':'A',partner=i%2?'C':'B';
-  if(change){solo=pair=0;g.set(39,{C:[185,475],A:[158,94],B:[310,94]})}
+  if(change){solo=pair=0;g.set(38.9,{C:[185,475],A:[158,94],B:[310,94]})}
   const order=change?'CA':['ABA','AC','AB','ACA'][i];
   const [x,y]=[[355,130],[55,420],[253,430],[383,135],[64,421]][i];
-  g.board(i?t-1.6:0,'Point '+(i%4+1),'Solo '+solo+' · Pair '+pair);
+  g.board(change?38.9:i?t-1.6:0,'Point '+(i%4+1),'Solo '+solo+' · Pair '+pair);
   g.cue(t-.25,change?'C starts solo':who+' starts','One bounce. '+(change?'A':partner)+' calls mine. The other player stays clear.',change?'Restart':i===1?'Narrow reply':null);
   const end=g.rally(t,order,[x,y]);
   const fromSolo=order.at(-1)===who;

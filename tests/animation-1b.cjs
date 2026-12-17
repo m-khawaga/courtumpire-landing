@@ -176,7 +176,7 @@ const expected=[
   ],
   [
     "touch-doubles-boxes",
-    "ACBCBDBDDAADCBBCDBADB",
+    "ACBCBDBDDAADCBBCDBADC",
     "AB 4 · 4 CD",
     "AC 0 · 0 BD",
     "After 16 points"

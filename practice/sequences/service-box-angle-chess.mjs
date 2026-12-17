@@ -9,7 +9,7 @@ for(const [i,t] of [3,14,24,34,44,54,67].entries()){
     ['ABA',311,239],['BA',61,221],['AB',161,332]][i];
   const early=i===2;
   if(i===6)a=b=0;
-  g.board(i?t-1.6:0,'Point '+(i%6+1),'A '+a+' · B '+b);
+  g.board(i===6?63.5:i?t-1.6:0,'Point '+(i%6+1),'A '+a+' · B '+b);
   g.cue(t-.4,order[0]+' drop-feeds',early?'Watch B take the ball too soon.':'Either opposite box. Let it bounce before you play.',i===1?'Alternate':early?'Volley fault':null);
   const end=g.rally(t,order,[x,y],{gap:1.55,via:early?[null]:[]});
   if(i===6)g.second(end,[x,y]);

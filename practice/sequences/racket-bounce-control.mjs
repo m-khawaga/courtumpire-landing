@@ -1,6 +1,6 @@
 import { guide } from './lesson.mjs?v=b1';
-import { standing } from './walk.mjs?v=a1a1';
-import { clip, mix } from '../drill-motion.mjs?v=advanced1';
+import { standing, mountFeet } from './walk.mjs?v=a1a1';
+import { clip, mix, ease } from '../drill-motion.mjs?v=advanced1';
 
 // Turn the existing racket about the grip. The face is foreshortened
 // towards the court. Both faces keep the same right hand.
@@ -25,11 +25,15 @@ for(const [i,n] of [5,2,5,5,3,5].entries()){
       const end=t+(caught?.78:1.05);
       if(caught)g.end(end,223,366,'Catch');
       else g.land(end,317,367,'Loose');
-      ends.push({end,caught});
+      ends.push({end,caught,side:i%2? -1:1});
+      if(!caught){
+        g.move(end+1,end+2.9,'A',286,366,true);
+        g.move(end+3.45,end+5.4,'A',194,366,true);
+      }
       if(caught)complete++;
       g.board(end,caught?'Catch at 5':'Stop · retrieve','Done '+complete);
       g.cue(end,caught?'Five and catch':'Ball escaped',caught?'One completed sequence. Change face.':'Let it stop. Walk to collect, then change face. No credit for a partial run.',i===0?'Catch':i===1?'Stop':null);
-      t=end+3.1;
+      t=end+(caught?3.1:7);
     }else t+=1.35;
   }
 }
@@ -38,13 +42,13 @@ g.cue(t-.5,'Six sequences','Three per face. Four were complete. Take 20 seconds 
 g.print([[0,'Leave space','One ball. Two racket lengths clear all around.'],
 [2.62,'Tap gently','Tap upwards to about waist height. Stay in the service box.'],
 [3.3,'Floor bounce','Let the ball touch the court once between racket contacts.'],
-[7.94,'Catch at five','Only complete sequences count. Turn the face over.'],
-[13.5,'Stop on escape','Wait, walk to collect, change face and restart from zero.'],
-[t-4,'Six sequences','Three per face including misses. Take a 20-second rest.']]);
+[8.86,'Catch at five','Catch in the free hand. Only a full set counts.'],
+[14.9,'Stop on escape','Walk to collect. Turn the racket over even after a miss.'],
+[t-5.22,'Other face','Three sequences per face including misses. Rest for 20 seconds.']]);
 const d=g.finish(Math.ceil(t+4),{local:true,printKey:'Short path = upward tap     /     Ring = court bounce',
-  caught:t=>ends.some(e=>e.end===t&&e.caught),hold:()=>0,
-  poseAt:()=>standing(6),
+  caught:t=>ends.some(e=>e.end===t&&e.caught),hold:t=>ends.find(e=>e.end===t)?.caught?1.12:3.26,
   mountFeet(group,id,add,attrs){
+    const walk=mountFeet(group,id,add,attrs);
     const masks=['M0 0H512V351H350L342 362L365 411V512H0Z','M342 363L350 351H512V486H367L365 411Z'];
     const root=add(group,'g');
     const parts=masks.map((path,i)=>{
@@ -52,16 +56,32 @@ const d=g.finish(Math.ceil(t+4),{local:true,printKey:'Short path = upward tap   
       add(clip,'path',{d:path});
       return add(root,'use',{href:'#drill-p6','clip-path':'url(#tap'+i+')'});
     });
+    // A small grip-side mark rolls edge-on with the strings, then underneath.
+    const tape=add(root,'path',{d:'M399 333Q427 303 456 335',fill:'none',stroke:'#eeff68','stroke-width':13,'stroke-linecap':'round'});
     return (state,body,x,y)=>{
+      walk(state,body,x,y);
+      attrs(root,{display:state.step?'none':'inline'});
+      if(state.step)return;
       attrs(body,{display:'none'});
       attrs(root,{transform:'translate('+x+' '+y+') scale('+unit+') translate(-245 -499)'});
-      attrs(parts[1],{transform:'translate(335 353) rotate('+state.angle+') scale(1 .52) rotate(-35) translate(-335 -353)'});
+      // The frame has finite thickness even when the strings are edge-on.
+      const thickness=Math.max(.18,.58*Math.abs(state.face));
+      const grip='translate(335 353) rotate('+state.angle+') scale(1 '+(state.face<0?-thickness:thickness)+') ';
+      attrs(parts[1],{transform:grip+'rotate(-35) translate(-335 -353)'});
+      attrs(tape,{transform:grip+'translate(-335 -353)'});
     };
   },
   position(list,i,t){
     const [s,id,[x,y,h],k]=list[i];
-    if(!id)return {x,y,h};
-    if(t<s)return {x,y,h:h+13*(1-clip(1+(t-s)/.65))};
+    if(!id){
+      const dt=t-s;
+      if(d.caught(s))return {x,y,h};
+      return {x,y,h:38*ease((dt-2.9)/.35)};
+    }
+    if(t<s){
+      const drop=clip(1+(t-s)/.55);
+      return {x:mix(223,x,drop),y,h:mix(45,h,drop*drop)};
+    }
     const [end,,[u,v,z]]=list[i+1],f=clip((t-s)/(end-s));
     if(k===.65){
       const a=f/.65,b=(f-.65)/.35;
@@ -72,7 +92,12 @@ const d=g.finish(Math.ceil(t+4),{local:true,printKey:'Short path = upward tap   
 });
 for(const shot of d.shots)if(d.caught(shot[0]))shot[2][2]=45;
 d.poseAt=t=>{
+  const stance=g.poseAt(t,'A');
+  if(stance.step)return stance;
+  const previous=ends.findLast(e=>e.end<=t);
+  const turn=previous?ease((t-previous.end-(previous.caught ? .91:5.42))/.94):0;
+  const face=previous?previous.side*Math.cos(turn*Math.PI):1;
   const u=taps.map(s=>t-s).find(v=>v>=-.42&&v<=.56)??0;
-  return {...standing(6),angle:-14*Math.sin(Math.PI*u/.55)};
+  return {...standing(6),face,angle:-11*Math.sin(Math.PI*u/.55)-(42-5*face)*Math.sin(Math.PI*turn)};
 };
 export default d;

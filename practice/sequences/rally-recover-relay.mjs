@@ -5,8 +5,8 @@ const g=guide({A:[123,473],B:[399,361,[-49,-42]],C:[254,94]},
  ['orange','pink','teal']);
 const catches=[];
 function turn(t,feed,id,waiting,number){
-  g.board(t-1.4,id+' ready',(number-1)+' / 8');
-  g.hit(t,feed,'drive',[161,415,.69],54,'feed');
+  g.board(feed==='B'?51:t-1.4,id+' ready',(number-1)+' / 8');
+  g.hit(t,feed,'drive',[id==='A'?184:id==='B'?172:173,415,.69],54,'feed');
   g.hit(t+2,id,'drive',[213,148,.71],45);
   const x=g.at(t+4,feed)[0]-14;
   g.end(t+4,x,94,'Catch');
@@ -14,7 +14,8 @@ function turn(t,feed,id,waiting,number){
   g.board(t+4,feed+' catches',number+' / 8');
   g.cue(t+3.12,'Catch after the bounce',feed+' catches centrally. No new feed until the next hitter is ready.',number===1&&feed==='C'?'Catch':null);
   if(number===8)return;
-  g.move(t+4.35,t+7.82,id,384,486,true);
+  g.move(t+4.35,t+4.78,id,g.at(t,id)[0],489);
+  g.move(t+4.78,t+7.82,id,386,489,true);
   g.move(t+8,t+11.5,waiting,123,473,true);
   g.cue(t+4.35,id+' clears first','Walk behind the baseline to the outside waiting area. '+waiting+' waits.',number===1&&feed==='C'?'Clear':null);
   g.cue(t+8,waiting+' enters now','The first hitter is clear. Walk into position. Do not feed during the change.',number===1&&feed==='C'?'Enter':null);

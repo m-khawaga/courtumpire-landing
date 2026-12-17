@@ -4,6 +4,9 @@ const g=guide({A:[103,474],B:[189,94]},'Build four returns in the same singles h
 g.zones.push([0,44,110,101,105,73],[0,44,109,384,106,72],[46,68,226,101,104,73],[46,68,226,384,104,72]);
 g.cue(0,'Left singles lane','Lines count. A drops and feeds straight. The feed is not a return.','Lane');
 g.cue(4.1,'Build together','Four cooperative returns earn one point for both. Stay on this half.','Build');
+// Register the lane change before rally resolves contact and bounce coordinates.
+g.move(42.4,47.5,'A',230,474,true);
+g.move(42.4,47.5,'B',314,94,true);
 let points=[0,0];
 const tally=()=> 'A '+points[0]+' · B '+points[1];
 for(const [i,t] of [3,16,23,30,37,50].entries()){
@@ -28,8 +31,6 @@ for(const [i,t] of [3,16,23,30,37,50].entries()){
     g.board(stop,who+' bonus +1',tally());
   }else g.board(stop,'Outside lane',tally());
 }
-g.move(42.4,47.5,'A',230,474,true);
-g.move(42.4,47.5,'B',314,94,true);
 g.cue(42,'After five rallies','Dead ball. Walk across together, then B starts down the right.','Switch');
 
 g.print([[0,'Agree a lane','Use the left singles half including the lines. Shading marks depth.'],
@@ -37,5 +38,5 @@ g.print([[0,'Agree a lane','Use the left singles half including the lines. Shadi
 [4.65,'Keep it straight','B returns down the same half. Build four together.'],
 [9.2,'Both score','Return four earns a shared point. It cannot earn the bonus.'],
 [10.8,'Depth bonus','B now hits deep. Add one for B and end the rally.'],
-[50.2,'Change lanes','Alternate feeder every rally. After five move right on a dead ball.']]);
+[51.06,'Change lanes','Alternate feeder every rally. After five move right on a dead ball.']]);
 export default g.finish(63);

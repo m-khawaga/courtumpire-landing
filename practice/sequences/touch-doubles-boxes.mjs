@@ -7,14 +7,15 @@ g.zones.push([0,88,100,182,240,94],[0,88,91,282,258,94]);
 g.cue(0,'AB against CD','One bounce. No volleys. Use only the two shaded service boxes at each end.','Boxes');
 let left=0,right=0;
 for(const [i,t] of [3,13,22,31,40,49,58,67,81].entries()){
-  const swap=i===8,order=swap?'ADB':['ACB','CBD','BD','DA','AD','CB','BC','DB'][i];
-  const [x,y]=[[311,218],[125,328],[160,397],[245,157],[316,318],[62,229],[213,404],[118,229],[168,212]][i];
+  const swap=i===8,order=swap?'ADC':['ACB','CBD','BD','DA','AD','CB','BC','DB'][i];
+  const [x,y]=[[311,218],[125,328],[160,397],[245,157],[316,318],[62,229],[213,404],[118,229],[185,321]][i];
   const caller=order[1],team=swap?'AC':'AB',other=swap?'BD':'CD';
   if(swap){
-    g.set(78,{A:[177,164],C:[320,164],B:[245,392],D:[107,392]});
+    g.set(78,{A:[177,164],C:[320,164],B:[245,392,[46,-41]],D:[107,392]});
     left=right=0;
   }
-  g.board(i?t-1.6:0,'Point '+(i%8+1),team+' '+left+' · '+right+' '+other);
+  g.board(swap?78:i?t-1.6:0,'Point '+(i%8+1),team+' '+left+' · '+right+' '+other);
+  if(swap)g.cue(84.1,'C finds the gap','D returns across to C. Watch the second bounce between B and D.');
   g.cue(t-.4,order[0]+' feeds next','Feed A → C → B → D. Call before the bounce and keep one half each.',i===1?'Feed order':swap?'Restart':null);
   g.cue(t+.4,caller+' calls mine','Partner holds the other half. Keep the shot gentle and leave room.',!i?'Cover':null);
   const end=g.rally(t,order,[x,y],{gap:1.55});
@@ -36,5 +37,5 @@ g.print([[0,'Compact court','AB face CD. Use only service boxes. Leave space bet
 [4.6,'One bounce','C calls early. D protects the other half. A volley loses the point.'],
 [6.15,'Soft angle','B finds space. A second bounce wins this rally.'],
 [23.59,'Too deep','A first bounce beyond the service line loses the point.'],
-[81.1,'Regroup','After eight points AC face BD. After eight more play AD against BC.']]);
+[84.2,'New partners','AC face BD. A feeds, D returns, C finds the gap. After eight more: AD v BC.']]);
 export default g.finish(93);

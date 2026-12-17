@@ -20,7 +20,7 @@ for(const [i,t] of [3,11,19,27,35,43,55].entries()){
   const same=(x>220)===line;
   const name=line?'Line':'Cross';
   const score=()=>choice+' pick · '+accuracy+' in';
-  g.board(i?t-1.6:0,'Feed '+(i%6+1),score());
+  g.board(swap?52:i?t-1.6:0,'Feed '+(i%6+1),score());
   g.board(crossing,caller+': '+name,score());
   g.cue(crossing,caller+' calls '+name,'One bounce. Aim for the shaded '+(line?'right':'left')+' backcourt half.',i===0?'Line':i===1?'Cross':swap?'Restart':null);
   g.zones.push([crossing,t+5.25,line?223:108,100,109,78]);

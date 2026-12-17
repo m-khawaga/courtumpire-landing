@@ -13,7 +13,7 @@ for(const [i,t] of [3,11,19,27,35,43,55].entries()){
     g.set(52,{A:[168,358],B:[270,359,[58,-40]],C:[254,94]});
   }
   g.hit(t,swap?'C':'A','drive',null,36,'feed');
-  g.board(i?t-1.6:0,'Feed '+(i%6+1),score+' / 6');
+  g.board(swap?52:i?t-1.6:0,'Feed '+(i%6+1),score+' / 6');
   if(i===2){
     g.land(t+2.1,205,340);
     g.board(t+.9,'STOP · no call','No swing');

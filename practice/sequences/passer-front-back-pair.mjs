@@ -10,7 +10,7 @@ for(const [i,t] of [3,12,22,32,45].entries()){
   if(swap){g.set(42,{A:[173,214],B:[306,94],C:[186,475]});solo=pair=0}
   const order=['CA','CAB','CA','CAC','BC'][i];
   const [x,y]=[[240,138],[147,412],[382,149],[52,391],[253,137]][i];
-  g.board(i?t-1.5:0,'Point '+(i%4+1),'Solo '+solo+' · Pair '+pair);
+  g.board(swap?42:i?t-1.5:0,'Point '+(i%4+1),'Solo '+solo+' · Pair '+pair);
   const stop=g.rally(t,order,[x,y],{gap:1.75,via:i===1?[undefined,null]:[]});
   if(i===1)g.move(t+1.6,t+2.62,'C',237,94,true);
   if(i===1)g.move(t+5.9,t+7.55,'C',304,94);

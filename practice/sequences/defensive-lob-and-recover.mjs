@@ -9,7 +9,7 @@ for(const [i,t] of [3,12,21,30,39,48,60].entries()){
   if(swap){depth=home=0;g.set(57,{A:[178,379],B:[220,93]})}
   const x=right?295:140, y=swap?411:i===1||i===4?204:133;
   const start=swap?93:475;
-  g.board(i?t-1.6:0,def+' · '+(i%6+1)+'/6',depth+' deep · '+home+' home');
+  g.board(swap?57.5:i?t-1.6:0,def+' · '+(i%6+1)+'/6',depth+' deep · '+home+' home');
   g.hit(t,feed,'drive',[x,swap?145:411,.71],55,'feed');
   g.move(t-.1,t+1.66,def,right?266:174,start,true);
   g.hit(t+2.5,def,right!==swap?'drive':'back',null,111);

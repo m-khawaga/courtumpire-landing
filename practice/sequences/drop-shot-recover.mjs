@@ -9,7 +9,7 @@ for(const [i,t] of [3,13,23,33,43,53,66].entries()){
   const x=right?154:285,y=swap?336:i===1||i===4?158:226;
   g.zones.push([i?t-2:0,t+5.25,right?103:223,swap?290:185,113,swap?82:59]);
   g.board(i?t-2:0,def+' · '+(i%6+1)+'/6',stops+' stop · '+touch+' hit');
-  g.hit(t,feed,'drive',[right?290:146,swap?222:338,.68],65,'feed');
+  g.hit(t,feed,'drive',[swap?275:right?290:146,swap?222:338,.68],65,'feed');
   g.move(t-.15,t+2.3,def,right?250:182,swap?200:361,true);
   g.hit(t+3.1,def,right!==swap?'drive':'back',null,36);
   g.land(t+4.7,x,y);

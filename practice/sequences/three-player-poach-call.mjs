@@ -12,7 +12,7 @@ for(const [i,t] of [3,13,23,33,48].entries()){
   g.zones.push([i?t-2:0,t+6,swap?90:224,swap?382:99,swap?126:110,75]);
   g.hit(t,base,'drive',swap?[223,415,.69]:[185,140,.69],43,'drop');
   g.hit(t+2,reply);
-  g.board(i?t-1.6:0,'Attempt '+(i%4+1),cover+' cover · '+hits+' hit');
+  g.board(swap?45:i?t-1.6:0,'Attempt '+(i%4+1),cover+' cover · '+hits+' hit');
   g.board(t+2.1,net+': Mine!',base+' covers');
   g.cue(t+2.1,net+' calls mine',base+' covers the vacated half. Cross only after the call.',!i?'Cover':null);
   g.move(t+2.2,t+3.45,net,swap?247:197,swap?208:336,true);
