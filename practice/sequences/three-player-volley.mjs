@@ -170,7 +170,6 @@ export default define({
       'font-size': 17,
       fill: '#fff',
     });
-    help.textContent = 'Walk around the net posts';
     const arrows = panel.querySelectorAll('path');
     return (t) => {
       attrs(panel, { display: rotating(t) ? 'inline' : 'none' });
@@ -179,6 +178,7 @@ export default define({
         if (label.dataset.before !== String(before)) {
           label.dataset.before = String(before);
           label.textContent = before ? 'A → B     B → C     C → A' : 'C feeds to A next';
+          help.textContent = before ? 'Walk around the net posts' : 'Next cycle   A → C → B → C';
           for (const arrow of arrows) attrs(arrow, { display: before ? 'inline' : 'none' });
         }
       }
@@ -207,7 +207,7 @@ export default define({
     [
       36,
       'Rotate on three',
-      'Even short exchanges count. On a dead ball go around the posts. C now feeds to A.',
+      'Go around the posts after three exchanges. C feeds to A. Next volleys: A, C, B, C.',
     ],
   ],
   cues: [
