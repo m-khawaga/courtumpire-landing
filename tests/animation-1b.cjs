@@ -160,6 +160,41 @@ const expected=[
     "CACABCACACBC",
     "B: Mine!",
     "Solo 2 · Pair 2"
+  ],
+  [
+    "service-box-angle-chess",
+    "ABABAABBABABABA",
+    "A 3 · B 3",
+    "A 0 · B 0"
+  ],
+  [
+    "four-corner-one-ball",
+    "ACBDACBDACBDACBDACBDACBDC",
+    "2 circuits",
+    "Wrong receiver",
+    "C feeds"
+  ],
+  [
+    "touch-doubles-boxes",
+    "ACBCBDBDDAADCBBCDBADB",
+    "AB 4 · 4 CD",
+    "AC 0 · 0 BD",
+    "After 16 points"
+  ],
+  [
+    "return-and-charge-pair",
+    "ACADAADADAAADADDAD",
+    "Double fault",
+    "Approaches 3",
+    "AB 1 · 3 CD",
+    "CD 0 · 1 AB"
+  ],
+  [
+    "alley-pass-and-protect",
+    "ACABDBACADBDBCAC",
+    "AB +2",
+    "AB 3 · 2 CD",
+    "CD +2"
   ]
 ];
 

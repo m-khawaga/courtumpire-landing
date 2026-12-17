@@ -91,7 +91,8 @@ export function guide(start, summary, colours=['teal','blue','pink','orange']) {
   function locate(t){
     const roster=rounds.find(([s,e])=>s<=t&&t<e);
     return Object.fromEntries(ids.map((id,i)=>{
-      const [x,y,b]=roster ? [ids.length===1?220:i%2?308:132,i<2?170:454] : at(t,id);
+      const slot=roster?.[5]?.indexOf(id)??i;
+      const [x,y,b]=roster ? [ids.length===1?220:slot%2?308:132,slot<2?170:454] : at(t,id);
       const sign=x<80?1:x>360?-1:identity(cast[id],y)[0]===3||y<279?1:-1;
       return [id,[x,y,b||[sign*47,-41]]];
     }));
@@ -154,8 +155,8 @@ export function guide(start, summary, colours=['teal','blue','pink','orange']) {
   function cue(t,title,text,chapter){cues.push([sec(t),title,text,null,chapter])}
   function board(t,left,right){labels.push([sec(t),left,right])}
   function panel(t,title,note){panels.push([sec(t),title,note])}
-  function change(t,heading,title,sub,span=3){
-    rounds.push([t,t+span,heading,title,sub]);
+  function change(t,heading,title,sub,span=3,slots){
+    rounds.push([t,t+span,heading,title,sub,slots]);
   }
   function finish(duration,options={}){
     for(const k of Object.values(keys))k.sort(order);
