@@ -1,4 +1,4 @@
-import { mountOverview } from './session-overview.mjs?v=b11';
+import { mountOverview } from './session-overview.mjs?v=ux51';
 import {saveEmbeddedPdf} from '../tools/embedded-pdf.mjs?v=ux2';
 import {track} from '../tools/usage.mjs';
 import { activities, byId } from './catalogue.mjs?v=a12';
@@ -16,6 +16,47 @@ const loaded = load(storage);
 let session = loaded.session;
 let savedHere = !!session;
 let courtsideIndex = null;
+// Only the invoking history entry can resume automatically. The tab checkpoint
+// remembers a position (including repeats), never a completed drill or a plan to load.
+const checkpointKey = 'courtumpire.courtside.v1';
+function checkpoint() {
+  try {
+    const item = JSON.parse(sessionStorage.getItem(checkpointKey));
+    if (item && session && item.signature === JSON.stringify(session) &&
+        Number.isInteger(item.row) && session.blocks[item.row]) return item;
+  } catch { /* Storage is optional. */ }
+  return null;
+}
+function forgetProgress() {
+  try { sessionStorage.removeItem(checkpointKey); } catch { /* Current document only. */ }
+  if (history.state?.activeCourt) setActiveEntry(null);
+}
+function setActiveEntry(activeCourt) {
+  const {drillReturn, ...state} = history.state || {};
+  history.replaceState({...state,activeCourt},'');
+}
+function resumeLabel() {
+  const item = checkpoint();
+  return item ? 'Resume activity '+(item.row+1)+' of '+session.blocks.length : '';
+}
+function showActivity(row) {
+  if (!session?.blocks[row]) return;
+  courtsideIndex = row;
+  const id = Math.random().toString(36).slice(2);
+  try {
+    sessionStorage.setItem(checkpointKey,JSON.stringify({id,row,signature:JSON.stringify(session)}));
+  } catch { /* Navigation still works in memory. */ }
+  setActiveEntry(id);
+  renderPlan();
+  focusActivity();
+}
+function focusActivity() {
+  const heading = $('#session-blocks h3');
+  heading.tabIndex = -1;
+  heading.setAttribute('aria-describedby','court-position');
+  heading.focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:'instant'});
+}
 let printDetails = [], previousCourtside = null;
 const page = document.body.dataset.page;
 // Only the regular website opts in. Native PDF preparation below always uses printReport.
@@ -70,6 +111,11 @@ function visit(mode) {
       url.searchParams.set('cu-theme',document.documentElement.dataset.cuTheme || 'dark');
     }
     url.hash = mode === 'start' ? 'courtside' : 'session-area';
+    const item = checkpoint();
+    if (mode === 'start' && item) {
+      try { sessionStorage.setItem(checkpointKey,JSON.stringify({...item,pending:true})); }
+      catch { /* A fresh start is safe. */ }
+    }
     location.assign(url.href);
   } else if (mode === 'start') {
     $('[data-start]').click();
@@ -82,7 +128,7 @@ function visit(mode) {
 }
 
 const overview = mountOverview({
-  read:()=>session, visit, remove, move, undo, clear, setMinutes,
+  read:()=>session, resumeLabel, visit, remove, move, undo, clear, setMinutes,
   async print(button) {
     if (!browserReady && !document.documentElement.dataset.cuApp) {
       enableBrowserPlan(import('./browser-plan.mjs?v=b11'), () => !document.documentElement.dataset.cuApp);
@@ -146,6 +192,7 @@ function move(from,to) {
   persist();
 }
 function clear() {
+  forgetProgress();
   forgetRemovals();
   let cleared = false;
   try { localStorage.removeItem(SESSION_KEY); cleared = localStorage.getItem(SESSION_KEY)===null; }
@@ -157,6 +204,8 @@ function clear() {
   overview.notify(cleared ? 'Session cleared.' : 'Cleared for this visit. A saved session may return after reloading.');
 }
 function persist(keepUndo = false) {
+  forgetProgress();
+  if (page === 'planner') updateResume();
   if (!keepUndo) forgetRemovals();
   refreshSession();
   return saveSession();
@@ -610,10 +659,27 @@ if (page === 'planner') {
     window.scrollBy({top:form.getBoundingClientRect().top-previousTop,behavior:'instant'});
   }
 }
+function activitySteps(index, near) {
+  const last = index === session.blocks.length-1;
+  const previous = '<button type="button" class="secondary" data-previous '+(index===0?'disabled':'')+'>'+(near?'Previous activity':'← Previous')+'</button>';
+  const next = last ? '<button type="button" class="button" data-exit>Back to plan</button>' :
+    '<button type="button" class="button" data-next>'+(near?'Next activity':'Next →')+'</button>';
+  return '<div class="activity-steps'+(near?'':' courtside-controls')+'">'+previous+next+
+    '<span>'+(last?'Last activity':'Next: 1-minute transition')+'</span></div>';
+}
+function updateResume() {
+  const start = $('[data-start]');
+  if (!start) return;
+  const item = checkpoint();
+  start.textContent = resumeLabel() || 'Start session';
+  $('[data-restart-plan]').hidden = !item;
+  $('#resume-title').hidden = !item;
+  $('#resume-title').textContent = item ? byId.get(session.blocks[item.row].id).title : '';
+}
 function renderBlock(block,index,active=false) {
   const a = byId.get(block.id);
   const swaps = swapOptions(session,index);
-  return `<article class="session-block" data-block="${index}"><div class="block-heading"><div><p class="block-number">${index===0?'INTRODUCTION':index===session.blocks.length-1?'FINISH':'MAIN PRACTICE'} · ${String(index+1).padStart(2,'0')}</p><h3>${escape(a.title)}</h3></div><span class="block-time">${block.minutes} min</span></div><div class="block-overview">${linkedPreview(a)}<div><p>${escape(a.objective)}</p><p><strong>Rotation:</strong> ${escape(a.rotation)}</p>${session.settings.level==='Advanced'?`<p><strong>Advanced:</strong> ${escape(a.harder)}</p>`:session.settings.level==='Mixed'?`<p><strong>Mixed levels:</strong> ${escape(a.mixed)}</p>`:''}</div></div><details ${active?'open':''}><summary>Instructions, scoring & variations</summary>${instructions(a)}</details>${active?'':`<div class="block-controls"><label>Minutes<input type="number" min="${a.minimum}" max="180" step="1" value="${block.minutes}" data-minutes="${index}" aria-label="Minutes for ${escape(a.title)}"></label><div class="block-order" role="group" aria-label="Reorder ${escape(a.title)}"><button class="secondary" type="button" data-up="${index}" ${index===0?'disabled':''} aria-label="Move ${escape(a.title)} up">↑ Up</button><button class="secondary" type="button" data-down="${index}" ${index===session.blocks.length-1?'disabled':''} aria-label="Move ${escape(a.title)} down">↓ Down</button></div><button class="secondary" type="button" data-swap="${index}" ${swaps.length?'':'disabled'} title="${swaps.length?'Swap for '+escape(swaps[0].title):'No unused compatible activity fits this duration; add from the library or increase this block’s minutes.'}">Swap activity</button><button class="secondary" type="button" data-remove="${index}" aria-label="Remove ${escape(a.title)}">Remove</button></div>${!swaps.length?'<p class="video-note">No unused compatible swap fits this block. Increase its time or explore the library.</p>':''}`}</article>`;
+  return `<article class="session-block" data-block="${index}"><div class="block-heading"><div><p class="block-number">${index===0?'INTRODUCTION':index===session.blocks.length-1?'FINISH':'MAIN PRACTICE'} · ${String(index+1).padStart(2,'0')}</p><h3>${escape(a.title)}</h3></div><span class="block-time">${block.minutes} min</span></div><div class="block-overview">${linkedPreview(a)}<div><p>${escape(a.objective)}</p>${active?activitySteps(index,true):''}<p><strong>Rotation:</strong> ${escape(a.rotation)}</p>${session.settings.level==='Advanced'?`<p><strong>Advanced:</strong> ${escape(a.harder)}</p>`:session.settings.level==='Mixed'?`<p><strong>Mixed levels:</strong> ${escape(a.mixed)}</p>`:''}</div></div><details ${active?'open':''}><summary>Instructions, scoring & variations</summary>${instructions(a)}</details>${active?'':`<div class="block-controls"><label>Minutes<input type="number" min="${a.minimum}" max="180" step="1" value="${block.minutes}" data-minutes="${index}" aria-label="Minutes for ${escape(a.title)}"></label><div class="block-order" role="group" aria-label="Reorder ${escape(a.title)}"><button class="secondary" type="button" data-up="${index}" ${index===0?'disabled':''} aria-label="Move ${escape(a.title)} up">↑ Up</button><button class="secondary" type="button" data-down="${index}" ${index===session.blocks.length-1?'disabled':''} aria-label="Move ${escape(a.title)} down">↓ Down</button></div><button class="secondary" type="button" data-swap="${index}" ${swaps.length?'':'disabled'} title="${swaps.length?'Swap for '+escape(swaps[0].title):'No unused compatible activity fits this duration; add from the library or increase this block’s minutes.'}">Swap activity</button><button class="secondary" type="button" data-remove="${index}" aria-label="Remove ${escape(a.title)}">Remove</button></div>${!swaps.length?'<p class="video-note">No unused compatible swap fits this block. Increase its time or explore the library.</p>':''}`}</article>`;
 }
 function renderPlan() {
   if (session?.blocks.length && browserPlan?.isPublic()) browserPlan.warm(session);
@@ -629,14 +695,15 @@ function renderPlan() {
   }
   const planned = total(session), target = session.settings.duration;
   $('#session-summary').innerHTML = `<h2>Your practice, ready to play.</h2><p class="plan-total ${planned!==target?'over-target':''}">${planned} planned / ${target} target minutes</p><p class="muted">${session.settings.players} player${session.settings.players>1?'s':''} · ${escape(session.settings.level)} · ${escape(session.settings.goal)} · ${activityLabel(session.blocks.length)}${session.edited?' · Edited plan':''}<br>Includes ${Math.max(0,session.blocks.length-1)} one-minute transitions for retrieval, water and role changes. Pause longer if you need to.</p>${planned!==target?'<p class="notice">Your edited plan differs from the target. Adjust block minutes, remove activities or regenerate to match it.</p>':''}`;
-  $('#session-controls').innerHTML = '<button class="button" type="button" data-start>Start session</button><button class="secondary" type="button" data-print>Print / Save PDF</button><button class="secondary" type="button" data-copy>Copy session summary</button><a class="secondary" href="/tennis-drills/">Add activities</a>';
+  $('#session-controls').innerHTML = '<strong id="resume-title" hidden></strong><button class="button" type="button" data-start>Start session</button><button type="button" class="secondary" data-restart-plan hidden>Start over</button><button class="secondary" type="button" data-print>Print / Save PDF</button><button class="secondary" type="button" data-copy>Copy session summary</button><a class="secondary" href="/tennis-drills/">Add activities</a>';
+  updateResume();
   $('#print-summary').textContent = `${session.settings.players} players · ${session.settings.level} · ${activityLabel(session.blocks.length)} · ${planned} planned / ${target} target minutes · Includes one-minute transitions.`;
   if (active) {
     courtsideIndex = Math.max(0,Math.min(courtsideIndex,session.blocks.length-1));
     $('#session-blocks').innerHTML = renderBlock(session.blocks[courtsideIndex],courtsideIndex,true);
-    $('#session-area').insertAdjacentHTML('afterbegin',`<div class="courtside-header"><p class="eyebrow">On court · Activity ${courtsideIndex+1} of ${session.blocks.length}</p><button class="secondary" data-exit type="button">Back to plan</button></div>`);
-    $('#session-blocks').insertAdjacentHTML('afterend',`<div class="courtside-controls"><button class="secondary" data-previous type="button" ${courtsideIndex===0?'disabled':''}>← Previous</button><span>${courtsideIndex<session.blocks.length-1?'Next: 1-minute transition':'Last activity'}</span><button class="button" data-next type="button" ${courtsideIndex===session.blocks.length-1?'disabled':''}>Next →</button></div>`);
-    window.scrollTo(0,0);
+    $('#session-area').insertAdjacentHTML('afterbegin',`<div class="courtside-header"><p class="eyebrow" id="court-position">Activity ${courtsideIndex+1} of ${session.blocks.length}</p><button class="secondary" data-exit type="button">Back to plan</button></div>`);
+    $('#session-blocks').insertAdjacentHTML('afterend',activitySteps(courtsideIndex,false));
+    window.scrollTo({top:0,behavior:'instant'});
   } else $('#session-blocks').innerHTML = session.blocks.map((b,i)=>renderBlock(b,i)+(i<session.blocks.length-1?'<p class="transition">↳ 1 minute · Retrieve, pause and change roles</p>':'')).join('');
   mountAds();
 }
@@ -650,6 +717,7 @@ function setMinutes(index,minutes) {
   const block = session?.blocks[index];
   if (!block || !Number.isInteger(minutes) || minutes < byId.get(block.id).minimum || minutes > 180) return false;
   if (block.minutes === minutes) return true;
+  forgetProgress();
   block.minutes = minutes;
   session.edited = true;
   forgetRemovals();
@@ -668,10 +736,19 @@ document.addEventListener('click',async event => {
   if (page !== 'planner') return;
   const button = event.target.closest('button'); if (!button) return;
   if (!session?.blocks.length) return;
-  if (button.hasAttribute('data-start')) { courtsideIndex = 0; renderPlan(); $('[data-exit]').focus(); return; }
-  if (button.hasAttribute('data-exit')) { courtsideIndex = null; renderPlan(); $('[data-start]').focus(); return; }
-  if (button.hasAttribute('data-next')) { courtsideIndex++; renderPlan(); $('[data-next]').focus(); return; }
-  if (button.hasAttribute('data-previous')) { courtsideIndex--; renderPlan(); $('[data-previous]').focus(); return; }
+  if (button.hasAttribute('data-start')) return showActivity(checkpoint()?.row ?? 0);
+  if (button.hasAttribute('data-restart-plan')) return showActivity(0);
+  if (button.hasAttribute('data-exit')) {
+    courtsideIndex = null;
+    setActiveEntry(null);
+    renderPlan();
+    $('[data-start]').focus({preventScroll:true});
+    $('#session-area').scrollIntoView({block:'start',behavior:'instant'});
+    return;
+  }
+  if (courtsideIndex !== null && button.closest('.activity-steps')) {
+    return showActivity(courtsideIndex + (button.hasAttribute('data-next') ? 1 : -1));
+  }
   if (button.hasAttribute('data-print')) {
     await exportPractice(button); return;
   }
@@ -719,11 +796,13 @@ window.addEventListener('afterprint',() => {
   overviewPrinting = false;
   document.getElementById('print-report')?.remove();
   printDetails.forEach(([node,wasOpen])=> { node.open = wasOpen; });
-  if (previousCourtside !== null) { courtsideIndex = previousCourtside; renderPlan(); }
+  if (previousCourtside !== null) { courtsideIndex = previousCourtside; previousCourtside = null; renderPlan(); focusActivity(); }
 });
 window.addEventListener('storage',event => {
   if (event.key !== null && event.key !== SESSION_KEY) return;
   forgetRemovals();
+  previousCourtside = null;
+  forgetProgress();
   session = load(storage).session; savedHere = !!session; courtsideIndex = null; refreshSession(); renderPlan(); announce('Session updated from another tab. Reload before generating if you want its saved settings in the form.');
 });
 // Reviewed local videos only; native controls, no autoplay, no remote embeds.
@@ -732,10 +811,19 @@ if (loaded.invalid) announce('The saved session was invalid or from an unsupport
 if (loaded.unavailable) announce('Local storage is unavailable. You can use the planner for this visit; copy or print before leaving.');
 mountAds();
 
+// Restore before resolving the guide link. No activity number travels in a URL.
+if (page === 'planner' && history.state?.activeCourt) {
+  const item = checkpoint();
+  if (item?.id === history.state.activeCourt) {
+    courtsideIndex = item.row;
+    renderPlan();
+    focusActivity();
+  } else setActiveEntry(null);
+}
 restorePreviewPosition();
 if (page === 'planner' && location.hash === '#courtside' && session?.blocks.length) {
   history.replaceState(history.state,'','#session-area');
-  visit('start');
+  showActivity(checkpoint()?.pending ? checkpoint().row : 0);
 }
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
@@ -743,9 +831,17 @@ window.addEventListener('pageshow', event => {
   if (!saved.unavailable && JSON.stringify(saved.session) !== JSON.stringify(session)) {
     forgetRemovals();
     session = saved.session;
+    if (!checkpoint()) forgetProgress();
     savedHere = !!session;
     courtsideIndex = null;
     renderPlan();
     refreshSession();
+  } else if (page === 'planner') {
+    if (courtsideIndex !== null && checkpoint()?.id !== history.state?.activeCourt) {
+      courtsideIndex = null;
+      setActiveEntry(null);
+      renderPlan();
+    }
+    updateResume();
   }
 });

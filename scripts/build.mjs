@@ -157,13 +157,13 @@ function page(route, title, description, body, kind) {
   }
   if (['practice','planner','library','activity','players'].includes(kind)) {
     output = output.replace('<title>', practiceHead(kind)+'<title>')
-      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=b11');
+      .replace('/practice/site.mjs?v=ux2', '/practice/site.mjs?v=ux51');
   }
   if (['practice','planner','library'].includes(kind)) {
     // Home and the library use only the embedded rules from weekly.css. Request them directly
     // and preload the shared practice entry without raising its priority.
     if (kind === 'practice' || kind === 'library') output = output.replace('/weekly/weekly.css','/weekly/embedded.css');
-    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=b11"></head>');
+    output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/app.mjs?v=ux51"></head>');
     if (kind === 'planner') output = output.replace('</head>', '<link rel="modulepreload" fetchpriority="low" href="/practice/practice-home.mjs?v=b11"></head>');
     if (kind === 'library') output = output.replace('</head>', `<style media="screen">
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -171,7 +171,7 @@ function page(route, title, description, body, kind) {
 #library-filters[data-pending-fields] ~ #library-notice {display:block;margin-bottom:100vh}
 #library-filters[data-pending-fields] ~ #library-notice::before {content:"Finding matching drills…"}
 </style></head>`);
-    if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux4b1"></head>');
+    if (kind !== 'library') output = output.replace('</head>', '<link rel="stylesheet" href="/practice/practice-home.css?v=ux51"></head>');
   }
   if (['library','players','activity','planner'].includes(kind)) {
     output = output.replace('</head>', '<link rel="stylesheet" href="/practice/discovery.css?v=a14" media="screen"></head>');

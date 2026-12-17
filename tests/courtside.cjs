@@ -1,0 +1,143 @@
+// Run with node tests/courtside.cjs. Use both actual retained pages and forced document rebuilds.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const server = require('../scripts/preview.cjs');
+const key = 'courtumpire.practice.v1';
+const bar = '#session-dock > button';
+const sheetStart = '[data-visit=start]';
+const planner = '/practice-planner/';
+const ready = p => p.waitForSelector('body[data-practice-ready]',{state:'attached'});
+const read = p => p.evaluate(key => localStorage.getItem(key),key);
+const check = async (p,row) => {
+  await p.waitForSelector('.courtside [data-block="'+row+'"]');
+  assert.equal(await p.locator('.session-block').count(),1);
+  assert.equal(await p.locator('.activity-steps').count(),2);
+  assert.match(await p.innerText('#court-position'),new RegExp('ACTIVITY '+(row+1)+' OF','i'));
+};
+async function guide(p,kept) {
+  const identity = await p.evaluate(()=>window.identity);
+  const a = p.locator('#session-blocks .drill-link');
+  const top = (await a.boundingBox()).y;
+  await a.click();
+  await p.waitForURL('**/crosscourt-rally/**');
+  await ready(p);
+  await p.evaluate(()=>history.back());
+  await p.waitForURL(/practice-planner/,{waitUntil:'commit'});
+  await ready(p);
+  await check(p,1);
+  await p.waitForFunction(()=>document.activeElement.matches('#session-blocks .drill-link'));
+  const state = await p.evaluate(()=>[window.identity,window.persisted,performance.getEntriesByType('navigation')[0].type]);
+  assert.equal(state[0]===identity,kept);
+  assert.equal(state[1],kept);
+  if (!kept) assert.equal(state[2],'back_forward');
+  assert(Math.abs((await a.boundingBox()).y-top)<3);
+  console.log('Back to 2, same document / pageshow.persisted / navigation / link y',kept,state[1],state[2],top);
+}
+(async()=>{
+  const {plans,sessionFor} = await import('../scripts/practice-plans.mjs');
+  const fixture = sessionFor(plans[0]);
+  // Use revalidation instead of the preview server's no-store for the retained-page case.
+  server.prependListener('request',(_,res)=>{
+    const set = res.setHeader.bind(res);
+    res.setHeader = (k,v)=>set(k,k==='Cache-Control'?'private, max-age=0':v);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const root = 'http://127.0.0.1:'+server.address().port;
+  const errors = [];
+  for (const kept of [false,true]) {
+    const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL,
+      ignoreDefaultArgs:kept?['--disable-back-forward-cache']:[]});
+    try {
+      const ctx = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+      await ctx.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort());
+      await ctx.addInitScript(()=>{
+        window.identity = Math.random();
+        addEventListener('pageshow',e=>window.persisted=e.persisted);
+      });
+      const p = await ctx.newPage();
+      p.on('pageerror',e=>errors.push(e.message));
+      p.setDefaultTimeout(12000);
+      const open = async path=>{await p.goto(root+path);await ready(p)};
+      await open('/practice/');
+      const reject = p.locator('[data-choice=rejected]').first();
+      if (await reject.isVisible()) await reject.click();
+      await p.evaluate(([k,s])=>localStorage.setItem(k,s),[key,JSON.stringify(fixture)]);
+      await open(planner+'#session-area');
+      const original = await read(p);
+      const length = await p.evaluate(()=>history.length);
+      await p.click('[data-start]');
+      await check(p,0);
+      assert(await p.isDisabled('[data-previous]'));
+      const rect = await p.locator('[data-next]').first().boundingBox();
+      assert(rect.y>0 && rect.y+rect.height<=844);
+      console.log('Next y + height',rect.y,rect.height);
+      await p.click('[data-next]');
+      await check(p,1);
+      assert.equal(await p.evaluate(()=>history.length),length);
+      assert(await p.evaluate(()=>document.activeElement.matches('.block-heading h3') && scrollY<2));
+      await guide(p,kept);
+      await p.reload(); await ready(p); await check(p,1);
+      await guide(p,kept);
+      await p.evaluate(()=>dispatchEvent(new Event('beforeprint')));
+      assert.equal(await p.locator('#session-blocks .session-block').count(),4);
+      await p.evaluate(()=>dispatchEvent(new Event('afterprint')));
+      await check(p,1);
+      await p.click('[data-exit]');
+      assert.equal(await p.innerText('[data-start]'),'Resume activity 2 of 4');
+      assert.match(await p.innerText('#resume-title'),/Crosscourt rally/);
+      assert(await p.evaluate(()=>document.activeElement.matches('[data-start]')));
+      assert.equal(await read(p),original);
+      await p.reload();await ready(p);
+      assert.equal(await p.locator('body.courtside').count(),0);
+      await p.click('[data-start]'); await check(p,1);
+      await p.click('.courtside-controls [data-next]');await check(p,2);
+      await p.click('[data-next]');await check(p,3);
+      assert.equal(await p.locator('[data-next]').count(),0);
+      await p.click('.activity-steps [data-exit]');
+      await p.click('[data-restart-plan]');await check(p,0);
+      await p.click('[data-next]');await p.click('[data-exit]');
+      await open('/tennis-drills/');
+      await p.click(bar);
+      assert.equal(await p.innerText(sheetStart),'Resume activity 2 of 4');
+      await p.click('.session-duration');
+      await p.fill('.minute-editor input','11');
+      await p.keyboard.press('Escape');
+      assert.equal(await read(p),original);
+      await p.click(sheetStart);await check(p,1);
+      await p.click('#session-blocks .drill-link');
+      await p.waitForURL('**/crosscourt-rally/**');await ready(p);
+      const editor = await ctx.newPage();
+      await editor.goto(root+planner);await ready(editor);
+      assert.equal(await editor.innerText('[data-start]'),'Start session');
+      await editor.fill('[data-minutes="1"]','17');
+      await editor.press('[data-minutes="1"]','Tab');
+      assert.notEqual(await read(editor),original);
+      await p.evaluate(()=>history.back());
+      await p.waitForURL(/practice-planner/,{waitUntil:'commit'});
+      await ready(p);
+      await p.waitForFunction(()=>document.querySelector('[data-start]')?.textContent==='Start session' && !document.body.classList.contains('courtside'));
+      assert.equal(await p.inputValue('[data-minutes="1"]'),'17');
+      await editor.close();
+      const repeat = {...fixture,blocks:[{id:'crosscourt-rally',minutes:12},{id:'crosscourt-rally',minutes:16}]};
+      await p.evaluate(([k,s])=>localStorage.setItem(k,s),[key,JSON.stringify(repeat)]);
+      await p.reload();await ready(p);
+      await p.click('[data-start]');await p.click('[data-next]');
+      await guide(p,kept);
+      assert.equal(await p.innerText('.block-time'),'16 min');
+      await p.click('[data-previous]');await check(p,0);
+      assert.equal(await p.innerText('.block-time'),'12 min');
+      await p.click('[data-exit]');await p.click('[data-down="0"]');
+      assert.equal(await p.innerText('[data-start]'),'Start session');
+      await p.click('[data-remove="1"]');
+      await p.click('[data-start]');await check(p,0);
+      assert.equal(await p.locator('[data-next]').count(),0);
+      assert(await p.isDisabled('[data-previous]'));
+      await p.click('.courtside-controls [data-exit]');
+      await p.click(bar);await p.click('[data-more]');await p.click('[data-clear]');await p.click('[data-confirm]');
+      await p.waitForFunction(k=>localStorage.getItem(k)===null,key);
+      assert.equal(await p.evaluate(()=>sessionStorage.getItem('courtumpire.courtside.v1')),null);
+      console.log('Print, restart, cross-page resume, cancellation, other tab, duplicate rows, reorder, single and clear passed');
+    } finally {await browser.close()}
+  }
+  assert.deepEqual(errors,[]);
+})().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>server.close());
