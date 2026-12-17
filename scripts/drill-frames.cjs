@@ -149,9 +149,9 @@ fs.mkdirSync(dir, { recursive: true });
           }
           if (d.local) {
             const i=shotAt(d.shots,t), [start,who]=d.shots[i];
-            if(who){
+            if(who || t-start < (d.hold?.(start) ?? 0)){
               const {x,y,h}=d.position(d.shots,i,t);
-              ink('path',{d:'M'+x+' '+(y-h)+'v-42l-7 11m7 -11l7 11',stroke:navy,'stroke-width':3,fill:'none'});
+              if(who && t>0)ink('path',{d:'M'+x+' '+(y-h)+'v-42l-7 11m7 -11l7 11',stroke:navy,'stroke-width':3,fill:'none'});
               ink('circle',{cx:x,cy:y-h,r:9,stroke:navy,'stroke-width':2,fill:'#f0ff47'});
             }
           } else if (!d.ballFree) (d.ballTracks || [d]).forEach(drawPath);
