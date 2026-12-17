@@ -64,23 +64,45 @@ function describe(plan) {
   return `${group(players)} · ${total(plan)} min · ${level} · ${focus || 'Any skill'} · ${plan.blocks.length} drills`;
 }
 
+function summary(state) {
+  const line = (label, plan) => plan ? `<p>${label}<br><b>${escape(describe(plan))}</b></p>` : '';
+  return line('My session · Saved',state.stored)+
+    line(state.stored?'Unsaved edits':'This visit only',state.local);
+}
+
+function warning(state) {
+  if (state?.blocked) return 'Saved practice cannot be verified. No changes will be written. Check device storage and try again.';
+  if (state?.local) return state.stored ? 'You have unsaved edits and a saved session. Replacing will discard both and reset progress.' :
+    'This session is available for this visit only. Replacing will discard it.';
+  return state ? 'Your saved session and progress stay intact until you confirm.' : 'Allow one minute between drills.';
+}
+
+function failed(review, message) {
+  const note = review.querySelector('[role=alert]');
+  note.textContent = message;
+  note.focus();
+}
+
 // Both the picker and custom builder compare storage again at the moment of use.
 export function showProposal(review, draft, {read, apply, protect}, focus, confirm = false) {
   const {plan,objective} = draft;
   const gaps = plan.blocks.length-1;
   const saved = read();
-  const replacing = confirm && saved;
+  const visit = saved?.blocked && draft.custom && !saved.local;
+  const blocked = saved?.blocked && !visit;
+  const replacing = confirm && saved && !saved.blocked;
   review.innerHTML = `<strong>${draft.custom?'Custom practice':objective?'Quick Practice':'Recommended'}</strong>
-    <h2 tabindex="-1">${replacing?'Replace your session?':group(plan.settings.players)+' · '+total(plan)+' min'}</h2>
-    ${replacing ? `<p>Current session<br><b>${escape(saved.label)}</b></p><p>Proposed practice<br><b>${escape(describe(plan))}</b></p>` :
+    <h2 tabindex="-1">${confirm && visit?'Use for this visit?':replacing?'Replace your session?':group(plan.settings.players)+' · '+total(plan)+' min'}</h2>
+    ${replacing || (confirm && visit) ? `${replacing?summary(saved):""}<p>Proposed practice<br><b>${escape(describe(plan))}</b></p>` :
       `<p>${escape(plan.settings.level)} · ${escape(plan.settings.focus || 'Any skill')} · ${plan.blocks.length} drills</p>`}
     <div class="pick-total">${total(plan)-gaps} min drills + ${gaps} min transitions · ${total(plan)} min</div>
     <ol>${plan.blocks.map(({id,minutes},i)=>{
       const a = byId.get(id);
       return `<li>${i+1}${image(a)}<a href="/tennis-drills/${a.slug}/">${escape(a.title)}</a><b>${minutes} min</b></li>`;
     }).join('')}</ol>
-    <p>${replacing?'This replaces the current order and all saved edits on this device.':saved?'Your current session stays saved until you confirm.':'Allow one minute between drills.'}</p>
-    <div class="pick-actions"><button type="button">Cancel</button><button type="button" data-use>${replacing?'Replace session':'Use this plan'}</button></div>`;
+    <p>${replacing && !saved.local?'Replacing resets the saved order, edits and progress.':warning(saved)}</p>
+    <div role="alert" tabindex="-1"></div>
+    <div class="pick-actions"><button type="button">Cancel</button><button type="button" data-use>${blocked?'Check again':visit && confirm?'Use for this visit':replacing?'Replace session':'Use this plan'}</button></div>`;
   if (focus) {
     review.querySelector('h2').focus({preventScroll:true});
     (review.closest('#practice-picker') || review).scrollIntoView({block:'start',behavior:'instant'});
@@ -88,17 +110,22 @@ export function showProposal(review, draft, {read, apply, protect}, focus, confi
   review.querySelector('button').onclick = () => history.back();
   review.querySelector('[data-use]').onclick = () => {
     const current = read();
+    if (blocked || current?.blocked || saved?.blocked) {
+      // Only a new custom plan in an empty document can be used without storage.
+      if (visit && confirm && current?.blocked && !current.local) {
+        apply(structuredClone(plan),true);
+        history.back();
+      } else {
+        showProposal(review,draft,{read,apply,protect},true,!!visit && !confirm && current?.blocked);
+      }
+      return;
+    }
     if (protect && current) return protect(current);
-    if (protect && saved) {
-      // The session was cleared while its proposal was open.
-      showProposal(review,draft,{read,apply,protect},true);
-      return;
-    }
+    if (saved && !current) return showProposal(review,draft,{read,apply,protect},true);
     if (current && (!replacing || current.signature !== saved.signature)) {
-      showProposal(review,draft,{read,apply},true,true);
-      return;
+      return showProposal(review,draft,{read,apply},true,true);
     }
-    apply(structuredClone(plan));
+    if (!apply(structuredClone(plan))) return failed(review,'Could not save. Your session and progress are unchanged. Check device storage or cancel.');
     history.back();
   };
 }
@@ -178,10 +205,11 @@ function mountPicker(root, {read, apply}) {
     if (!history.state?.confirmPractice) history.pushState({...history.state,confirmPractice:true},'');
     view = 'confirm';
     review.innerHTML = `<h2 tabindex="-1">Replace your session?</h2>
-      <p>My session · Saved<br><b>${escape(saved.label)}</b></p>
+      ${summary(saved)}
       <p>Suggested practice<br><b>${escape(describe(draft.plan))}</b></p>
-      <p>Replacing removes the saved order, edits and progress on this device.</p>
-      <div class="pick-actions"><button type="button">Keep saved session</button>
+      <p>${saved.local?warning(saved):'Replacing removes the saved order, edits and progress on this device.'}</p>
+      <div role="alert" tabindex="-1"></div>
+      <div class="pick-actions"><button type="button">${saved.local?'Keep current session':'Keep saved session'}</button>
       <button type="button" data-use disabled>Replace session</button></div>`;
     review.querySelector('h2').focus({preventScroll:true});
     root.scrollIntoView({block:'start',behavior:'instant'});
@@ -194,12 +222,17 @@ function mountPicker(root, {read, apply}) {
     replace.onkeydown = event => { if (event.repeat) event.preventDefault(); };
     replace.onclick = () => {
       replace.disabled = true;
-      if (read()?.signature !== saved.signature || saved.signature === 'unknown') {
-        replace.textContent = 'Session changed. Review again';
+      const current = read();
+      if (current?.blocked || current?.signature !== saved.signature) {
         keep.textContent = 'Back to practice';
-        return;
+        replace.textContent = 'Replacement unavailable';
+        return failed(review,current?.blocked ? warning(current) : 'Session changed. Review again.');
       }
-      apply(structuredClone(draft.plan));
+      if (!apply(structuredClone(draft.plan))) {
+        keep.textContent = 'Back to practice';
+        replace.textContent = 'Not saved';
+        return failed(review,'Could not save. Your session and progress are unchanged. Check device storage before trying again.');
+      }
       leave();
     };
   }
@@ -215,7 +248,7 @@ function mountPicker(root, {read, apply}) {
     }
     if (shared && history.state?.confirmPractice) {
       const current = read();
-      if (current) return protect(current);
+      if (current && !current.blocked) return protect(current);
     }
     showProposal(review,draft,{read,apply,protect:shared ? protect : null},focus);
   }

@@ -91,7 +91,7 @@ const KEY = 'courtumpire.practice.v1';
     await open('/practice-planner/'); check(await page.locator('.session-block').count()===1,'library addition restores in planner');
     check((await page.locator('#session-summary').textContent()).includes('1 player'),'correct session count');
     page.on('dialog',dialog=>dialog.accept());
-    // Every generation here starts with prior saved data, including the corrupt-data case.
+    // Verified saved data requires explicit replacement.
     async function confirmGeneratedPlan(p) {
       const read=()=>p.evaluate(key=>localStorage.getItem(key),KEY);
       const old=await read();
@@ -172,7 +172,13 @@ const KEY = 'courtumpire.practice.v1';
     await page.click('[data-confirm]');
     await page.waitForFunction(k=>localStorage.getItem(k)===null,KEY); check(await page.evaluate(key=>localStorage.getItem(key),KEY)===null,'clear persisted plan');
     await page.evaluate(key=>localStorage.setItem(key,'{bad'),KEY); await page.reload(); await page.waitForFunction(()=>document.body.dataset.practiceReady==='true'); check((await page.locator('#planner-notice').textContent()).includes('invalid'),'invalid saved data handled');
-    await confirmGeneratedPlan(page); check(await page.locator('.session-block').count()===3,'usable after invalid storage');
+    await page.click('#planner-form [type=submit]');
+    await page.click('#builder-review [data-use]');
+    assert.equal(await page.locator('#builder-review').getByText('Replace session').count(),0);
+    await page.getByRole('button',{name:'Use for this visit'}).click();
+    await page.waitForSelector('#planner-form');
+    check(await page.locator('.session-block').count()===3,'usable after invalid storage');
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),KEY),'{bad');
     // Ready video controls and error fallback, using only an in-memory local fixture.
     await page.route('**/assets/videos/test.mp4',route=>route.fulfill({status:200,contentType:'video/mp4',body:Buffer.from('invalid local test media')}));
     await page.evaluate(async()=>{
@@ -202,14 +208,15 @@ const KEY = 'courtumpire.practice.v1';
       await blockedPage.click('#builder-review [data-use]');
       const compare=blockedPage.locator('#builder-review');
       confirmations.push(await compare.innerText());
-      assert.equal(await compare.getByRole('button',{name:'Replace session'}).count(),1);
+      assert.equal(await compare.getByRole('button',{name:'Replace session'}).count(),0);
+      assert.equal(await compare.getByRole('button',{name:'Use for this visit'}).count(),1);
       assert.equal(await blockedPage.locator('.session-block').count(),0);
-      await compare.getByRole('button',{name:accept?'Replace session':'Cancel'}).click();
+      await compare.getByRole('button',{name:accept?'Use for this visit':'Cancel'}).click();
       await blockedPage.waitForSelector('#planner-form');
       if(!accept) check(await blockedPage.locator('.session-block').count()===0,'cancel generation with unavailable storage');
     }
     assert.equal(confirmations.length,2);
-    assert(confirmations.every(text=>text.includes('Replace your session?') &&
+    assert(confirmations.every(text=>text.includes('Use for this visit?') &&
       text.includes('Saved practice cannot be verified') && text.includes('Proposed practice')));
     check(await blockedPage.locator('.session-block').count()===3,'planner runs with unavailable storage');
     check((await blockedPage.locator('#planner-notice').textContent()).includes('Copy or print'),'storage failure reminder survives generation');await blocked.close();
