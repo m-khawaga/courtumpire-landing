@@ -36,6 +36,13 @@ export const illustrations = new Map([
   ['solo-serve-targets','A starts behind the deuce baseline facing the wide half of the far left service box.'],
   ['three-player-volley','Teal A faces Blue B and Pink C just inside the service lines, ready to feed to B.'],
   ['shadow-recovery','A waits with a racket behind the centre mark. A dashed arrow points towards the right singles sideline.'],
+  ["serve-placement-ladder", "A serves alternately to wide T1 and central T2 in the far diagonal service box. Mirror for the ad side."],
+  ["serve-placement-ladder", "A serves alternately to wide T1 and central T2 in the far diagonal service box. Mirror for the ad side."],
+  ["cooperative-volley", "A and B volley gently across the net from inside their service lines. No bounce is used."],
+  ["down-the-line-target", "A and B rally straight along the left half of the singles court. T is the deep end of this lane."],
+  ["self-feed-drive-recovery", "A moves from the near centre to the deuce side, self-feeds a groundstroke to deep central T and returns to centre. Mirror the next attempt."],
+  ["defensive-lob-and-recover", "B feeds gently from the far service line to A’s near right corner. A lobs over B into deep T and recovers towards near centre. Mirror on the next feed."],
+  ["drop-shot-recover", "B feeds softly into the near right service box. A moves forward from the baseline and touches the ball into far left service-box T, then walks back after the ball dies."],
 ]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';

@@ -243,7 +243,7 @@ export async function makeScene(svg, drill, signal) {
     ? makeCounters(svg, drill)
     : drill.metrics && makeMetrics(svg, drill.metrics);
   const label = add(svg, 'g', {
-    'font-size': drill.ballTracks || drill.metrics ? 16 : 12,
+    'font-size': drill.ballTracks || drill.metrics ? 16 : drill.guide ? 14 : 12,
     'letter-spacing': 1,
   });
   const status = add(label, 'text', { x: 17, y: 506, fill: '#caf3e9', 'text-anchor': 'start' });
