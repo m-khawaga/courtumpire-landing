@@ -108,11 +108,14 @@ export default define({
       'Z';
     add(group, 'path', { d: strip, fill: '#83f6d7', opacity: 0.38 });
     add(group, 'path', { d: strip, fill: 'url(#drill-hatch)', stroke: '#fff', 'stroke-width': 2 });
-    const label = add(svg, 'text', { y: 212, fill: '#fff', 'font-size': 21, 'text-anchor': 'middle' });
-    label.textContent = 'T';
+    const label = add(svg, 'text', { y: 163, fill: '#fff', 'font-size': 21, 'text-anchor': 'middle' });
+    label.textContent = 'WIDE';
     return (t) => {
       attrs(group, { transform: adSide(t) ? 'translate(440 0) scale(-1 1)' : 'translate(0 0)' });
-      attrs(label, { x: adSide(t) ? 374 : 66 });
+      // Keep the landing, run-out and printed second-bounce ring clear of the target name.
+      const serve = recent(t);
+      const opacity = serve ? lerp(t - serve.time, [[-0.25, 1], [0, 0], [1.95, 0], [2.25, 1]]) : 1;
+      attrs(label, { x: adSide(t) ? 312 : 128, opacity });
     };
   },
   metrics: [
@@ -131,7 +134,7 @@ export default define({
     return 'CLEAR COURT';
   },
   summary: 'Aim diagonally at the shaded wide half. Count the first bounce. Five serves on each side.',
-  printKey: 'T = wide half     /     First ring = landing     /     Second = dead ball',
+  printKey: 'WIDE = shaded half     /     First ring = landing     /     Second = dead ball',
   panels: [
     [
       0,
@@ -143,7 +146,7 @@ export default define({
     [
       8.2,
       'Inside but narrow',
-      'A serve inside the box can still miss T. Record zero. Wait for the ball to stop.',
+      'A serve inside the box can miss the wide half. Record zero. Wait for the ball to stop.',
     ],
     [33, 'Switch sides', 'After five tries, move to ad. Keep the same racket hand and mirror the target.'],
     [
@@ -156,14 +159,14 @@ export default define({
     [
       0,
       'Find the wide half',
-      'Stand behind the deuce baseline. Aim diagonally into the shaded half marked T.',
+      'Stand behind the deuce baseline. Aim diagonally into the shaded half marked WIDE.',
       null,
       'Setup',
     ],
     [1.8, 'Toss and reach', 'Lift the ball, reach up with the racket and finish in balance.', null, 'Serve'],
     [
       4.26,
-      'One point for T',
+      'One point for hitting wide',
       'Only the first bounce counts. Let the ball stop before retrieving.',
       null,
       'Hit',
@@ -173,9 +176,9 @@ export default define({
       'Watch the second serve',
       'See where the first bounce lands relative to the shaded strip.',
       null,
-      'Miss',
+      'Target scoring',
     ],
-    [9.46, 'In the box, outside T', 'Count the try, but no point. Retrieval pauses are shortened here.'],
+    [9.46, 'In the box, outside the target', 'Count the try, but no point. Retrieval pauses are shortened here.'],
     [12, 'Keep the same target', 'Use one ball at a time. Retrieve only when the court is clear.'],
     [18.8, 'Depth matters too', 'A first bounce beyond the service line also scores zero.'],
     [22.45, 'Fifth deuce serve', 'Finish this side and record your hits out of five.'],
@@ -190,7 +193,7 @@ export default define({
     [
       36,
       'Five tries from ad',
-      'Count a point only for a first bounce in T. Clear the ball after every attempt.',
+      'Count a point only for a first bounce in the wide half. Clear the ball after every attempt.',
     ],
     [44.66, 'Too close to the middle', 'That still counts as a try. Aim wider on the next serve.'],
     [47, 'Complete the round', 'Stay behind the baseline. Follow through and recover after each serve.'],

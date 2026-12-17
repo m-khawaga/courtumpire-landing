@@ -39,15 +39,15 @@ export const illustrations = new Map([
 ]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';
-  const frame = `<img class="drill-still" src="/assets/drills/${id}-preview.webp?v=advanced1" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
+  const frame = `<img class="drill-still" src="/assets/drills/${id}-preview.webp?v=${id === 'solo-serve-targets' ? 'a12' : 'advanced1'}" width="660" height="777" alt="${illustrations.get(id)}" ${eager ? 'fetchpriority="low"' : 'loading="lazy"'}>`;
   return eager ? frame : `<cu-rally data-id="${id}">${frame}</cu-rally>`;
 }
 
-export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=advanced1`;
+export const openingPath = (id) => `/assets/practice-plans/${id}-opening.png?v=${id === 'solo-serve-targets' ? 'a12' : 'advanced1'}`;
 
 export function openingKey(id) {
   if (id === 'shadow-recovery') return 'Dashes = walk · No ball';
-  if (id === 'solo-serve-targets') return 'T = shaded wide half';
+  if (id === 'solo-serve-targets') return 'WIDE = shaded half';
   if (id === 'three-player-volley') return 'A feeds to B · No bounces';
   return 'Arrow = ball path · Ring = bounce';
 }

@@ -1,5 +1,5 @@
-import { illustrations, preview } from './illustrations.mjs?v=a1a1';
-import { sources } from './catalogue.mjs?v=advanced1';
+import { illustrations, preview } from './illustrations.mjs?v=a12';
+import { sources } from './catalogue.mjs?v=a12';
 import { escape } from './html.mjs';
 export { escape } from './html.mjs';
 let diagramId = 0;
@@ -19,7 +19,7 @@ export function court(a, thumbnail = false, illustrated = false) {
     ${d.balls.map(([x,y,x2,y2]) => `<path d="M${x} ${y} L${x2} ${y2}" stroke="#dfff00" stroke-width="2.8" marker-end="url(#${id}-ball)"/>`).join('')}
     ${d.moves.map(([x,startY,x2,endY]) => { const y = startY >= 340 ? 383 : startY, y2 = endY >= 340 ? 383 : endY; return `<path d="M${x} ${y} Q${(x+x2)/2} ${Math.min(390,(y+y2)/2+12)} ${x2} ${y2}" fill="none" stroke="#91cfff" stroke-width="2.8" stroke-dasharray="6 4" marker-end="url(#${id}-move)"/>`; }).join('')}
     ${d.players.map(([label,x,position]) => { const y = position >= 340 ? 383 : position <= 60 ? 17 : position; return `<g><circle cx="${x}" cy="${y}" r="14" fill="#f7f9fc" stroke="#07172b" stroke-width="2"/><text x="${x}" y="${y+6}" class="player-label" fill="#07172b">${escape(label)}</text></g>`; }).join('')}
-  </svg>${thumbnail ? '' : `<figcaption><span class="diagram-legend">● Letter = player &nbsp; <b>→</b> Ball &nbsp; <em>⇢</em> Movement &nbsp; T = target</span><span>${escape(d.description)}</span><span>Starting positions are schematic; follow the written setup.</span></figcaption>`}</figure>`;
+  </svg>${thumbnail ? '' : `<figcaption><span class="diagram-legend">● Letter = player &nbsp; <b>→</b> Ball &nbsp; <em>⇢</em> Movement &nbsp; ${a.id === 'solo-serve-targets' ? 'Wide = target half' : 'T = target'}</span><span>${escape(d.description)}</span><span>Starting positions are schematic; follow the written setup.</span></figcaption>`}</figure>`;
 }
 // Keep links in the light DOM so embedded navigation can preserve the app theme.
 function drillLink(a, content) {

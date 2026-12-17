@@ -76,9 +76,13 @@ const rallies = [
   };
 });
 const hits = rallies.flatMap((r) => [...r.events, r.miss]);
+// The new round starts when the identity chart changes. Footwork still
+// starts 1.6 seconds before contact, independently of the score reset.
+const change = 38.6;
+const restart = 41.6;
 const current = (t) => rallies.findLast((r) => t >= r.start - 1.6) ?? rallies[0];
 const count = (r, t) => r.cycles.filter((at) => at <= t).length;
-const rotating = (t) => t >= 34.6 && t < 41.6;
+const rotating = (t) => t >= 34.6 && t < restart;
 const home = { A: [187, 359], B: [154, 198], C: [314, 198] };
 const swapped = { A: home.B, B: home.C, C: home.A };
 function adjustment(t, id) {
@@ -98,7 +102,7 @@ function locate(t) {
   return Object.fromEntries(
     [...'ABC'].map((id) => {
       // The rotation is a positional key, not a walk through the net.
-      const [x, y] = (t < 38.6 ? home : swapped)[id];
+      const [x, y] = (t < change ? home : swapped)[id];
       return [id, [x + (adjustment(t, id)?.x ?? 0), y, y > 300 ? [-54, -40] : [51, -42]]];
     }),
   );
@@ -112,7 +116,7 @@ export default define({
   duration: 54,
   mountFeet: (group, id, ...args) => (id !== 'B' ? mountFeet(group, id, ...args) : null),
   poseAt(t, id) {
-    const action = (t < 38.6 ? first : next)[id];
+    const action = (t < change ? first : next)[id];
     const at = hits.find(([when, p]) => id === p && Math.abs(when - t) < 0.68);
     const state = action.sample(at ? t - at[0] : -1, 0, 1);
     const step = adjustment(t, id);
@@ -128,18 +132,18 @@ export default define({
     return pos(list, i, t);
   },
   metrics: [
-    ['CYCLES', (t) => count(current(t), t)],
+    ['CYCLES', (t) => count(t >= change ? rallies[3] : current(t), t)],
     ['BEST', (t) => Math.max(...rallies.map((r) => count(r, t)))],
   ],
   status: (t) =>
     rotating(t)
       ? 'Dead ball'
-      : t >= 42.4
+      : t >= restart
         ? 'Next round'
         : 'Exchange ' + (rallies.indexOf(current(t)) + 1) + ' / 3',
   result(t) {
     if (rotating(t)) return 'ROTATE';
-    if (t >= 41.6 && t < 44) return 'C FEEDS';
+    if (t >= restart && t < 44) return 'C FEEDS';
     const r = current(t);
     if (t >= r.end) return 'BOUNCE · STOP';
     if (t < r.start) return 'A FEEDS';
@@ -151,11 +155,17 @@ export default define({
     // Off-court position chart. Arrows trace the two outside routes.
     for (const d of [
       'M142 355H65Q34 355 34 325V213Q34 178 74 178H96m-11 -9 11 9 -11 9',
-      'M222 151H262m-12 -9 12 9 -12 9',
+      'M232 151H266m-12 -9 12 9 -12 9',
       'M349 193H385Q405 193 405 213V335Q405 356 385 356H248m11 -9 -11 9 11 9',
     ]) {
       add(panel, 'path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-dasharray': '7 3' });
     }
+    const mappings = add(panel, 'g');
+    ['A → B', 'B → C', 'C → A'].forEach((text, i) => {
+      add(mappings, 'text', {
+        x: 101 + i * 119, y: 254, 'text-anchor': 'middle', 'font-size': 23, fill: '#fff',
+      }).textContent = text;
+    });
     const label = add(panel, 'text', {
       x: 220,
       y: 248,
@@ -174,18 +184,19 @@ export default define({
     return (t) => {
       attrs(panel, { display: rotating(t) ? 'inline' : 'none' });
       if (rotating(t)) {
-        const before = t < 38.6;
+        const before = t < change;
         if (label.dataset.before !== String(before)) {
           label.dataset.before = String(before);
-          label.textContent = before ? 'A → B     B → C     C → A' : 'C feeds to A next';
-          help.textContent = before ? 'Walk around the net posts' : 'Next cycle   A → C → B → C';
+          attrs(mappings, { display: before ? 'inline' : 'none' });
+          label.textContent = before ? '' : 'C feeds to A next';
+          help.textContent = before ? 'Dashed routes · Walk around posts' : 'Volley order · A, C, B, C';
           for (const arrow of arrows) attrs(arrow, { display: before ? 'inline' : 'none' });
         }
       }
     };
   },
-  summary: 'One gentle feed, then B–A–C–A without a bounce. Keep your best and rotate every three exchanges.',
-  printKey: 'Arrows = volleys or rotation     /     Ring = exchange ends',
+  summary: 'One feeds, two return. Keep the ball in the air. Change roles after three exchanges.',
+  printKey: 'Solid = ball     /     Dashes = walk     /     Ring = bounce',
   panels: [
     [
       0,
@@ -207,7 +218,7 @@ export default define({
     [
       36,
       'Rotate on three',
-      'Go around the posts after three exchanges. C feeds to A. Next volleys: A, C, B, C.',
+      'Take the places shown. C feeds to A. Count A, C, B, C as one cycle. Exclude the feed.',
     ],
   ],
   cues: [
@@ -254,7 +265,7 @@ export default define({
       'Rotate',
     ],
     [38.6, 'New positions', 'C now faces A and B. Keep your letter as you change jobs.'],
-    [42.4, 'C feeds to A', 'Same pattern with new roles. Volley A, C, B, C.', null, 'Restart'],
+    [restart, 'C feeds to A', 'Leave the feed out. Count A, C, B, C.', null, 'Restart'],
     [47.9, 'B volleys back to C', 'Count one when C redirects to A. Continue until the exchange ends.'],
     [
       50.8,
