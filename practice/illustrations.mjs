@@ -43,6 +43,18 @@ export const illustrations = new Map([
   ["self-feed-drive-recovery", "A moves from the near centre to the deuce side, self-feeds a groundstroke to deep central T and returns to centre. Mirror the next attempt."],
   ["defensive-lob-and-recover", "B feeds gently from the far service line to A’s near right corner. A lobs over B into deep T and recovers towards near centre. Mirror on the next feed."],
   ["drop-shot-recover", "B feeds softly into the near right service box. A moves forward from the baseline and touches the ball into far left service-box T, then walks back after the ball dies."],
+  ["serve-placement-ladder", "A serves alternately to wide T1 and central T2 in the far diagonal service box. Mirror for the ad side."],
+  ["cooperative-volley", "A and B volley gently across the net from inside their service lines. No bounce is used."],
+  ["down-the-line-target", "A and B rally straight along the left half of the singles court. T is the deep end of this lane."],
+  ["self-feed-drive-recovery", "A moves from the near centre to the deuce side, self-feeds a groundstroke to deep central T and returns to centre. Mirror the next attempt."],
+  ["defensive-lob-and-recover", "B feeds gently from the far service line to A’s near right corner. A lobs over B into deep T and recovers towards near centre. Mirror on the next feed."],
+  ["drop-shot-recover", "B feeds softly into the near right service box. A moves forward from the baseline and touches the ball into far left service-box T, then walks back after the ball dies."],
+  ["serve-toss-and-catch", "A practises a vertical toss behind the near deuce baseline, then moves to the ad side. The short ball arrow beside A represents the toss rising locally, not forward court travel; no ball crosses the net."],
+  ["racket-bounce-control", "A stays inside the near service box. T marks a small personal control area. The short arrow represents local racket-to-ball control, not a shot over the net; the actual taps travel upwards."],
+  ["approach-split-step-rehearsal", "A moves forward from behind the near baseline to the service line, stops in balance and shadows a volley. Dashed arrows show the forward and walking return routes; no ball is used."],
+  ["self-feed-high-clearance-lob", "A self-feeds a high groundstroke from the near service line to deep central T. The arrow shows direction only; lob height is explained in the instructions."],
+  ["wall-consistency", "A rallies towards the practice wall T, taking each rebound after one bounce. Dashed arrow shows recovery to the starting position."],
+  ["wall-soft-volley-control", "A makes gentle no-bounce exchanges with T on the practice wall. The two arrows represent the outgoing ball and rebound, not two balls."],
 ]);
 export function preview(id, eager = false) {
   if (!illustrations.has(id)) return '';

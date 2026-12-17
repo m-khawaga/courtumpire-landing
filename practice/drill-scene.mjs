@@ -331,7 +331,7 @@ function makeFlight(svg, track, rings, drill, box, steps) {
             : drill.footwork
               ? 'Switch positions'
               : 'New feeder';
-      if (dt < 0.9) ring(1, p, 12 + dt * 26, 1 - dt);
+      if (dt < 0.9 && !track.caught?.(start)) ring(1, p, 12 + dt * 26, 1 - dt);
     } else if (dt < 0) {
       name = dt < -1.201 ? 'Plan' : type === 'serve' ? 'Toss' : type === 'feed' ? 'Feed' : 'Drop-feed';
       if (type === 'drop' && dt > -0.54) ring(1, p, (dt + 0.54) * 50, -dt / 0.54);

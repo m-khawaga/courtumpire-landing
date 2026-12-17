@@ -141,7 +141,20 @@ fs.mkdirSync(dir, { recursive: true });
               if (!d.guide && !next[1] && k !== 1) ring(u, v);
             } else if (!who && t - start < 1) ring(a[0], a[1]);
           };
-          if (!d.ballFree) (d.ballTracks || [d]).forEach(drawPath);
+          if (d.wall) {
+            for(const e of s.querySelectorAll('[data-wall] > rect,[data-wall] > path')) {
+              if(!e.getAttribute('fill')?.startsWith('url'))e.setAttribute('fill','white');
+              e.setAttribute('stroke',navy);
+            }
+          }
+          if (d.local) {
+            const i=shotAt(d.shots,t), [start,who]=d.shots[i];
+            if(who){
+              const {x,y,h}=d.position(d.shots,i,t);
+              ink('path',{d:'M'+x+' '+(y-h)+'v-42l-7 11m7 -11l7 11',stroke:navy,'stroke-width':3,fill:'none'});
+              ink('circle',{cx:x,cy:y-h,r:9,stroke:navy,'stroke-width':2,fill:'#f0ff47'});
+            }
+          } else if (!d.ballFree) (d.ballTracks || [d]).forEach(drawPath);
           if (d.metrics || d.guide) for (const e of s.querySelectorAll('text[fill="#fff"], text[fill="#f0ff47"]')) e.setAttribute('fill',navy);
           document.body.replaceChildren(s);
         };

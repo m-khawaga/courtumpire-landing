@@ -40,6 +40,46 @@ const expected=[
     "BABABABABABAAB",
     "Long +0",
     "6 + 4 = 10"
+  ],
+  [
+    "serve-toss-and-catch",
+    "AAAAAAAAAA",
+    "Let it fall",
+    "4 / 5 · 3 / 5",
+    "Rest 20 s"
+  ],
+  [
+    "racket-bounce-control",
+    "AAAAAAA",
+    "Done 4",
+    "Stop · retrieve",
+    "Rest 20 s"
+  ],
+  [
+    "approach-split-step-rehearsal",
+    "AAAAAAAA",
+    "Backhand",
+    "4 / 4",
+    "Rest 20 s"
+  ],
+  [
+    "self-feed-high-clearance-lob",
+    "AAAAAA",
+    "Short +0",
+    "4 / 6"
+  ],
+  [
+    "wall-consistency",
+    "AwallAwallAwall",
+    "3 · Best 3",
+    "Rest 30 s"
+  ],
+  [
+    "wall-soft-volley-control",
+    "AwallAwallAwall",
+    "3 volleys",
+    "5 volleys",
+    "Rest 30 s"
   ]
 ];
 
@@ -67,6 +107,7 @@ for(const [id,prefix,...states] of expected.slice(Number(process.argv[2]||1)-1,N
    if(i)assert(t>d.shots[i-1][0],id+' time order');
    if(!who)continue;
    const next=d.shots[i+1];
+   if(d.ballFree)continue;
    assert(next,id+' unfinished flight');
    const end=next[0];
    times.push(t-.01,t,t+.01,end-.01,end);
