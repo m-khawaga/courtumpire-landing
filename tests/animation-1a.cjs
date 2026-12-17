@@ -23,6 +23,8 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
       [start, , [x], k] = serve.shots[i],
       end = serve.shots[i + 1][0],
       ad = j >= 5;
+    const chapter = serve.chapters.findLast(([at]) => at <= start + 1.27)[1];
+    assert.equal(chapter, ad ? 'Ad side' : j === 0 ? 'Hit' : 'Target scoring');
     assert.equal(x < 220, ad);
     assert.equal(serve.poseAt(start).flip, 1);
     const land = start + k * (end - start),
@@ -49,6 +51,32 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
     [49.4, 1, 2],
   ])
     assert.deepEqual(counts(volley, time), [cycles, best]);
+  // Round order is derived from the three physical positions, not letters changing sides.
+  let players = ['A', 'B', 'C'];
+  const trio = byId.get('three-player-volley');
+  assert.match(trio.scoring, /Exclude the feed/);
+  for (let round = 0; round < 6; round++) {
+    const [single, left, right] = players;
+    const pattern = [left, single, right, single];
+    assert(trio.rotation.includes(single + ' feeds ' + left + ' for ' + pattern.join('–')));
+    if (round < 2) {
+      const feed = round ? 44 : 3;
+      const i = volley.shots.findIndex(([t]) => t === feed);
+      const series = volley.shots.slice(i, i + 5);
+      assert.deepEqual(series.map(x => x[1]), [single, ...pattern]);
+      for (const [j, [time]] of series.entries()) {
+        assert.equal(counts(volley, time)[0], Number(j === 4));
+        assert.equal(counts(volley, time - 0.001)[0], 0);
+      }
+    }
+    players = [right, single, left];
+  }
+  assert.match(volley.panels[5][2], /C feeds to A.*A, C, B, C.*Exclude the feed/);
+  for (const t of [38.6, 41.59, 41.6, 41.61, 42.39, 42.4, 43.99]) {
+    assert.deepEqual(counts(volley, t), [0, 2]);
+    assert.equal(volley.status(t), t < 41.6 ? 'Dead ball' : 'Next round');
+    assert.equal(volley.score(t), t < 41.6 ? 'ROTATE' : 'C FEEDS');
+  }
   const old = volley.positions(0),
     roles = volley.positions(41);
   for (const [a, b] of ['AB', 'BC', 'CA']) assert.deepEqual(roles[a], old[b]);
@@ -150,6 +178,36 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
             document.querySelectorAll('.drill-chapters button')[i].click();
             if (snapshot() !== reference || +bar.value !== chapters[i][0]) throw Error('seek ' + i);
           }
+          if (seconds === 59) {
+            for (let j = 0; j < 10; j++) {
+              const at = 4.26 + 5.2 * j + (j >= 5 ? 4 : 0);
+              for (const dt of [0.01, 0.64]) {
+                set(at + dt);
+                const wide = [...svg.querySelectorAll('text')].find((text) => text.textContent === 'WIDE');
+                if (!wide || wide.getAttribute('opacity') !== '0') throw Error('Obstructed landing ' + j);
+                const phase = document.querySelector('.drill-cue').firstElementChild.textContent;
+                const correct = j >= 5 ? 'Ad side' : j ? 'Target scoring' : 'Hit';
+                const hit = ![1, 3, 7].includes(j);
+                if (!phase.endsWith(correct) || !label().includes(hit ? 'TARGET +1' : 'MISS · 0'))
+                  throw Error('Contradictory serve ' + j + ' ' + phase + label());
+              }
+            }
+          }
+          if (n === 3) {
+            set(36);
+            const bounds = ['A → B','B → C','C → A'].map(text =>
+              [...svg.querySelectorAll('text')].find(e => e.textContent === text).getBBox());
+            if (bounds.some((box,i) => !box.width || (i && box.x < bounds[i-1].x + bounds[i-1].width + 15)))
+              throw Error('Position mappings must be visibly separate');
+            for (const t of [42.4, 41.59, 41.6, 42.39, 41.99]) {
+              set(t);
+              const counters = [...svg.querySelectorAll('[data-counter]')].map(e => e.lastElementChild.textContent);
+              if (counters.join() !== '0,2' || (t >= 41.6 &&
+                (!label().includes('C FEEDS') || /EXCHANGE 3/.test(label()) ||
+                !document.querySelector('.drill-cue').firstElementChild.textContent.endsWith('Restart'))))
+                throw Error('Stale round at ' + t + ' ' + label());
+            }
+          }
           let previous;
           for (let j = 0; j <= seconds * 30; j++) {
             set(j / 30);
@@ -167,6 +225,22 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
             }
           }
           if (!contacts.length) {
+            for (const at of [6, 15, 24, 33]) {
+              let last;
+              const pose = at === 6 || at === 24 ? 1 : 19;
+              for (let j = -36; j <= 58; j++) {
+                set(at + j / 60);
+                const visible = el => el.getClientRects().length && el.getBoundingClientRect().width > 0;
+                const stance = svg.querySelector('use[clip-path="url(#stance-0)"]');
+                const rackets = [...svg.querySelectorAll('use[clip-path*="arms-"]')].filter(visible);
+                if (rackets.length !== 1 || !visible(stance)) throw Error('Swing layers ' + at + '/' + j);
+                const point = xy(rackets[0], pose === 19 ? [115,295] : [438,270]);
+                const foot = xy(stance, [149,506]);
+                if (last && (distance(point,last.point) > 10 || distance(foot,last.foot) > 0.01))
+                  throw Error('Swing discontinuity ' + at + '/' + j + ' ' + distance(point,last.point));
+                last = {point,foot};
+              }
+            }
             set(15.32);
             const arm = svg.querySelector('use[clip-path="url(#arms-19)"]');
             const tip = () => xy(arm, [115, 295]);
@@ -214,6 +288,8 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
     const play = (id) => touch.locator('.activity-card:has(cu-rally[data-id="' + id + '"]) .play-preview').tap();
     await touch.waitForTimeout(600);
     assert.equal(await touch.locator('cu-rally').evaluateAll(nodes => nodes.some(el => el.controller)), false);
+    assert.deepEqual(await touch.evaluate(() => performance.getEntriesByType('resource')
+      .filter(e => /\/(poses|sequences)\/|drill-(loader|scene|motion|sequences)\.mjs/.test(e.name)).map(e => e.name)), []);
     await play('shadow-recovery');
     await touch.waitForFunction(
       () => document.querySelector('cu-rally[data-id=shadow-recovery]').controller?.signal.aborted,
@@ -256,6 +332,22 @@ const counts = (d, t) => d.metrics.map(([, value]) => value(t));
       ),
       0,
     );
+    const globalToggle = touch.locator('.preview-toggle');
+    assert.equal(await globalToggle.textContent(), 'Allow autoplay');
+    await scrollToCourt('shadow-recovery');
+    const shadowButton = touch.locator('.activity-card:has(cu-rally[data-id=shadow-recovery]) .play-preview');
+    assert.match(await shadowButton.getAttribute('aria-label'), /^Pause preview of .+/);
+    const started = (await times())['shadow-recovery'];
+    // Avoid scrolling the active preview away while changing the global preference.
+    await globalToggle.evaluate((el) => el.click());
+    await touch.waitForTimeout(250);
+    assert((await times())['shadow-recovery'] > started);
+    assert.equal(await globalToggle.textContent(), 'Pause autoplay');
+    await globalToggle.evaluate((el) => el.click());
+    const held = await times();
+    await touch.waitForTimeout(250);
+    assert.deepEqual(await times(), held);
+    assert.match(await shadowButton.getAttribute('aria-label'), /^Resume preview of .+/);
     console.log('503 isolated, all 21 previews exclusive, no animation downloads while paused');
     assert.deepEqual(errors, []);
   } finally {

@@ -109,9 +109,10 @@ async function interactionEdges(browser, origin) {
   assert.equal(p.url(), url);
   assert((await p.evaluate(() => scrollY)) > before + 100);
   await center(court);
-  if (await control(court).getAttribute('data-action') === 'Play') await control(court).tap();
+  if (['Play', 'Resume'].includes(await control(court).getAttribute('data-action'))) await control(court).tap();
   await wait(p, court, 0.6);
   await control(court).tap();
+  assert.match(await control(court).getAttribute('aria-label'), /^Resume preview of .+/);
   const stoppedManually = await time(court);
   await p.waitForTimeout(250);
   assert.equal(await time(court), stoppedManually);
@@ -219,12 +220,11 @@ async function interactionEdges(browser, origin) {
           ) &&
           u.search !==
             (u.pathname === '/practice/practice.css' ? '?v=ux2' :
-              u.pathname === '/practice/inline-drills.mjs' ? '?v=a11b' :
-              /\/(site|drill-launcher|drill-player|drill-loader)\.mjs$/.test(u.pathname) ? '?v=a11' : '?v=a1a1')
+              u.pathname === '/practice/drill-scene.mjs' ? '?v=a1a1' : '?v=a12')
         )
           return r.abort();
         if (u.pathname === '/practice/drill.css' && u.search !== '?v=session1') return r.abort();
-        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=a1a1') return r.abort();
+        if (u.pathname === '/practice/session-overview.mjs' && u.search !== '?v=a12') return r.abort();
         return r.continue();
       });
       const activate = (el) => (mobile ? el.tap() : el.click());
@@ -270,7 +270,7 @@ async function interactionEdges(browser, origin) {
         if (!mobile) await court.hover();
         await p.waitForTimeout(360);
         assert.equal(await time(court), at);
-        assert.equal(await p.getByText('Resume previews', { exact: true }).count(), 1);
+        assert.equal(await p.getByText('Allow autoplay', { exact: true }).count(), 1);
         await activate(p.locator('.preview-toggle'));
         assert.equal(await card.locator('summary,.preview-toggle').count(),0);
         const detail = await browser.newPage();
@@ -311,7 +311,17 @@ async function interactionEdges(browser, origin) {
       // Wait until the browser has finished restoring the preceding scroll
       // offset, then put the preview in view and check its actual visibility.
       await p.waitForSelector('body[data-practice-ready]');
-      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      // On mobile Chromium the restored scroll may still be animating across
+      // dozens of frames after load. Let it settle before issuing the test scroll.
+      await p.evaluate(async () => {
+        let previous = scrollY;
+        for (let stable = 0, frames = 0; stable < 5; frames++) {
+          if (frames > 180) throw Error('Restored page never stopped scrolling');
+          await new Promise(requestAnimationFrame);
+          stable = scrollY === previous ? stable + 1 : 0;
+          previous = scrollY;
+        }
+      });
       await center(session);
       assert(await session.evaluate(el=>{
         const r=el.getBoundingClientRect();

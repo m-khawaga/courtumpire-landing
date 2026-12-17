@@ -38,6 +38,12 @@ const server = require('../scripts/preview.cjs');
         }),
       ]);
     cases.push(['edited', edited]);
+    cases.push(['rotation', {
+      version: 1,
+      settings: { ...defaults, players: 3 },
+      edited: true,
+      blocks: [10, 13].map((minutes) => ({ id: 'three-player-volley', minutes })),
+    }]);
     const before = () => page.evaluate(() => dispatchEvent(new Event('beforeprint')));
     const after = () => page.evaluate(() => dispatchEvent(new Event('afterprint')));
     for (const [name, session] of cases) {
@@ -82,10 +88,29 @@ const server = require('../scripts/preview.cjs');
         if (illustrated) {
           assert.equal(
             await figure.locator('img').getAttribute('src'),
-            origin + '/assets/practice-plans/' + b.id + '-opening.png?v=advanced1',
+            origin + '/assets/practice-plans/' + b.id + '-opening.png?v=' + (b.id === 'solo-serve-targets' ? 'a12' : 'advanced1'),
           );
           await figure.locator('img').evaluate((img) => img.decode());
         } else assert.equal(await figure.locator('svg circle').count(), a.diagram.players.length);
+      }
+      if (name === 'rotation') {
+        // Check the document sent to pdfMake independently of browser print markup.
+        const nativePages = await page.evaluate(async (practice) => {
+          const { practiceDefinition } = await import('/practice/native-plan.mjs');
+          const report = document.querySelector('#print-report');
+          const doc = await practiceDefinition(practice, report, async (image) => {
+            await image.decode();
+            return 'test';
+          });
+          return doc.content.map((item) => JSON.stringify(item));
+        }, session);
+        assert.equal(nativePages.length, session.blocks.length);
+        for (const copy of [...await sheets.allTextContents(), ...nativePages]) {
+          for (const cue of [
+            'Exclude the feed', 'A feeds B for B–A–C–A',
+            'C feeds A for A–C–B–C', 'B feeds C for C–B–A–B',
+          ]) assert(copy.includes(cue), 'Rotation report missing ' + cue);
+        }
       }
       await after();
       const pdf = await page.pdf({

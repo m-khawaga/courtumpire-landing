@@ -57,10 +57,12 @@ const sizes = [
     const { diagram, ...coaching } = byId.get(id);
     const { panels, lessons } = await loadDrill(id);
     if (id === 'solo-serve-targets') {
-      assert.match(coaching.setup,/wide half.*target T/);
-      assert.match(lessons[0][2], /shaded half marked T/);
-      assert.match((await loadDrill(id)).printKey, /T = wide half/);
-    } else assert.doesNotMatch(
+      assert.match(coaching.setup,/wide half.*your target/);
+      assert.match(lessons[0][2], /shaded half marked WIDE/);
+      assert.match((await loadDrill(id)).printKey, /WIDE = shaded half/);
+      assert.equal(diagram.targets[0][4], 'Wide');
+    }
+    assert.doesNotMatch(
       JSON.stringify([coaching, panels, lessons]),
       /\bT\b/,
       id + ' unexplained diagram symbol',
@@ -287,7 +289,7 @@ const sizes = [
       await p.locator('.show-player').waitFor();
       assert.equal(await p.locator('.drill-track input').inputValue(), '0');
       const href = await demo.locator('a[download]').getAttribute('href');
-      assert.equal(new URL(href, origin).href, origin + '/assets/drills/' + id + '.pdf?v=' + (['three-player-volley','shadow-recovery'].includes(id) ? 'a11' : 'advanced1'));
+      assert.equal(new URL(href, origin).href, origin + '/assets/drills/' + id + '.pdf?v=' + (pilots.includes(id) ? 'a12' : 'advanced1'));
       const pdf = await ctx.request.get(new URL(href, origin).href);
       assert.equal(pdf.headers()['content-type'], 'application/pdf');
       assert((await pdf.body()).subarray(0, 5).equals(Buffer.from('%PDF-')));
