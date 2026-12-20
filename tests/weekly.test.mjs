@@ -48,6 +48,13 @@ test('build, public packaging, latest, feeds, pagination, redirects and unpublis
   try{
     const draft=fixture();fs.mkdirSync(path.join(tmp,'.weekly-private'),{recursive:true});fs.writeFileSync(path.join(tmp,'.weekly-private/secret-draft.json'),JSON.stringify({...draft,title:'PRIVATE_SENTINEL'}));
     const a={...draft,status:'published',editionNumber:1,publishedAt:'2026-10-23T18:00:00+02:00'};fs.writeFileSync(path.join(tmp,'content/weekly',a.id+'.json'),JSON.stringify(a));run('scripts/weekly-build.mjs');run('scripts/weekly-package.mjs');const out=p=>fs.readFileSync(path.join(tmp,'dist',p),'utf8');assert.match(out('index.html'),/Read this edition/);assert.ok(out('index.html').indexOf('Read this edition')<out('index.html').indexOf('Who’s on court'));assert.ok(out('weekly/feed.xml').includes(a.title));assert.ok(out('sitemap.xml').includes(a.slug));assert.ok(out('site-map/index.html').includes(a.slug));assert.ok(out('analytics.js').includes('/weekly/'+a.slug+'/'));assert.ok(fs.statSync(path.join(tmp,'dist/weekly',a.slug,'social.png')).size>1000);assert.equal(JSON.parse(out('weekly/registry.json')).articles.length,1);
+    for (const file of ['privacy.html', 'weekly/privacy/index.html']) {
+      const main = html => html.replaceAll('\r\n', '\n').match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0];
+      const approved = main(fs.readFileSync(path.join(base, file), 'utf8'));
+      const expected = file === 'privacy.html' ? 'href="/weekly/privacy/">Request deletion' : 'id="request-deletion"';
+      assert.ok(approved?.includes(expected), file);
+      assert.equal(main(out(file)), approved, 'Weekly build must preserve ' + file);
+    }
     for(const forbidden of ['content','authoring','backend','tests','scripts','.weekly-private','weekly-core'])assert.equal(fs.existsSync(path.join(tmp,'dist',forbidden)),false,forbidden);
     const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]);for(const f of walk(path.join(tmp,'dist')).filter(f=>/\.(json|html|xml|js|mjs)$/.test(f)))assert.ok(!fs.readFileSync(f,'utf8').includes('PRIVATE_SENTINEL'),f);
     const revised={...a,slug:'2026-10-23-new-demo-slug',updatedAt:'2026-10-24T12:00:00Z'};fs.writeFileSync(path.join(tmp,'revision.json'),JSON.stringify(revised));run('scripts/weekly-import.mjs',['update','revision.json','--expected',hash(a)]);run('scripts/weekly-package.mjs');assert.match(out('weekly/'+a.slug+'/index.html'),/http-equiv="refresh"/);assert.equal(JSON.parse(out('weekly/registry.json')).articles[0].id,a.id);
