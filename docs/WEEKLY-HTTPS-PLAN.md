@@ -1,0 +1,18 @@
+# W3 · Always Use HTTPS operator plan
+
+Prepared 20 December 2026. **No activation in W1 or W2.** Request a separate owner decision and a quiet observation window. Keep this change separate from code, DNS, authentication and route releases.
+
+## Preconditions
+1. Read the zone and confirm exactly the proxied apex, admin and weekly-api hosts. Recheck DNS-only www separately. Review new hosts and redirects before continuing. Confirm valid public certificates, Full (strict), Always Use HTTPS off, HSTS off and the existing rewrite setting. Preserve all bypasses, custom domains, cache and Access rules.
+2. Record current Worker deployment IDs, publishing state and route responses. Ensure a second operator session can reach the zone rollback control. Do not copy cookies, tokens, private URLs or records into logs.
+3. In a clean session use anonymous GET or HEAD requests without following authentication redirects. Check the apex, /privacy.html, /practice/?cu-app=1&cu-theme=dark, /practice/explore.v1.json, /weekly/?cu-app=1&cu-theme=light, /weekly/privacy/ and /weekly/feed.xml. Compare the HTTPS paths directly. Expect 200, valid catalogue JSON and RSS, unchanged query parameters, themes and privacy instructions. Count editions against the public archive. Check www canonicalization through to the final apex. DNS-only www can send an HTTP visitor first to the HTTP apex.
+4. Check admin / and /admin/api/publishing/state without credentials. Expect HTTPS redirect from HTTP, then the HTTPS Access challenge. Do not follow it automatically. Owner checks normal authenticated navigation, working-copy preview and publication readiness separately. Stop if redirects loop or writes unexpectedly differ.
+5. The Weekly API root can return 404. Send HTTPS OPTIONS with Origin https://courtumpire.com and the requested method to /api/article (GET) and /api/session, /api/comment, /api/reaction, /api/comment-reaction and /api/report (POST). Expect 204 with the correct allow-origin and method. Exercise payloads only with synthetic local handlers. Never test a real mutation over HTTP. Check any external automation and old app URLs for direct HTTPS before activation. A permanent redirect may change a POST to GET and browsers can reject redirected preflight requests. It cannot secure a body already sent over HTTP.
+
+## Authorized change and acceptance
+After separate approval, select the courtumpire.com zone in Cloudflare, SSL/TLS → Edge Certificates → Always Use HTTPS. Change only that switch to On. Record UTC time. Leave Full (strict), HSTS and Automatic HTTPS Rewrites unchanged.
+
+Repeat the anonymous matrix immediately and after propagation in fresh clients. Require HTTP to redirect to the equivalent HTTPS host/path/query on all three proxied hosts. For Access, check the intended HTTPS challenge chain, no downgrade or loop. Compare final HTTPS content and OPTIONS directly. Check that the certificate, bypasses, feed, catalogue, public Weekly and Practice still work. Check a fresh embedded-style view plus owner-operated Android WebView navigation, back, theme, links, consent and feed refresh. Reconfirm authenticated owner publishing readiness without changing editions. An actual publication test needs separate approval. Record status and destinations only, omitting query secrets. No cache purge.
+
+## Rollback
+If any host, CORS preflight, publishing, login, embedded path, feed or certificate fails, stop and revert only Always Use HTTPS to its recorded Off state under the approved rollback authority. Repeat the matrix with fresh clients and check redirect caches. Already cached permanent redirects may outlive rollback. Never change HSTS, encryption mode, DNS, Workers or D1 as a workaround. Keep direct HTTPS clients on HTTPS.

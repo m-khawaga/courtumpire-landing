@@ -1,7 +1,10 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "courtumpire-weekly",
-  "main": "src/worker.mjs",
+  "main": "src/public-entry.mjs",
+  "keep_vars": true,
+  "limits": { "cpu_ms": 1000 },
+  "build": { "command": "node scripts/weekly-preflight.mjs guard" },
   "compatibility_date": "2026-08-06",
   "compatibility_flags": [
     "nodejs_compat"
@@ -20,6 +23,7 @@
     }
   ],
   "vars": {
+    "DIRECT_PUBLISHING": "true",
     "PUBLIC_ORIGIN": "https://courtumpire.com",
     "ADMIN_ORIGIN": "https://admin.courtumpire.com",
     "ACCESS_ISSUER": "https://courtumpire.cloudflareaccess.com",
@@ -38,7 +42,8 @@
     {
       "pattern": "weekly-api.courtumpire.com",
       "custom_domain": true
-    }
+    },
+    { "pattern": "https://courtumpire.com/*", "zone_name": "courtumpire.com" }
   ],
   "triggers": {
     "crons": [
