@@ -1,6 +1,6 @@
 # Weekly · handling an individual deletion request
 
-Use after W2 activation. The owner uses the authenticated moderation interface. Do not copy contact details or participant screenshots into tickets, Git, chat or test fixtures.
+Selective removal is available from public Worker v23. The owner uses the authenticated moderation interface. Do not copy contact details or participant screenshots into tickets, Git, chat or test fixtures.
 
 1. Establish scope from the public contact request. Ask for the edition, approximate date, display name and a short comment excerpt. Names are unverified. If ambiguous, ask for minimal additional evidence before acting. Never request browser tokens or passwords.
 2. In Comments, filter by edition, date and status. Search by name or text. Check the right comment and clarify whether other submissions are included. Work on one identified comment at a time.
@@ -11,4 +11,4 @@ Use after W2 activation. The owner uses the authenticated moderation interface. 
 7. Apply the existing 30-day manual removal policy to private backup exports. Provider recovery copies can remain under their retention terms. Before reopening participation after a restore, reconcile completed erasures by record ID and action against an authorized restricted recovery record, reapply any missing removals and verify. If that cannot be established, keep participation closed and escalate. Do not restore an erased address to reverse a code release.
 8. Explain what was completed, any unresolved scope and remaining copies to the requester through the normal owner process. Deletion in Weekly does not delete mailbox correspondence, forwarding-provider copies or addresses typed in public comment text.
 
-For deployment follow [W1](WEEKLY-DEPLOYMENT-SAFETY.md). The W2 package changes the public Worker's protected moderation handler and UI. The private gateway and database schema are unchanged. Recheck the live baseline if W1 has already been deployed independently.
+Follow [deployment safety](WEEKLY-DEPLOYMENT-SAFETY.md) before any release or rollback. The protected moderation handler and UI run in the public Worker. The private gateway and database schema are unchanged.

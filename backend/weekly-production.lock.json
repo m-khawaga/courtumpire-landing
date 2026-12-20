@@ -1,15 +1,15 @@
 {
   "production": {
-    "deployment": "52d8f997-c89d-4444-b2de-4cb0b49090c6",
+    "deployment": "cabc36ba-767e-443d-b201-f8707d7e3cd3",
     "allocation": [
       {
-        "version_id": "4ba82634-f55b-4b85-be23-f59b6b3e7828",
+        "version_id": "36e758a9-55a8-474c-bcec-2ef9323c0f54",
         "percentage": 100
       }
     ],
-    "latest": "4ba82634-f55b-4b85-be23-f59b6b3e7828",
-    "rollback": "4ba82634-f55b-4b85-be23-f59b6b3e7828",
-    "moduleHash": "30cf583212eb0479675695584a38362d25716ee7f6e6bc4cc8593921e0fd3d73",
+    "latest": "36e758a9-55a8-474c-bcec-2ef9323c0f54",
+    "rollback": "36e758a9-55a8-474c-bcec-2ef9323c0f54",
+    "moduleHash": "c0b85b343e326b67c188c8f45d3ffbce0d8b7c64a5446c940a9257aec81f3476",
     "bindings": "a9b729977827d030b0d47408ed421379a06a97e7847bffe77cf28335c801115e",
     "count": 18,
     "writes": "true",
@@ -119,14 +119,11 @@
     "/weekly/routes.mjs": "63c492b5f6085141882663315fa3533f6cf4e684a2a6f5193b2259b6542e6114",
     "/weekly/weekly.css": "18e6eb996add52fd4fac045782a1b2971cbf08f934efcfb537a98d353e93e9af",
     "/weekly/weekly.mjs": "1757007aea84020f15411551e1f7486663ef87e9c50028403dafb33c07162155",
-    "analytics": "6058b2dfcd262df8b57882c54f342e67d6919f512e33579c1df26cbda7a8e5b2",
-    "shell": "f434b537246adca41099d6d5b028a401bc00d457e51dc463d421a7dabb66833e",
+    "analytics": "d521f7605515550f9f4fe0e69b20131531cc3aeb1b794eff32f2db6005fb8651",
+    "shell": "9cf5416d56836943a9cea5a45d87d286147f8009b2a36308a6801bd432b629d6",
     "staticSitemap": "b4157a51d975ee4526e727c7dc93b482f8dc3690db242515f24cb33565fd9701"
   },
-  "allowedChanges": [
-    "analytics",
-    "shell"
-  ],
+  "allowedChanges": [],
   "candidate": {
     "/weekly/dates.mjs": {
       "source": "weekly/dates.mjs",

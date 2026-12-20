@@ -8,8 +8,8 @@ export default async () => {
     if (response.result_info?.total_pages > 1 && path.endsWith('/domains')) throw Error('Incomplete domains');
     return response.result;
   };
-  const hash = async text => Array.from(new Uint8Array(
-    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  const hash = async bytes => Array.from(new Uint8Array(
+    await crypto.subtle.digest('SHA-256', typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes)
   ), b => b.toString(16).padStart(2, '0')).join('');
   const zone = (await get('/zones', {name:'courtumpire.com'})).find(z => z.account.id === accountId && z.status === 'active');
   if (!zone) throw Error('Wrong zone or account');
@@ -23,11 +23,14 @@ export default async () => {
   ]).sort()));
   const bindings = await digest(resources.bindings);
   if (bindings !== await digest(settings.bindings)) throw Error('Settings changed since deployment');
-  const packet = await cloudflare.request({method:'GET', path:path+'/content/v2'});
-  const header = packet.indexOf('filename="public-entry.js"');
-  const end = packet.lastIndexOf('\r\n--');
-  if (header < 0 || end < header || packet.split('filename=').length !== 2) throw Error('Unexpected module layout');
-  const moduleHash = await hash(packet.slice(packet.indexOf('\r\n\r\n',header)+4,end));
+  // The unversioned content endpoint can return a staged upload while the previous version serves.
+  const active = await get(root+'/workers/workers/courtumpire-weekly/versions/'+version, {include:'modules'});
+  const [entry] = active.modules;
+  if (active.id !== version || active.main_module !== 'public-entry.js' || active.modules.length !== 1 ||
+      entry.name !== active.main_module || entry.content_type !== 'application/javascript+module' ||
+      !entry.content_base64) throw Error('Unexpected active version or module layout');
+  if (bindings !== await digest(active.bindings)) throw Error('Active version bindings differ');
+  const moduleHash = await hash(Uint8Array.from(atob(entry.content_base64), c => c.charCodeAt(0)));
   const routes = (await get('/zones/'+zone.id+'/workers/routes')).map(x=>[x.pattern,x.script||'bypass']).sort();
   const domains = (await get(root+'/workers/domains')).filter(x=>x.zone_id===zone.id).map(x=>[x.hostname,x.service]).sort();
   const crons = (await get(path+'/schedules')).schedules.map(s=>s.cron).sort();

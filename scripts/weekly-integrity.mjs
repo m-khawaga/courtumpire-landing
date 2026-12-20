@@ -27,10 +27,10 @@ export function manifestFor({shell,assets,staticSitemap,analytics}) {
 export function compareAssets(manifest, lock) {
   const diff = Object.keys(manifest).filter(key => manifest[key].normalized !== lock.liveAssets[key]).sort();
   requireMatch(Object.keys(manifest).sort(), Object.keys(lock.liveAssets).sort(), 'asset inventory');
-  requireMatch(diff, lock.allowedChanges, 'asset change scope');
   for (const key of Object.keys(manifest)) {
     requireMatch(manifest[key],lock.candidate[key],'unreviewed asset '+key);
   }
+  requireMatch(diff, lock.allowedChanges, 'asset change scope');
   return diff;
 }
 
