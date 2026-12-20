@@ -39,7 +39,20 @@ export function createHandler(deps={}){return async function handle(request,env)
         response=json({settings:await sql(env,'SELECT registry_version,comments_closed,reactions_closed FROM settings WHERE id=1').first(),articles:(await sql(env,'SELECT a.id,a.title,a.path,a.active,a.comments_enabled,a.reactions_enabled,COALESCE(o.comments_closed,0) AS comments_closed,COALESCE(o.reactions_closed,0) AS reactions_closed FROM articles a LEFT JOIN overrides o ON o.article_id=a.id ORDER BY a.id DESC LIMIT 500').all()).results});
       }else if(request.method==='POST'){
         await csrf(request,env,actor);const b=await body(request,url.pathname==='/admin/api/registry'?131072:16384);
-        if(url.pathname==='/admin/api/moderate'){
+        if(url.pathname==='/admin/api/remove-email'){
+          if(b.confirm!==true||!uuid(b.id)||Object.keys(b).length!==2)fail(400,'Confirm one comment to remove its private email.');
+          // Same transaction as the redaction. A stale selection or retry creates no audit entry.
+          const [,updated,record]=await env.DB.batch([
+            sql(env,`INSERT INTO audit(id,actor,action,target,at)
+              SELECT ?,?,'remove-email',id,? FROM comments WHERE id=? AND email IS NOT NULL`,
+              crypto.randomUUID(),await digest(env,actor),now(),b.id),
+            // Preserve submission_key. Original submissions cannot overwrite this row on retry.
+            sql(env,'UPDATE comments SET email=NULL WHERE id=? AND email IS NOT NULL',b.id),
+            sql(env,'SELECT 1 FROM comments WHERE id=?',b.id)
+          ]);
+          if(!record.results.length)fail(404,'Comment no longer available.');
+          response=json({ok:true,removed:updated.meta.changes===1});
+        }else if(url.pathname==='/admin/api/moderate'){
           const actions={approve:'approved',reject:'rejected',spam:'spam',hide:'hidden',restore:'approved'};
           if(!Array.isArray(b.ids)||!b.ids.length||b.ids.length>30||!b.ids.every(uuid)||new Set(b.ids).size!==b.ids.length||!['delete',...Object.keys(actions)].includes(b.action)||b.confirm!==true)fail(400,'Confirm an action on 1–30 selected comments.');
           const ids=[...new Set(b.ids)],slots=ids.map(()=>'?').join(','),queries=[];

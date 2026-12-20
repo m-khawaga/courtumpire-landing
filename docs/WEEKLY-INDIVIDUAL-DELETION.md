@@ -1,0 +1,14 @@
+# Weekly · handling an individual deletion request
+
+Use after W2 activation. The owner uses the authenticated moderation interface. Do not copy contact details or participant screenshots into tickets, Git, chat or test fixtures.
+
+1. Establish scope from the public contact request. Ask for the edition, approximate date, display name and a short comment excerpt. Names are unverified. If ambiguous, ask for minimal additional evidence before acting. Never request browser tokens or passwords.
+2. In Comments, filter by edition, date and status. Search by name or text. Check the right comment and clarify whether other submissions are included. Work on one identified comment at a time.
+3. **Email only** — Open Contact details → Remove private email. Check the comment again and confirm. This removes only the private reply address in the selected submission. Reload, verify the address is absent and confirm that the comment and status remain. A missing address may already have expired. Ignore stale tabs and refresh other sessions. After an uncertain response reload before retrying. Do not paste the address into a note.
+4. **Whole comment** — Use Permanently delete only when explicitly requested. Verify removal after refresh. Hiding leaves the record in storage. Never delete an entire edition’s engagement to fulfil one person's request.
+5. For article reactions, the person may remove the active choice in the same browser or app view where available. Do not infer identity from a display name. Local scores, recipient copies, backups and email correspondence have separate controls.
+6. Keep only the minimum follow-up record needed under the published policy. The moderation audit contains a keyed operator reference, action, identifier and time. No address or message text belongs there. The scheduled 30-day commenter-email cleanup and 90-day audit cleanup still apply, subject to missed runs. No new deadline is promised.
+7. Apply the existing 30-day manual removal policy to private backup exports. Provider recovery copies can remain under their retention terms. Before reopening participation after a restore, reconcile completed erasures by record ID and action against an authorized restricted recovery record, reapply any missing removals and verify. If that cannot be established, keep participation closed and escalate. Do not restore an erased address to reverse a code release.
+8. Explain what was completed, any unresolved scope and remaining copies to the requester through the normal owner process. Deletion in Weekly does not delete mailbox correspondence, forwarding-provider copies or addresses typed in public comment text.
+
+For deployment follow [W1](WEEKLY-DEPLOYMENT-SAFETY.md). The W2 package changes the public Worker's protected moderation handler and UI. The private gateway and database schema are unchanged. Recheck the live baseline if W1 has already been deployed independently.
