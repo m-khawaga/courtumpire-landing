@@ -1,0 +1,210 @@
+{
+  "production": {
+    "deployment": "52d8f997-c89d-4444-b2de-4cb0b49090c6",
+    "allocation": [
+      {
+        "version_id": "4ba82634-f55b-4b85-be23-f59b6b3e7828",
+        "percentage": 100
+      }
+    ],
+    "latest": "4ba82634-f55b-4b85-be23-f59b6b3e7828",
+    "rollback": "4ba82634-f55b-4b85-be23-f59b6b3e7828",
+    "moduleHash": "30cf583212eb0479675695584a38362d25716ee7f6e6bc4cc8593921e0fd3d73",
+    "bindings": "a9b729977827d030b0d47408ed421379a06a97e7847bffe77cf28335c801115e",
+    "count": 18,
+    "writes": "true",
+    "direct": "true",
+    "runtime": {
+      "compatibility_date": "2026-08-06",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "limits": {
+        "cpu_ms": 1000
+      }
+    },
+    "handlers": [
+      "fetch",
+      "scheduled"
+    ],
+    "crons": [
+      "0 * * * *",
+      "0 3 * * *"
+    ],
+    "routes": [
+      [
+        "https://courtumpire.com/*",
+        "courtumpire-weekly"
+      ],
+      [
+        "https://courtumpire.com/.well-known/*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/404.html*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/analytics.js*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/assets/*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/clubs-coaches*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/contact.html*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/impressum.html*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/play-score*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/practice*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/privacy.html*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/robots.txt*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/styles.css*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/tennis-drills*",
+        "bypass"
+      ],
+      [
+        "https://courtumpire.com/tools/*",
+        "bypass"
+      ]
+    ],
+    "domains": [
+      [
+        "admin.courtumpire.com",
+        "courtumpire-private-admin"
+      ],
+      [
+        "weekly-api.courtumpire.com",
+        "courtumpire-weekly"
+      ]
+    ],
+    "workersDev": false,
+    "previews": false
+  },
+  "wrangler": "4.152.0",
+  "configHash": "d435d81b6eef2e8ef2f6bb9e68786825baef3b55d7ca639b4c0f0351f8bccec7",
+  "routeHash": "6c59ae9e0a4f272ca9ad9d4dace32199e98ff7adb62f1b1e8800141c8677f015",
+  "liveAssets": {
+    "/weekly/dates.mjs": "30b3f9549dbd331a7b728e0413825bd821da12e33ed37e36da50d6e711ba104e",
+    "/weekly/embedded.css": "b69f2b4f2b010a359989b510a0dd197d70d951dce3e1be41838f479258b3d9ec",
+    "/weekly/embedded.mjs": "108383cf82b66e0fdc68c7c9087ac11f68eea1c3dacdb8d8ab3cb652eada516d",
+    "/weekly/engagement.mjs": "4e4acf6118c52476171fde0b203661ae55cbec28874467d3f05f9c604b47673f",
+    "/weekly/privacy/": "73c212403b565988bd814d19aa1b51087f8a3d085f071f0c68a87b0423c280bc",
+    "/weekly/routes.mjs": "63c492b5f6085141882663315fa3533f6cf4e684a2a6f5193b2259b6542e6114",
+    "/weekly/weekly.css": "18e6eb996add52fd4fac045782a1b2971cbf08f934efcfb537a98d353e93e9af",
+    "/weekly/weekly.mjs": "1757007aea84020f15411551e1f7486663ef87e9c50028403dafb33c07162155",
+    "analytics": "6058b2dfcd262df8b57882c54f342e67d6919f512e33579c1df26cbda7a8e5b2",
+    "shell": "f434b537246adca41099d6d5b028a401bc00d457e51dc463d421a7dabb66833e",
+    "staticSitemap": "b4157a51d975ee4526e727c7dc93b482f8dc3690db242515f24cb33565fd9701"
+  },
+  "allowedChanges": [
+    "analytics",
+    "shell"
+  ],
+  "candidate": {
+    "/weekly/dates.mjs": {
+      "source": "weekly/dates.mjs",
+      "type": "text/javascript",
+      "bytes": 840,
+      "sha256": "30b3f9549dbd331a7b728e0413825bd821da12e33ed37e36da50d6e711ba104e",
+      "normalized": "30b3f9549dbd331a7b728e0413825bd821da12e33ed37e36da50d6e711ba104e"
+    },
+    "/weekly/embedded.css": {
+      "source": "weekly/embedded.css",
+      "type": "text/css",
+      "bytes": 9714,
+      "sha256": "b69f2b4f2b010a359989b510a0dd197d70d951dce3e1be41838f479258b3d9ec",
+      "normalized": "b69f2b4f2b010a359989b510a0dd197d70d951dce3e1be41838f479258b3d9ec"
+    },
+    "/weekly/embedded.mjs": {
+      "source": "weekly/embedded.mjs",
+      "type": "text/javascript",
+      "bytes": 6382,
+      "sha256": "108383cf82b66e0fdc68c7c9087ac11f68eea1c3dacdb8d8ab3cb652eada516d",
+      "normalized": "108383cf82b66e0fdc68c7c9087ac11f68eea1c3dacdb8d8ab3cb652eada516d"
+    },
+    "/weekly/engagement.mjs": {
+      "source": "weekly/engagement.mjs",
+      "type": "text/javascript",
+      "bytes": 11009,
+      "sha256": "4e4acf6118c52476171fde0b203661ae55cbec28874467d3f05f9c604b47673f",
+      "normalized": "4e4acf6118c52476171fde0b203661ae55cbec28874467d3f05f9c604b47673f"
+    },
+    "/weekly/privacy/": {
+      "source": "weekly/privacy/index.html",
+      "type": "text/html",
+      "bytes": 13934,
+      "sha256": "73c212403b565988bd814d19aa1b51087f8a3d085f071f0c68a87b0423c280bc",
+      "normalized": "73c212403b565988bd814d19aa1b51087f8a3d085f071f0c68a87b0423c280bc"
+    },
+    "/weekly/routes.mjs": {
+      "source": "weekly/routes.mjs",
+      "type": "text/javascript",
+      "bytes": 424,
+      "sha256": "63c492b5f6085141882663315fa3533f6cf4e684a2a6f5193b2259b6542e6114",
+      "normalized": "63c492b5f6085141882663315fa3533f6cf4e684a2a6f5193b2259b6542e6114"
+    },
+    "/weekly/weekly.css": {
+      "source": "weekly/weekly.css",
+      "type": "text/css",
+      "bytes": 27076,
+      "sha256": "18e6eb996add52fd4fac045782a1b2971cbf08f934efcfb537a98d353e93e9af",
+      "normalized": "18e6eb996add52fd4fac045782a1b2971cbf08f934efcfb537a98d353e93e9af"
+    },
+    "/weekly/weekly.mjs": {
+      "source": "weekly/weekly.mjs",
+      "type": "text/javascript",
+      "bytes": 11505,
+      "sha256": "1757007aea84020f15411551e1f7486663ef87e9c50028403dafb33c07162155",
+      "normalized": "1757007aea84020f15411551e1f7486663ef87e9c50028403dafb33c07162155"
+    },
+    "analytics": {
+      "source": "analytics.js",
+      "type": "text/javascript",
+      "bytes": 19189,
+      "sha256": "d521f7605515550f9f4fe0e69b20131531cc3aeb1b794eff32f2db6005fb8651",
+      "normalized": "d521f7605515550f9f4fe0e69b20131531cc3aeb1b794eff32f2db6005fb8651"
+    },
+    "shell": {
+      "source": "weekly/index.html",
+      "type": "text/html",
+      "bytes": 5036,
+      "sha256": "9cf5416d56836943a9cea5a45d87d286147f8009b2a36308a6801bd432b629d6",
+      "normalized": "9cf5416d56836943a9cea5a45d87d286147f8009b2a36308a6801bd432b629d6"
+    },
+    "staticSitemap": {
+      "source": "sitemap.xml",
+      "type": "application/xml",
+      "bytes": 6030,
+      "sha256": "b4157a51d975ee4526e727c7dc93b482f8dc3690db242515f24cb33565fd9701",
+      "normalized": "b4157a51d975ee4526e727c7dc93b482f8dc3690db242515f24cb33565fd9701"
+    }
+  },
+  "candidateModule": "cffc5a292deecd5596c27058a094c099cd9a4ad3f6db76d8df363e408dfc4059"
+}
