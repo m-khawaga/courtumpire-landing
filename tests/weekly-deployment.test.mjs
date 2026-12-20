@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync as read,existsSync} from 'node:fs';
-import {spawnSync} from 'node:child_process';
+import {spawnSync,execFileSync} from 'node:child_process';
+import {readFileSync as read,existsSync,copyFileSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname,join,resolve} from 'node:path';
+import {weeklyPublicAssets} from '../scripts/weekly-public-assets.mjs';
 import {compareAssets,verifyBundle,verifyConfig,verifySnapshot,manifestFor,sha} from '../scripts/weekly-integrity.mjs';
 
 const json=name=>JSON.parse(read('backend/'+name,'utf8'));
@@ -61,8 +64,14 @@ test('deterministic manifest distinguishes exact bytes, normalized text and appr
   assert.throws(()=>verifyBundle(Buffer.from('unreviewed code'),lock));
 });
 
-test('W1 permits only the new Practice links and placement vocabulary relative to production',async()=>{
-  const {shell,analytics,assets}=await import('../backend/src/public-assets.generated.mjs');
+function reviewedAssets(root) {
+  const content=weeklyPublicAssets(root);
+  assert.deepEqual(compareAssets(manifestFor(content),lock),['analytics','shell']);
+  return content;
+}
+
+test('W1 permits only the new Practice links and placement vocabulary relative to production',()=>{
+  const {shell,analytics,assets}=reviewedAssets();
   const oldShell=shell.replace(/<a href="\/practice-planner\/#ready-made-plans"( ?)>Quick Practice — 60 &amp; 90 min<\/a>(?:<\/li><li>)?<a href="\/practice-planner\/#build-your-own" ?>Build your own practice<\/a>/g,
     '<a href="/practice-planner/"$1>Build a practice</a>');
   const oldAnalytics=analytics.replace(
@@ -81,4 +90,40 @@ test('W1 permits only the new Practice links and placement vocabulary relative t
     assert.match(s,/Mailgun/);
     assert.ok(s.includes(file==='privacy.html'?'22 June 2026':'mailto:info@courtumpire.com?subject=CourtUmpire%20data%20deletion%20request'));
   }
+});
+
+test('clean checkout and stale outputs always validate the current Weekly navigation',t=>{
+  const root=mkdtempSync(join(tmpdir(),'weekly-source-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  // A source-only fixture. The real builder writes only inside this test directory.
+  for(const {source} of Object.values(lock.candidate)){
+    const file=join(root,source);
+    mkdirSync(dirname(file),{recursive:true});
+    copyFileSync(source,file);
+  }
+  const output=join(root,'backend/src/public-assets.generated.mjs');
+  const manifest=join(root,'output/weekly-review/manifest.json');
+  const nav=join(root,'weekly/index.html');
+  const approved=read(nav,'utf8');
+  const changed=approved.replace('#ready-made-plans','#unexpected-navigation');
+  assert.notEqual(changed,approved);
+  const check=()=>reviewedAssets(root);
+  assert.equal(existsSync(output),false);
+  const clean=check();
+  assert.equal(existsSync(output),false);
+  assert.equal(existsSync(manifest),false);
+  writeFileSync(nav,changed);
+  assert.throws(check,/unreviewed asset shell/);
+
+  writeFileSync(nav,approved);
+  mkdirSync(dirname(output),{recursive:true});
+  execFileSync(process.execPath,[resolve('scripts/weekly-public-build.mjs')],{cwd:root});
+  const generated=read(output,'utf8');
+  assert.ok(generated.includes(JSON.stringify(clean.shell)));
+  assert.deepEqual(JSON.parse(read(manifest,'utf8')),lock.candidate);
+  writeFileSync(nav,changed);
+  assert.throws(check,/unreviewed asset shell/);
+  assert.equal(read(output,'utf8'),generated);
+  writeFileSync(nav,approved);
+  assert.deepEqual(check(),clean);
 });
